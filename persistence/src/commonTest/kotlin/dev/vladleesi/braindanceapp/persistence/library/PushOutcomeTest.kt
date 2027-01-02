@@ -191,7 +191,7 @@ class PushOutcomeTest {
             }
 
             assertEquals("backlog", harness.entry(5)?.status)
-            assertEquals(LibraryFailure.Other, harness.failure())
+            assertEquals(LibraryFailure.ChangeNotSaved, harness.failure())
         }
 
     @Test

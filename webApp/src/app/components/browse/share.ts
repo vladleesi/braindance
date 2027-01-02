@@ -1,5 +1,24 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
+import {
+    profileLinkBluesky,
+    profileLinkReddit,
+    profileLinkX,
+    shareContentDescription,
+    shareLinkCopied,
+} from "../../generated/resourceStrings";
+
+/** The words of the Share button and its menu. */
+export const shareStrings = {
+    share: "Share",
+    shareThis: shareContentDescription,
+    message: (title: string) => `${title} on Braindance`,
+    linkCopied: shareLinkCopied,
+    copyLink: "Copy link",
+    targets: { Email: "Email", X: profileLinkX, Bluesky: profileLinkBluesky, Reddit: profileLinkReddit },
+    linkNotCopied: "The link could not be copied.",
+};
+
 /** A place a link can be shared to when the browser has no share sheet. */
 export type ShareTargetKind = "Email" | "X" | "Bluesky" | "Reddit";
 

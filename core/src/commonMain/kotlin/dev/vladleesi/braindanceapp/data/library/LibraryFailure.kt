@@ -12,6 +12,18 @@ sealed interface LibraryFailure {
     /** The backend or IGDB could not do it now. */
     data object Unavailable : LibraryFailure
 
+    /**
+     * A log was saved without its start and finish dates, which would have put the finish before the start. Only the
+     * Android and iOS apps say it: they learn it from the sync, after their editor closed.
+     */
+    data object DatesNotSaved : LibraryFailure
+
+    /**
+     * The server refused a change that waited to be sent, or ignored a log for a game that is gone. The change was
+     * dropped, so trying again cannot help. Only the Android and iOS apps say it, for the same reason.
+     */
+    data object ChangeNotSaved : LibraryFailure
+
     /** IGDB does not know the game. */
     data object GameNotAddable : LibraryFailure
 

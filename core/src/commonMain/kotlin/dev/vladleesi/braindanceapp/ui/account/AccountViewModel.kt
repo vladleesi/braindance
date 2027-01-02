@@ -109,7 +109,11 @@ sealed interface SignOutGate {
         override val everywhere: Boolean,
     ) : SignOutGate
 
-    /** [changes] could not be sent, for [failure]. [retrying] while another attempt runs in the same dialog. */
+    /**
+     * [changes] could not be sent, for [failure]. [retrying] while another attempt runs in the same dialog. A
+     * [failure] of [LibraryFailure.ChangeNotSaved] says that another change was refused and dropped besides. No
+     * [changes] means one was refused and none is left: there is nothing to try again.
+     */
     data class NotSaved(
         val changes: Int,
         val failure: LibraryFailure,
@@ -507,6 +511,8 @@ class AccountViewModel(
         when (result) {
             FlushResult.Saved -> runSignOut(forget = false)
             FlushResult.SessionEnded -> sessionGone()
+            // The session's end clears the notice of the refused change, so the dialog says it first.
+            FlushResult.Refused -> showGate(SignOutGate.NotSaved(0, LibraryFailure.Other, gateEverywhere))
             FlushResult.Unchecked -> showGate(SignOutGate.Unchecked(gateEverywhere))
             // A flush that counts nothing is a saved one. The outbox answers it so, and this keeps the dialog from ever
             // claiming that nothing is waiting to be sent.
@@ -540,12 +546,12 @@ class AccountViewModel(
         when (val gate = state.value.signOutGate) {
             null -> if (count > 0) showGate(SignOutGate.Saving(count, gateEverywhere))
             is SignOutGate.Saving -> if (count > 0) setGate(gate.copy(changes = count))
-            is SignOutGate.NotSaved ->
-                when {
-                    count > 0 -> setGate(gate.copy(changes = count))
-                    // Asking the outbox again settles whether the session is still there and the copy still open.
-                    !gate.retrying -> startFlush()
-                }
+            is SignOutGate.NotSaved -> {
+                if (count > 0) setGate(gate.copy(changes = count))
+                // Fewer wait. Asking the outbox again settles whether one was refused and, with none left, whether the
+                // session is still there and the copy still open.
+                if (!gate.retrying && count < gate.changes) startFlush()
+            }
             is SignOutGate.Unchecked -> Unit
         }
     }
@@ -736,9 +742,7 @@ class AccountViewModel(
             is AuthProblem.StepUpRequired -> {
                 awaitingStepUp = {
                     retry().also { result ->
-                        if (result is AuthResult.Success &&
-                            notice != null
-                        ) {
+                        if (result is AuthResult.Success && notice != null) {
                             mutableState.update { it.copy(notice = notice) }
                         }
                     }

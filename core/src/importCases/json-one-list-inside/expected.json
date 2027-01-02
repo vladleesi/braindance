@@ -1,0 +1,88 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "dropped",
+                    "dropped"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "json",
+        "rows": 1,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Braid"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "dropped"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "dropped",
+                "dropped"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 1,
+            "title": "Braid",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

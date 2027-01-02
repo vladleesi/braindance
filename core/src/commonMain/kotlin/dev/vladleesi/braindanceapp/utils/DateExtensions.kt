@@ -8,6 +8,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.format
 import kotlinx.datetime.format.DateTimeComponents
+import kotlinx.datetime.format.DayOfWeekNames
 import kotlinx.datetime.format.MonthNames
 import kotlinx.datetime.format.Padding
 import kotlinx.datetime.format.char
@@ -101,6 +102,26 @@ private val LongMonthDayFormat =
         char(' ')
         day(padding = Padding.NONE)
     }
+
+private val MonthYearFormat =
+    LocalDate.Format {
+        monthName(MonthNames.ENGLISH_FULL)
+        char(' ')
+        year()
+    }
+
+/** This date's month as "December 2026". */
+fun LocalDate.formatMonthYear(): String = format(MonthYearFormat)
+
+private val ShortWeekdayFormat = LocalDate.Format { dayOfWeek(DayOfWeekNames.ENGLISH_ABBREVIATED) }
+
+/** This date's weekday as "Mon". */
+fun LocalDate.formatShortWeekday(): String = format(ShortWeekdayFormat)
+
+private val ShortMonthFormat = LocalDate.Format { monthName(MonthNames.ENGLISH_ABBREVIATED) }
+
+/** This date's month as "Dec". */
+fun LocalDate.formatShortMonth(): String = format(ShortMonthFormat)
 
 /** This date as "December 31", with the month in full and without its year. */
 fun LocalDate.formatLongMonthDay(): String = format(LongMonthDayFormat)

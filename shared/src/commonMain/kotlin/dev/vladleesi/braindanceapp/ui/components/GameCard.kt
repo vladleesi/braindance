@@ -5,23 +5,19 @@ package dev.vladleesi.braindanceapp.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.rank_number
 import dev.vladleesi.braindanceapp.resources.trending_reason_full_release
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_platform
 import dev.vladleesi.braindanceapp.resources.trending_reason_new_release
@@ -30,15 +26,10 @@ import dev.vladleesi.braindanceapp.resources.trending_reason_showcased
 import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.utils.twoDigits
 import org.jetbrains.compose.resources.stringResource
-
-private val RankTileSize = 28.dp
 
 // The art to its title.
 private val CoverToTitleGap = Dimens.space2
@@ -76,23 +67,7 @@ fun GameCard(
             interactionSource = interactionSource,
             withEcho = true,
         ) {
-            if (rank != null) {
-                Box(
-                    modifier =
-                        Modifier
-                            .padding(Dimens.space2)
-                            .sizeIn(minWidth = RankTileSize, minHeight = RankTileSize)
-                            .background(hero, CornerShapes.thumbnail)
-                            .padding(horizontal = Dimens.space1),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        rank.toString(),
-                        style = productType.caption.copy(fontWeight = FontWeight.SemiBold),
-                        color = heroText,
-                    )
-                }
-            }
+            if (rank != null) RankTag(rank, Modifier.pictureTag())
         }
         if (showTitle) {
             Text(
@@ -117,6 +92,22 @@ fun GameCard(
     }
 }
 
+/** A game's place in its list as a yellow tag, "07", read out as "Number 7". */
+@Composable
+internal fun RankTag(
+    rank: Int,
+    modifier: Modifier = Modifier,
+    size: TagSize = TagSize.Rank,
+) {
+    Tag(
+        text = twoDigits(rank),
+        tone = TagTone.Yellow,
+        size = size,
+        description = stringResource(Res.string.rank_number, rank),
+        modifier = modifier,
+    )
+}
+
 /** The loading placeholder for a [GameCard] with the same [showTitle], [titleLines], and width. */
 @Composable
 fun GameCardSkeleton(
@@ -132,9 +123,7 @@ fun GameCardSkeleton(
                 TextLineSkeleton(
                     style = MaterialTheme.typography.subtitle1,
                     widthFraction =
-                        if (line ==
-                            titleLines - 1
-                        ) {
+                        if (line == titleLines - 1) {
                             SKELETON_TITLE_FRACTION
                         } else {
                             SKELETON_FULL_LINE_FRACTION
@@ -180,6 +169,7 @@ internal fun GameCardPreview() {
                 card = PreviewGame,
                 onClick = {},
                 showTitle = true,
+                rank = 7,
                 modifier = Modifier.width(Dimens.gameCardWidth),
             )
             GameCard(

@@ -23,8 +23,10 @@ import dev.vladleesi.braindanceapp.ui.home.HomeViewModel
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.GameLogViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.LogGame
 import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileAccountViewModel
 import dev.vladleesi.braindanceapp.ui.profile.ProfileSettingsViewModel
@@ -83,21 +85,22 @@ private val viewModelModule =
         viewModelOf(::AnticipatedGamesViewModel)
         viewModelOf(::AllTimeGamesViewModel)
         viewModelOf(::GiveawaysListViewModel)
-        viewModel { GameSearchViewModel(searchRepo = get()) }
+        viewModel { GameSearchViewModel(searchRepo = get(), analytics = get()) }
         viewModel { (id: Int) -> GameDetailsViewModel(gameId = id, gameDetailsRepo = get()) }
         viewModel { (id: Int) -> GiveawayDetailsViewModel(giveawayId = id, gamerPowerRepo = get()) }
         viewModel { SignInViewModel(repository = get(), profiles = get()) }
         viewModel { AccountViewModel(repository = get(), outbox = get()) }
-        viewModel { (section: LibrarySection) -> LibraryViewModel(section = section, repository = get()) }
+        viewModel { (section: LibrarySection) -> LibraryViewModel(section, repository = get(), known = get()) }
         viewModel { (listId: String) ->
-            LibraryListViewModel(listId = listId, repository = get(), profiles = get())
+            LibraryListViewModel(listId, repository = get(), profiles = get(), known = get())
         }
         viewModel { (handle: String, section: UserSection, listId: String?) ->
             PublicProfileViewModel(handle, section, listId, profiles = get(), auth = get())
         }
-        viewModel { ProfileSettingsViewModel(profiles = get(), auth = get()) }
+        viewModel { ProfileSettingsViewModel(profiles = get(), auth = get(), analytics = get()) }
         viewModel { OwnProfileViewModel(profiles = get(), auth = get()) }
         viewModel { CollectionPickerViewModel(repository = get()) }
         viewModel { (gameIds: StateFlow<Long>) -> GameLibraryViewModel(gameIds = gameIds, repository = get()) }
+        viewModel { (game: StateFlow<LogGame?>) -> GameLogViewModel(game, logs = get(), repository = get()) }
         viewModel { ProfileAccountViewModel(repository = get()) }
     }

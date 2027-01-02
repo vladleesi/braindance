@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { DetailPhase, LibraryStatusKey } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { shareStrings } from "../components/browse/share";
 import { gameStrings } from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
@@ -86,7 +87,12 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.NotInLibrary));
             const row = document.querySelector(".bd-game-row__pills") as HTMLElement;
             const names = [...row.querySelectorAll("button")].map((button) => button.textContent);
-            expect(names).toEqual([gameStrings.addToCollection, gameStrings.wishlist, words.addToList, strings.share]);
+            expect(names).toEqual([
+                gameStrings.addToCollection,
+                gameStrings.wishlist,
+                words.addToList,
+                shareStrings.share,
+            ]);
             const button = white(words.chooseStatus);
             expect(button.textContent).toBe(gameStrings.addToCollection);
             expect(button.getAttribute("aria-haspopup")).toBe("dialog");
@@ -145,7 +151,7 @@ describe("Your row on a game's page", () => {
                 gameStrings.addToCollection,
                 gameStrings.onWishlist,
                 words.addToList,
-                strings.share,
+                shareStrings.share,
             ]);
         });
     });
@@ -508,7 +514,7 @@ describe("Your row on a game's page", () => {
             await renderApp("/games/42", gameApp(GameLibraryKind.NotInLibrary));
             const top = document.querySelector(".bd-game-top") as HTMLElement;
             expect(within(top).getByRole("link", { name: strings.back })).toBeTruthy();
-            expect(within(top).getByRole("button", { name: strings.detail.shareThis("Hades") })).toBeTruthy();
+            expect(within(top).getByRole("button", { name: shareStrings.shareThis("Hades") })).toBeTruthy();
             expect(
                 within(document.querySelector(".bd-game-row") as HTMLElement).queryByRole("button", { name: /Share/ }),
             ).toBeNull();

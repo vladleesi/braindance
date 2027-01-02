@@ -88,6 +88,7 @@ import dev.vladleesi.braindanceapp.resources.auth_support_lost
 import dev.vladleesi.braindanceapp.resources.profile_privacy_policy
 import dev.vladleesi.braindanceapp.resources.terms_of_use
 import dev.vladleesi.braindanceapp.ui.components.InlineAction
+import dev.vladleesi.braindanceapp.ui.components.RunningHead
 import dev.vladleesi.braindanceapp.ui.components.SUPPORT_EMAIL
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
@@ -96,7 +97,6 @@ import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.danger
 import dev.vladleesi.braindanceapp.ui.style.divider
 import dev.vladleesi.braindanceapp.ui.style.icons.AlertCircle
@@ -113,18 +113,20 @@ import dev.vladleesi.braindanceapp.ui.style.text as textColor
 private val NoticeIconSize = 16.dp
 
 /**
- * A settings-style page in the reading column, like Profile: the back bar titled [title], then [content] at most the
- * readable width, scrolling as one column.
+ * A settings-style page in the reading column, like Profile: the back bar titled [title], the running head's [kicker],
+ * which leads to the page above with [onKicker], then [content] at most the readable width, scrolling as one column.
  */
+@Suppress("LongParameterList")
 @Composable
 internal fun AuthPage(
     title: String,
+    kicker: String,
     onBackButtonPressed: () -> Unit,
     modifier: Modifier = Modifier,
+    onKicker: (() -> Unit)? = null,
     contentWidth: Dp = Dimens.readableTextWidth,
     spacing: Dp = Dimens.space5,
     actions: (@Composable RowScope.() -> Unit)? = null,
-    compactTop: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -132,25 +134,23 @@ internal fun AuthPage(
             SpacerStatusBarInsets()
             TopAppBar(
                 title = title,
-                titleStyle = productType.pageTitleMobile,
+                titleStyle = productType.h2Mobile,
                 tabBarColor = Color.Transparent,
                 showBackButton = true,
-                backButtonBackgroundColor = control,
                 onBackButtonPressed = onBackButtonPressed,
                 actions = actions,
-                // The Settings boards: a 64 dp bar with round buttons of 44 dp in 48 dp targets, and 8 dp below it.
-                barHeight = if (compactTop) Dimens.mobileAppBarHeight else Dimens.backTopBarHeight,
-                circleButtons = compactTop,
             )
             Column(
                 modifier =
                     Modifier
                         .pageColumn(pageGutter())
                         .widthIn(max = contentWidth)
-                        .padding(top = if (compactTop) Dimens.space2 else Dimens.space6, bottom = Dimens.space18),
+                        .padding(top = Dimens.space1, bottom = Dimens.space18),
                 verticalArrangement = Arrangement.spacedBy(spacing),
-                content = content,
-            )
+            ) {
+                RunningHead(text = kicker, onClick = onKicker)
+                content()
+            }
         }
     }
 }

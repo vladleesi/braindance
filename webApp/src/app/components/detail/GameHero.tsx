@@ -5,7 +5,6 @@ import type { GameBadgeView, GamePage, GameScreen, VersionChip } from "braindanc
 import { type ReactNode, useState } from "react";
 import { Link } from "../../router/Link";
 import { PageHeading } from "../../router/PageHeading";
-import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { libraryStrings } from "../library/libraryStrings";
 import { useMediaQuery } from "../shell/useMediaQuery";
@@ -16,7 +15,7 @@ import { FallbackPlate } from "../ui/FallbackPlate";
 import { imageSrc, imageSrcSet } from "../ui/images";
 import { Skeleton } from "../ui/Skeleton";
 import { Tag } from "../ui/Tag";
-import { gameStrings } from "./detailStrings";
+import { detailStrings, gameStrings } from "./detailStrings";
 import { GameRow } from "./GameRow";
 import { HeroEditions } from "./HeroEditions";
 import { PICTURE_MAX_WIDTH, type PicturePlacement } from "./heroPicture";
@@ -46,6 +45,7 @@ export function GameHero({
     crumbs,
     share,
     screen,
+    waiting = false,
     fold,
     onSelectVersion,
 }: {
@@ -54,6 +54,8 @@ export function GameHero({
     crumbs: Crumb[];
     share?: ReactNode;
     screen: GameScreen;
+    /** The details are on their way, and [game] holds only its name and cover. */
+    waiting?: boolean;
     /** Kotlin's folded row of editions for a phone or a wider window. */
     fold: (phone: boolean) => VersionChip[];
     onSelectVersion: (chip: VersionChip) => void;
@@ -71,12 +73,20 @@ export function GameHero({
     );
     const info = (
         <div className="bd-game-hero__info">
-            <Strap releaseDate={game.releaseDate} developer={game.developer} />
+            {waiting ? (
+                <Skeleton className="bd-game-skeleton__strap" />
+            ) : (
+                <Strap releaseDate={game.releaseDate} developer={game.developer} />
+            )}
             {game.versions.length > 1 && (
                 <HeroEditions versions={game.versions} fold={fold} onSelect={onSelectVersion} />
             )}
             <GameRow screen={screen} name={game.name} image={game.cover} share={share} />
-            <Facts key={game.releaseId} platformNames={game.platformNames} genres={game.genres} />
+            {waiting ? (
+                <Skeleton className="bd-game-skeleton__facts" />
+            ) : (
+                <Facts key={game.releaseId} platformNames={game.platformNames} genres={game.genres} />
+            )}
             {!scoresUnderCover && <Scores badges={game.badges} />}
         </div>
     );
@@ -155,6 +165,11 @@ export function GameHero({
                 </div>
                 {phone && info}
             </div>
+            {waiting && (
+                <p className="bd-visually-hidden" role="status">
+                    {detailStrings.loading}
+                </p>
+            )}
         </div>
     );
 }
@@ -261,7 +276,7 @@ export function Platforms({ names }: { names: string[] }) {
     const shown = open || hidden <= 0 ? names : names.slice(0, PLATFORMS_SHOWN);
     return (
         <p className="bd-game-platforms">
-            <span className="bd-visually-hidden">{strings.detail.platforms}: </span>
+            <span className="bd-visually-hidden">{detailStrings.platforms}: </span>
             {shown.join(", ")}
             {hidden > 0 && (
                 <MoreToggle
@@ -305,6 +320,7 @@ export function GameHeroSkeleton() {
                 <span className="bd-skeleton bd-game-wait" />
                 <span className="bd-skeleton bd-game-wait bd-game-wait--short" />
             </div>
+            <Skeleton className="bd-game-skeleton__facts" />
         </div>
     );
     return (
@@ -327,7 +343,7 @@ export function GameHeroSkeleton() {
                 {phone && info}
             </div>
             <p className="bd-visually-hidden" role="status">
-                {strings.detail.loading}
+                {detailStrings.loading}
             </p>
         </div>
     );

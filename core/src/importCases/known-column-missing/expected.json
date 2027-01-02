@@ -1,0 +1,314 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "platform",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "startedOn",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "notes",
+                "unused",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 2,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Title",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": []
+            },
+            {
+                "name": "Playing",
+                "examples": [
+                    "X"
+                ]
+            },
+            {
+                "name": "Backlog",
+                "examples": []
+            },
+            {
+                "name": "Replay",
+                "examples": []
+            },
+            {
+                "name": "Custom Tab",
+                "examples": []
+            },
+            {
+                "name": "Custom-2",
+                "examples": []
+            },
+            {
+                "name": "Custom-3",
+                "examples": []
+            },
+            {
+                "name": "Completed",
+                "examples": [
+                    "X"
+                ]
+            },
+            {
+                "name": "Retired",
+                "examples": []
+            },
+            {
+                "name": "Retired Notes",
+                "examples": []
+            },
+            {
+                "name": "Start Date",
+                "examples": []
+            },
+            {
+                "name": "Completion Date",
+                "examples": []
+            },
+            {
+                "name": "Playthrough",
+                "examples": []
+            },
+            {
+                "name": "Progress",
+                "examples": [
+                    "12:30:00",
+                    "--"
+                ]
+            },
+            {
+                "name": "Main Story Notes",
+                "examples": []
+            },
+            {
+                "name": "Main + Sides",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Main + Sides Notes",
+                "examples": []
+            },
+            {
+                "name": "Completionist",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Completionist Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed Any%",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed Any% Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed 100%",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed 100% Notes",
+                "examples": []
+            },
+            {
+                "name": "Co-Op",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Multi-Player",
+                "examples": [
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "General Notes",
+                "examples": []
+            },
+            {
+                "name": "Storefront",
+                "examples": []
+            },
+            {
+                "name": "Review",
+                "examples": [
+                    "0",
+                    "0"
+                ]
+            },
+            {
+                "name": "Review Notes",
+                "examples": []
+            },
+            {
+                "name": "Added",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "Updated",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "platform",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "startedOn",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "notes",
+            "unused",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "0",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": "0",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

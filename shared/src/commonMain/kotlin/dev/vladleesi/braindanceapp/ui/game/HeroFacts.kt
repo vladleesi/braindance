@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalDensity
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -44,11 +46,10 @@ import dev.vladleesi.braindanceapp.resources.hero_more
 import dev.vladleesi.braindanceapp.resources.hero_platforms_more_description
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.heroDivider
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.divider
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.designLineHeight
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -64,15 +65,22 @@ private val PillSidePadding = Dimens.space2
 private val PillHeight = 24.dp
 private val PillMinWidth = 32.dp
 
-/** A hairline above and below, in the hero's line color. */
-internal fun Modifier.hairlines(): Modifier =
+/** A hairline above and below in [color]. */
+internal fun Modifier.hairlines(color: Color): Modifier =
     drawBehind {
         val width = Dimens.one.toPx()
-        drawLine(heroDivider, Offset(0f, width / 2), Offset(size.width, width / 2), width)
-        drawLine(heroDivider, Offset(0f, size.height - width / 2), Offset(size.width, size.height - width / 2), width)
+        drawLine(color, Offset(0f, width / 2), Offset(size.width, width / 2), width)
+        drawLine(color, Offset(0f, size.height - width / 2), Offset(size.width, size.height - width / 2), width)
     }
 
-/** A small label over its value, in the hero's colors. */
+/** A 1 dp line of [color] across the element's bottom edge, which ends a detail page's hero. */
+internal fun Modifier.bottomLine(color: Color): Modifier =
+    drawBehind {
+        val width = Dimens.one.toPx()
+        drawLine(color, Offset(0f, size.height - width / 2), Offset(size.width, size.height - width / 2), width)
+    }
+
+/** A small label over its value. */
 @Composable
 internal fun Fact(
     label: StringResource,
@@ -80,7 +88,7 @@ internal fun Fact(
     value: @Composable () -> Unit,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Dimens.micro)) {
-        Text(stringResource(label), style = productType.caption, color = heroTextMuted)
+        Text(stringResource(label), style = productType.caption, color = textMuted)
         value()
     }
 }
@@ -93,7 +101,7 @@ internal fun FactValue(
     Text(
         text = text,
         style = productType.label,
-        color = heroText,
+        color = foreground,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
     )
@@ -142,6 +150,10 @@ internal fun PlatformFact(
     }
 }
 
+/** The text of the platforms, which the place of the line has too while the details load. */
+@Composable
+internal fun platformStyle(): TextStyle = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
+
 /** The platforms as one line of text, cut to the first [SHOWN_PLATFORMS] unless [expanded], with [pill] after them. */
 @Composable
 private fun PlatformValue(
@@ -151,12 +163,12 @@ private fun PlatformValue(
 ) {
     val shown = if (expanded) names else names.take(SHOWN_PLATFORMS)
     val joined = shown.joinToString(", ")
-    val style = productType.label.copy(lineHeight = designLineHeight(PLATFORM_LINE_HEIGHT))
+    val style = platformStyle()
     if (pill == null) {
-        Text(text = joined, style = style, color = heroText)
+        Text(text = joined, style = style, color = foreground)
         return
     }
-    val labelStyle = productType.caption.copy(fontWeight = FontWeight.SemiBold, color = heroText)
+    val labelStyle = productType.caption.copy(fontWeight = FontWeight.SemiBold, color = foreground)
     // The pill is part of the text, so it follows the last name on the same line and wraps with it, as inline content.
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -182,11 +194,11 @@ private fun PlatformValue(
             ),
         ) {
             Box(
-                modifier = Modifier.fillMaxSize().border(Dimens.one, heroLine, CornerShapes.pill),
+                modifier = Modifier.fillMaxSize().border(Dimens.one, divider, CornerShapes.pill),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(text = pill, style = labelStyle, textAlign = TextAlign.Center)
             }
         }
-    Text(text = text, style = style, color = heroText, inlineContent = mapOf(PILL_ID to inline))
+    Text(text = text, style = style, color = foreground, inlineContent = mapOf(PILL_ID to inline))
 }

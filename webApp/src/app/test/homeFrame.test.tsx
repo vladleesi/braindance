@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-// Owner 2026-12-25: Home's page file shows the headline before the code arrives (webApp/home-frame.html). The app then
-// draws the same banner in its place, so any difference would show as a jump.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { strings } from "../strings";
+// Owner 2026-12-25: Home's page file shows the headline before the code arrives (webApp/home-frame.html). The app then
+// draws the same banner in its place, so any difference would show as a jump.
+import { homeStrings } from "../components/browse/heroModel";
 import { media } from "../testing/media";
 import { renderApp } from "../testing/render";
 
@@ -20,7 +20,7 @@ describe("Home's banner in the page file", () => {
         for (const desktop of [true, false]) {
             media.desktop = desktop;
             const { unmount } = await renderApp("/");
-            const drawn = screen.getByRole("region", { name: strings.home.heroLabel });
+            const drawn = screen.getByRole("region", { name: homeStrings.heroLabel });
             const words = drawn.querySelector(".bd-hero__text")?.cloneNode(true);
             // React writes one text as several pieces, which a page file has as one.
             words?.normalize();

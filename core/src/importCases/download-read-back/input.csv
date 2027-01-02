@@ -1,0 +1,8 @@
+﻿title,notes,Why it was left out
+"'=SUM(A1)","'- a bullet",Not found
+"''=quoted","'+1",Not found
+"'Allo 'Allo!","''",Not found
+"a;'=1+1","b,'@c | d'e",Not found
+"x;'""=1+1;","'- one
+'- two
+three;'=4",Not found

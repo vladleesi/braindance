@@ -675,9 +675,7 @@ private class ContractShape(
                 throw UnsupportedContractFeature(responsePointer, "status $status")
             }
             val ref = response.jsonObject[REF]?.jsonPrimitive?.content
-            if (ref ==
-                null
-            ) {
+            if (ref == null) {
                 response(response.jsonObject, responsePointer)
             } else {
                 component("responses", ref, responsePointer)

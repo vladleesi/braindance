@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -113,6 +114,7 @@ class SignOutGateTest : ViewModelTest() {
                     session,
                     DeviceName { null },
                     cache,
+                    analytics = noAnalytics,
                 ),
                 outbox,
             )
@@ -569,6 +571,26 @@ class SignOutGateTest : ViewModelTest() {
         }
 
     @Test
+    fun aRefusedChangeIsSaidBeforeSigningOut() =
+        runTest(dispatcher) {
+            val page = page(pending = 1)
+            page.tapSignOut()
+            advanceUntilIdle()
+            page.outbox.answer(FlushResult.Refused)
+            advanceUntilIdle()
+            // The count may reach zero only after the answer, and there is nothing for another try to send.
+            page.outbox.pendingCount.value = 0
+            advanceUntilIdle()
+            assertEquals(SignOutGate.NotSaved(0, LibraryFailure.Other, everywhere = false), page.state.signOutGate)
+            assertEquals(1, page.outbox.flushes.size)
+            assertEquals(0, page.requests(LOGOUT))
+
+            page.viewModel.signOutAnyway()
+            advanceUntilIdle()
+            assertEquals(1, page.requests(LOGOUT))
+        }
+
+    @Test
     fun anywayAndCancelAfterTheGateClosedDoNothing() =
         runTest(dispatcher) {
             val page = notSaved(changes = 2)
@@ -668,7 +690,7 @@ class SignOutGateTest : ViewModelTest() {
             assertEquals(SignOutGate.NotSaved(1, LibraryFailure.Network, everywhere = false), page.state.signOutGate)
             page.outbox.pendingCount.value = 0
             advanceUntilIdle()
-            assertEquals(2, page.outbox.flushes.size, "it asks the outbox, which settles whether the session lives")
+            assertEquals(3, page.outbox.flushes.size, "it asks the outbox again each time fewer wait")
             page.outbox.answer(FlushResult.Saved)
             advanceUntilIdle()
 

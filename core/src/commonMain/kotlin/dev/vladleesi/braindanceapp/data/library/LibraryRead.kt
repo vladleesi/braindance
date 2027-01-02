@@ -12,6 +12,9 @@ sealed interface LibraryRead<out T> {
         val failure: LibraryReadFailure,
     ) : LibraryRead<Nothing>
 
-    /** The signed-in account changed while the read ran, so its answer was thrown away. Show nothing for it. */
+    /**
+     * The answer was thrown away, so show nothing for it: the signed-in account changed while the read ran, or, for the
+     * overview, something newer overtook the read.
+     */
     data object Dropped : LibraryRead<Nothing>
 }

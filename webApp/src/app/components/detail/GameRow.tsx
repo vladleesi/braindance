@@ -8,6 +8,7 @@ import { Link } from "../../router/Link";
 import { strings } from "../../strings";
 import { usePhoneLayout } from "../browse/PageParts";
 import { statusIcons } from "../library/CardParts";
+import { GameLogLine } from "../library/GameLogLine";
 import { libraryStrings } from "../library/libraryStrings";
 import { PickerHost, type PickerPart, type Standing, usePickerTarget } from "../library/PickerParts";
 import { classes } from "../ui/classes";
@@ -56,8 +57,8 @@ function OnYourLists({ lists }: { lists: GameListLink[] }) {
  * - Before a choice and on the wishlist: the sliced "Add to collection", the Wishlist pill, "Add to list". The Wishlist
  *   pill is one button in both states and toggles in place: an outline heart and "Wishlist", or a pink heart and
  *   "On wishlist", pressed.
- * - In the collection: the status in the white button, plain, "Add to list", and the lists the game is on. There is
- *   no Wishlist pill.
+ * - In the collection: the status in the white button, plain, "Add to list", the line of the player's log, and the
+ *   lists the game is on. There is no Wishlist pill.
  * - Signed out: the same pills lead to sign-in, with a line saying so.
  *
  * Each picker part hangs from the left edge of its button, and a press on the same button closes it. A guest's
@@ -76,6 +77,7 @@ export function GameRow({
 }) {
     const app = useApp();
     const phone = usePhoneLayout();
+    const page = useObservable(screen.state);
     const library = useObservable(screen.library);
     const lists = useObservable(screen.lists);
     const picker = usePickerTarget(screen.picker);
@@ -247,6 +249,11 @@ export function GameRow({
                         {words.addToList}
                     </button>
                 )}
+                <GameLogLine
+                    holder={screen.log}
+                    fallbackFocus={white}
+                    expected={inCollection && (page.phase.name === "Loading" || page.switchingVersion)}
+                />
                 {!phone && share}
             </div>
             {signedOut && (

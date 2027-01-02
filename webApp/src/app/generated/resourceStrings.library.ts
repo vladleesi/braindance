@@ -123,6 +123,8 @@ export const libraryHeroSignInTail = "to save it.";
 
 export const libraryHeroSignedOut = "Signed out.";
 
+export const libraryKicker = "Your collection and lists";
+
 export const libraryListEdit = "Edit list";
 
 export const libraryListEditShort = "Edit";

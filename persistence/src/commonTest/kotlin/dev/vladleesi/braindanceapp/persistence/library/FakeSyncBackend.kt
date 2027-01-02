@@ -12,6 +12,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryList
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
 import dev.vladleesi.braindanceapp.data.library.ListItem
 import dev.vladleesi.braindanceapp.data.library.OverviewList
+import dev.vladleesi.braindanceapp.data.library.OwnedCopy
 import dev.vladleesi.braindanceapp.data.library.StatusCounts
 import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.library.SyncChangeResult
@@ -195,9 +196,7 @@ internal class FakeSyncBackend(
                 igdbGameId = id,
                 name = name,
                 cover =
-                    if (cover &&
-                        !adult
-                    ) {
+                    if (cover && !adult) {
                         Cover(id.toInt(), "//images.igdb.com/igdb/image/upload/t_thumb/co$id.jpg")
                     } else {
                         null
@@ -332,6 +331,8 @@ internal class FakeSyncBackend(
 
     /** The version of the entry, or null when the server never had it. */
     fun entryVersion(gameId: Long): Long? = entries[gameId]?.version
+
+    fun statusOf(gameId: Long): String? = (entries[gameId]?.fields?.get("status") as? JsonPrimitive)?.contentOrNull
 
     /** Whether the server holds a removal for the game. */
     fun hasTombstone(gameId: Long): Boolean = entries[gameId]?.removed == true
@@ -637,6 +638,9 @@ internal class FakeSyncBackend(
             startedOn = entry.fields["started_on"]?.jsonPrimitive?.contentOrNull,
             finishedOn = entry.fields["finished_on"]?.jsonPrimitive?.contentOrNull,
             notes = entry.fields["notes"]?.jsonPrimitive?.contentOrNull,
+            ownedCopy = entry.fields["owned_copy"]?.let { Json.decodeFromJsonElement(OwnedCopy.serializer(), it) },
+            editionId = entry.fields["edition_id"]?.jsonPrimitive?.longOrNull,
+            allAchievements = entry.fields["all_achievements"]?.jsonPrimitive?.booleanOrNull,
             removed = entry.removed,
             version = entry.version,
             addedAt = time(entry.addedAt),
@@ -679,9 +683,7 @@ internal class FakeSyncBackend(
         val text = checkNotNull((request.body as? TextContent)?.text)
         bodySizes += text.encodeToByteArray().size
         bodies += text
-        if (maxBody?.let { text.encodeToByteArray().size > it } ==
-            true
-        ) {
+        if (maxBody?.let { text.encodeToByteArray().size > it } == true) {
             return failWith(scope, HTTP_TOO_LARGE, "payload_too_large")
         }
         val changes =
@@ -874,9 +876,7 @@ internal class FakeSyncBackend(
         ) = SyncChangeResult("entry", gameId, null, null, outcome, error, entry = entry?.let { entryJson(gameId, it) })
         // No row for a game the device had: its tombstone was pruned, so it is judged against what pruning forgot.
         val judged =
-            if (current == null &&
-                change.known == true
-            ) {
+            if (current == null && change.known == true) {
                 prunedEntryAt?.let { prunedEntry(gameId, it) }
             } else {
                 null
@@ -1208,9 +1208,7 @@ internal class FakeSyncBackend(
         val forgotten = prunedAt.takeIf { !force && existing == null }
         if (forgotten != null && at <= forgotten) return ItemAdd.Ignored
         if (enforceCaps && liveItemCount(listId) >= limits.gamesPerList) return ItemAdd.Full("list_full")
-        if (enforceCaps &&
-            items.values.count { !it.removed } >= limits.listGamesTotal
-        ) {
+        if (enforceCaps && items.values.count { !it.removed } >= limits.listGamesTotal) {
             return ItemAdd.Full("list_items_full")
         }
         val presence = existing?.presenceAt?.takeIf { it > at } ?: at
@@ -1289,9 +1287,7 @@ internal class FakeSyncBackend(
         val oldest =
             buildList<Pair<Long, () -> Unit>> {
                 entries.entries.filter { it.value.removed }.forEach { (id, entry) ->
-                    add(
-                        entry.seq to { entries.remove(id) },
-                    )
+                    add(entry.seq to { entries.remove(id) })
                 }
                 items.entries.filter { it.value.removed }.forEach { (key, item) ->
                     add(item.seq to { items.remove(key) })
@@ -1349,7 +1345,19 @@ internal class FakeSyncBackend(
         val CANONICAL_NUMBER = Regex("0|[1-9][0-9]{0,18}")
         val CANONICAL_UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         val CHANGE_KEYS = setOf("kind", "igdb_game_id", "id", "list_id", "modified_at", "fields", "removed", "known")
-        val ENTRY_FIELDS = setOf("status", "rating", "hours", "platform_id", "started_on", "finished_on", "notes")
+        val ENTRY_FIELDS =
+            setOf(
+                "status",
+                "rating",
+                "hours",
+                "platform_id",
+                "started_on",
+                "finished_on",
+                "notes",
+                "owned_copy",
+                "edition_id",
+                "all_achievements",
+            )
         val LIST_FIELDS = setOf(NAME, DESCRIPTION, PUBLIC)
     }
 }

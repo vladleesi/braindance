@@ -48,9 +48,7 @@ class PublicProfileViewModelTest : ViewModelTest() {
         answers["/v1/profiles/ann_plays"] = { HttpStatusCode.OK to ProfileSamples.OVERVIEW }
         answers["/v1/profiles/ann_plays/games"] = { request ->
             HttpStatusCode.OK to
-                if (request.url.parameters["cursor"] ==
-                    null
-                ) {
+                if (request.url.parameters["cursor"] == null) {
                     ProfileSamples.GAMES_PAGE_ONE
                 } else {
                     ProfileSamples.GAMES_PAGE_TWO

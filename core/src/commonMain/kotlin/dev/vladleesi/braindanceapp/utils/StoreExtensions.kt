@@ -75,6 +75,4 @@ private fun StoreType.toStoreModel(url: String): StoreTypeModel =
     )
 
 private val deprecatedStoreUrls =
-    hashSetOf(
-        "marketplace.xbox.com",
-    )
+    hashSetOf("marketplace.xbox.com")

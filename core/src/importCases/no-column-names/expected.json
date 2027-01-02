@@ -1,0 +1,111 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": false,
+            "uses": [
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "title",
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 3,
+        "columns": [
+            {
+                "name": "",
+                "examples": [
+                    "Hades",
+                    "Celeste",
+                    "1942"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": false,
+        "uses": [
+            "title"
+        ],
+        "statusOfAll": "completed",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 1,
+            "title": "Hades",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 2,
+            "title": "Celeste",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "1942",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

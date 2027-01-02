@@ -74,9 +74,11 @@ import dev.vladleesi.braindanceapp.ui.auth.AuthField
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.AuthTextField
 import dev.vladleesi.braindanceapp.ui.components.ButtonSize
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.Switch
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
+import dev.vladleesi.braindanceapp.ui.components.rememberSettingsAbove
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
@@ -105,6 +107,7 @@ fun ProfileSettingsScreen(
     LaunchedEffect(viewModel) { viewModel.load() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ProfileSettingsContent(
+        above = rememberSettingsAbove(),
         state = state,
         host = LocalAppEndpoints.current.webOrigin.removePrefix("https://"),
         onBackButtonPressed = onBackButtonPressed,
@@ -121,6 +124,7 @@ fun ProfileSettingsScreen(
 @Suppress("LongParameterList")
 @Composable
 internal fun ProfileSettingsContent(
+    above: PageAbove,
     state: ProfileSettingsState,
     host: String,
     onBackButtonPressed: () -> Unit,
@@ -136,9 +140,10 @@ internal fun ProfileSettingsContent(
     val viewHandle = (state as? ProfileSettingsState.Ready)?.saved?.handle
     AuthPage(
         title = stringResource(Res.string.settings_public_profile),
+        kicker = above.name,
+        onKicker = above.open,
         onBackButtonPressed = onBackButtonPressed,
         modifier = modifier,
-        compactTop = true,
         actions =
             viewHandle?.let { handle ->
                 {
@@ -515,6 +520,7 @@ private val AVATAR_SIZE = Dimens.space16
 internal fun ProfileSettingsPreview() {
     BraindanceTheme {
         ProfileSettingsContent(
+            above = PageAbove("Settings") {},
             state =
                 ProfileSettingsState.Ready(
                     saved =

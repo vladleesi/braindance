@@ -43,7 +43,7 @@ class ShareButtonTest {
                         cardWidth = PagedGridCardWidth.Games,
                         skeleton = {},
                         shareTarget = ShareTarget.CompilationList(Compilation.Popular, "Popular Right Now"),
-                    ) {}
+                    ) { _, _ -> }
                 }
             }
 
@@ -72,9 +72,7 @@ class ShareButtonTest {
             onNodeWithContentDescription("Share Sample giveaway").performClick()
 
             assertEquals(
-                listOf(
-                    "Free to claim: Sample giveaway. Details on Braindance: https://app.example.com/giveaway/7",
-                ),
+                listOf("Free to claim: Sample giveaway. Details on Braindance: https://app.example.com/giveaway/7"),
                 shareSheet.shared,
             )
         }

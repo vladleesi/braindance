@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.games
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -9,10 +10,14 @@ import kotlinx.serialization.Serializable
  * [platform] is a short platform name sent only with `new_platform`. Unknown reasons are ignored by the UI.
  */
 @Serializable
-data class TrendingGameItem(
+class TrendingGameItem(
     val id: Int,
     val name: String? = null,
     val cover: Cover? = null,
     val reason: String? = null,
     val platform: String? = null,
+    /** Whether the game's page has a picture at its top. Absent when the API does not know. */
+    @SerialName("has_backdrop")
+    val hasBackdrop: Boolean? = null,
+    val status: String? = null,
 )

@@ -253,6 +253,14 @@ val webPages =
             indexed = false,
         ),
         WebPage(
+            path = "/library/import",
+            file = "library/import.html",
+            pageModule = "src/app/pages/ImportPage.tsx",
+            title = "Import games | Braindance",
+            description = "Add the games you already have to your library.",
+            indexed = false,
+        ),
+        WebPage(
             path = "/library/playing",
             file = "library/playing.html",
             pageModule = webLibraryPageModule,
@@ -445,7 +453,7 @@ fun pageMeta(
                 add("""<meta property="og:url" content="${escapeHtml(canonicalUrl(page, siteUrl))}">""")
             }
             add("""<meta property="og:image" content="${escapeHtml(image)}">""")
-            add("""<meta property="og:image:alt" content="Braindance logo">""")
+            add("""<meta property="og:image:alt" content="Braindance: Find what to play next">""")
             add("""<meta name="twitter:card" content="summary_large_image">""")
         }
     return tags.joinToString("\n") { tag -> "    $tag" }
@@ -1023,9 +1031,7 @@ val webDistribution =
             // what the entry already loads. Dynamic imports, such as the media viewer, and CSS are left out.
             @Suppress("UNCHECKED_CAST")
             val manifest =
-                JsonSlurper().parseText(
-                    manifestFile.get().asFile.readText(),
-                ) as Map<String, Map<String, Any?>>
+                JsonSlurper().parseText(manifestFile.get().asFile.readText()) as Map<String, Map<String, Any?>>
 
             fun staticFiles(
                 key: String,
@@ -1161,6 +1167,7 @@ registerNodeTask(
     "webE2e",
     "Walks the built web app's main journeys in headless Chrome.",
     nodeTestFlag,
+    "src/e2eTest/analyticsCheck.test.mjs",
     "src/e2eTest/smoke.test.mjs",
 ).apply {
     configure {

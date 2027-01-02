@@ -53,8 +53,8 @@ class FakeSyncBackendRecordingTest {
     }
 
     @Test
-    fun theRecordingsCoverEverySyncGroupAndNinetySevenScenarios() {
-        assertEquals(97, scenarios.size)
+    fun theRecordingsCoverEverySyncGroupAndNinetyNineScenarios() {
+        assertEquals(99, scenarios.size)
         assertEquals(scenarios.size, scenarios.map { it.id }.toSet().size)
         assertTrue(scenarios.all { scenario -> scenario.steps.isNotEmpty() })
     }
@@ -155,9 +155,7 @@ class FakeSyncBackendRecordingTest {
         answer: Answer,
     ): String? {
         val recorded = step.answer
-        if (answer.status !=
-            recorded.status
-        ) {
+        if (answer.status != recorded.status) {
             return "status ${answer.status}, recorded ${recorded.status}: ${answer.body}"
         }
         if (answer.headers != recorded.headers) return "headers ${answer.headers}, recorded ${recorded.headers}"

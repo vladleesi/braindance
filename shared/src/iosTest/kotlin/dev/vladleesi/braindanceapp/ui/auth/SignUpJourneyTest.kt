@@ -25,6 +25,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
@@ -48,6 +49,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
@@ -99,7 +101,7 @@ class SignUpJourneyTest {
             }
         val remote = AuthRemote(client)
         session = SessionManager(remote, MemoryTokenStore())
-        auth = AuthRepository(remote, session, DeviceName { null })
+        auth = AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics)
         viewModel = SignInViewModel(auth, ProfileRepository(ProfileRemote(client)))
     }
 
@@ -183,7 +185,7 @@ class SignUpJourneyTest {
             onNodeWithText("Create account").performClick()
             waitUntil(timeoutMillis = WAIT) { viewModel.state.value.stage is SignInStage.ConfirmEmail }
 
-            assertEquals("""{"email":"ann@example.com","password":"a long enough passphrase"}""", bodies.single())
+            assertTrue(START_BODY.matches(bodies.single()), "the address, the password, the flow's key, and no name")
         }
 
     @Test
@@ -223,7 +225,13 @@ class SignUpJourneyTest {
                 listOf("POST /v1/auth/email/sign-up", "POST /v1/auth/email/verify", "PATCH /v1/me/profile"),
                 requests,
             )
-            assertEquals("""{"email":"ann@example.com","password":"a long enough passphrase"}""", bodies.first())
+            assertTrue(START_BODY.matches(bodies.first()), "the address, the password, the flow's key, and no name")
+            val signUpKey = assertNotNull(START_BODY.find(bodies.first())).groupValues[1]
+            assertEquals(
+                """{"email":"ann@example.com","code":"123456","sign_up_key":"$signUpKey"}""",
+                bodies[1],
+                "the verify sends the key the start made",
+            )
             assertEquals("""{"handle":"Ann_Plays"}""", bodies.last())
             assertEquals(
                 "Ann_Plays",
@@ -313,6 +321,11 @@ class SignUpJourneyTest {
 
     private companion object {
         const val WAIT = 10_000L
+        val START_BODY =
+            Regex(
+                """\{"email":"ann@example.com","password":"a long enough passphrase",""" +
+                    """"sign_up_key":"([A-Za-z0-9_-]{43})"\}""",
+            )
         const val SENT = """{"status":"sent","expires_in":600}"""
         const val TOKENS =
             """{"access_token":"tok-u1","expires_in":900,"session_id":"s","user_id":"u1","new_user":true}"""

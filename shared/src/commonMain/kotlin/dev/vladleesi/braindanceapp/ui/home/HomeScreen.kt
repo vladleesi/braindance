@@ -30,10 +30,12 @@ import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.TopCenter
@@ -56,6 +58,7 @@ import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.routes.BottomBarRoute
 import dev.vladleesi.braindanceapp.navigation.routes.Compilation
 import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
+import dev.vladleesi.braindanceapp.navigation.routes.EventsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.GiveawayDetailsRoute
 import dev.vladleesi.braindanceapp.navigation.routes.ProfileRoute
@@ -75,7 +78,9 @@ import dev.vladleesi.braindanceapp.ui.components.ComingSoonAction
 import dev.vladleesi.braindanceapp.ui.components.ComingSoonCard
 import dev.vladleesi.braindanceapp.ui.components.GamesShelf
 import dev.vladleesi.braindanceapp.ui.components.LabelledCardWidth
+import dev.vladleesi.braindanceapp.ui.components.LastScene
 import dev.vladleesi.braindanceapp.ui.components.ProfileButton
+import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.StatusBarOverlay
 import dev.vladleesi.braindanceapp.ui.components.SupportingPaneWidth
@@ -83,6 +88,7 @@ import dev.vladleesi.braindanceapp.ui.components.TitleCardWidth
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pageWidth
+import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.topBarActionInset
 import dev.vladleesi.braindanceapp.ui.events.EventCardModel
 import dev.vladleesi.braindanceapp.ui.events.EventsCarousel
@@ -101,6 +107,7 @@ import dev.vladleesi.braindanceapp.utils.observePointerType
 import dev.vladleesi.braindanceapp.utils.rememberLazyCacheWindow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.random.Random
 
 private const val STATUS_BAR_SCRIM_ALPHA = 0.8f
 private const val SHELF_CONTENT_TYPE = "shelf"
@@ -116,6 +123,7 @@ private val WidgetRowMinWidth = SupportingPaneWidth * 2 + Dimens.space4
 fun HomeScreen(
     modifier: Modifier,
     viewModel: HomeViewModel = koinViewModel(),
+    links: ProjectLinks = rememberProjectLinks(),
 ) {
     val trendingNow by viewModel.trendingNow.collectAsStateWithLifecycle()
     val mostAnticipated by viewModel.mostAnticipated.collectAsStateWithLifecycle()
@@ -130,11 +138,13 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.appResumed() }
 
     val state = HomeState(trendingNow, releasingThisWeek, mostAnticipated, giveaways, events)
-    MobileHome(state, viewModel, modifier)
+    val giveawayTotal by viewModel.giveawayTotal.collectAsStateWithLifecycle()
+    MobileHome(state, rememberHomeBanner(state, giveawayTotal), viewModel, links, modifier)
 }
 
 /** What Home shows, read from the [HomeViewModel]'s sections. */
-internal class HomeState(
+@Immutable
+internal data class HomeState(
     val trendingNow: SectionState<GameCardModel>,
     val releasingThisWeek: SectionState<ReleaseDay>,
     val mostAnticipated: SectionState<GameCardModel>,
@@ -147,7 +157,9 @@ internal class HomeState(
 @OptIn(ExperimentalMaterialApi::class)
 private fun MobileHome(
     state: HomeState,
+    banner: HomeBanner?,
     viewModel: HomeViewModel,
+    links: ProjectLinks,
     modifier: Modifier,
 ) {
     val navigator = LocalNavigator.current
@@ -159,6 +171,17 @@ private fun MobileHome(
     var isMousePointer by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val onGameClick = { id: Int -> navigator.navigate(GameDetailsRoute(id)) }
+    val heroActions =
+        remember(navigator, links) {
+            HomeHeroActions(
+                openDiscover = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
+                openGiveaways = { navigator.navigate(CompilationRoute(Compilation.Giveaways)) },
+                openReleases = { navigator.navigate(BottomBarRoute.ReleasesRoute) },
+                openEvents = { navigator.navigate(EventsRoute()) },
+                openAbout = links.openAbout,
+                openGame = { id -> navigator.navigate(GameDetailsRoute(id)) },
+            )
+        }
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
@@ -174,8 +197,8 @@ private fun MobileHome(
             }
             item(key = "hero", contentType = "hero") {
                 HomeIntro(
-                    trending = state.trendingNow,
-                    onExplore = { navigator.navigate(BottomBarRoute.DiscoverRoute) },
+                    banner = banner,
+                    actions = heroActions,
                     modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space2, bottom = Dimens.space10),
                 )
             }
@@ -267,13 +290,19 @@ private fun LazyListScope.homeShelves(
     shelfItem("events") {
         EventsCarousel(state.events, viewModel::loadEvents, navigate, Modifier.fillMaxWidth())
     }
+    item(key = "end", contentType = "end") {
+        LastScene(
+            onExplore = { navigate(BottomBarRoute.DiscoverRoute) },
+            modifier = Modifier.pageColumn(gutter).fillMaxWidth().padding(bottom = Dimens.space4),
+        )
+    }
 }
 
 /** The banner, then the widget. */
 @Composable
 private fun HomeIntro(
-    trending: SectionState<GameCardModel>,
-    onExplore: () -> Unit,
+    banner: HomeBanner?,
+    actions: HomeHeroActions,
     modifier: Modifier = Modifier,
 ) {
     val tablet = isLargeWindow()
@@ -281,11 +310,7 @@ private fun HomeIntro(
         // Tablets and wide windows use the denser card.
         val denseWidgets = tablet || maxWidth >= WidgetRowMinWidth
         Column(verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
-            HomeHero(
-                covers = (trending as? SectionState.Success)?.items.orEmpty(),
-                coversLoading = trending == SectionState.Loading,
-                onExploreClick = onExplore,
-            )
+            HomeHero(banner = banner, actions = actions)
             ComingSoonCard(
                 title = stringResource(Res.string.home_recommendations_title),
                 description = stringResource(RecommendedShort),
@@ -296,6 +321,31 @@ private fun HomeIntro(
             )
         }
     }
+}
+
+/** The banner of [state], which keeps the last one while the sections load again, as during a pull to refresh. */
+@Composable
+private fun rememberHomeBanner(
+    state: HomeState,
+    giveawayTotal: Int?,
+): HomeBanner? {
+    // The same covers while Home stays open, others on the next visit.
+    val coverSeed = rememberSaveable { Random.nextInt() }
+    val lastBanner = remember { mutableStateOf<HomeBanner?>(null) }
+    val banner =
+        remember(state, giveawayTotal, coverSeed) {
+            HomeBanner.from(
+                popular = state.trendingNow,
+                anticipated = state.mostAnticipated,
+                week = state.releasingThisWeek,
+                giveaways = state.giveaways,
+                events = state.events,
+                giveawayTotal = giveawayTotal,
+                coverSeed = coverSeed,
+            )
+        }
+    LaunchedEffect(banner) { if (banner != null) lastBanner.value = banner }
+    return banner ?: lastBanner.value
 }
 
 /** The Home toolbar on phones and tablets. */
@@ -337,9 +387,7 @@ private fun MobileHeader(
                     contentDescription = null,
                     tint = textMuted,
                     modifier =
-                        Modifier.size(
-                            Dimens.space4 + Dimens.micro,
-                        ),
+                        Modifier.size(Dimens.space4 + Dimens.micro),
                 )
                 Text(
                     text = label,
@@ -368,7 +416,7 @@ private fun GiveawaysShelf(
     gutter: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val cardModifier = Modifier.width(Dimens.giveAwayCardWidth)
+    val cardModifier = Modifier.width(Dimens.artCardWidth)
     CarouselSection(
         title = stringResource(Res.string.home_screen_popular_latest_giveaways),
         state = state,
@@ -399,8 +447,8 @@ internal fun MobileHeaderPreview() {
 internal fun HomeIntroPreview() {
     BraindanceTheme {
         HomeIntro(
-            trending = SectionState.Loading,
-            onExplore = {},
+            banner = null,
+            actions = PreviewHeroActions,
             modifier = Modifier.pageColumn(pageGutter()),
         )
     }

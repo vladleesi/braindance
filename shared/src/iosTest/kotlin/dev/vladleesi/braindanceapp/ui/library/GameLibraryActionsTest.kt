@@ -22,6 +22,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -58,9 +59,7 @@ class GameLibraryActionsTest {
     ) {
         with(ScreenHarness()) {
             show {
-                Box(
-                    Modifier.size(360.dp, 200.dp),
-                ) { GameLibraryActions(state, switching, commands, focus, listsFocus) }
+                Box(Modifier.size(360.dp, 200.dp)) { GameLibraryActions(state, switching, commands, focus, listsFocus) }
             }
         }
         waitForIdle()
@@ -79,11 +78,16 @@ class GameLibraryActionsTest {
         }
 
     @Test
-    fun aWishlistedGameHasOneWhiteOnWishlistPillAndNoWishlistToggle() =
+    fun aWishlistedGameComesOffInPlaceAndCanStillJoinTheCollection() =
         runComposeUiTest {
             actions(GameLibraryState.OnWishlist)
-            onNodeWithContentDescription("On your wishlist. Change").performClick()
-            assertEquals(listOf("status"), events)
+
+            val heart = onNodeWithText("On wishlist")
+            heart.assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Checkbox))
+            heart.assertIsOn().performClick()
+            onNodeWithContentDescription("Add to collection: choose a status").performClick()
+
+            assertEquals(listOf("wishlist", "status"), events)
             assertEquals(0, onAllNodes(hasContentDescription("Add to wishlist")).fetchSemanticsNodes().size)
             onNodeWithText("Add to list").assertExists()
         }

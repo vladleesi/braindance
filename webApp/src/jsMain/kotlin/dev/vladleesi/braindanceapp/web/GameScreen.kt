@@ -5,6 +5,7 @@ package dev.vladleesi.braindanceapp.web
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameKind
+import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.navigation.AppPage
 import dev.vladleesi.braindanceapp.navigation.toWebPath
@@ -34,7 +35,9 @@ import dev.vladleesi.braindanceapp.ui.game.webEmbedUrl
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryState
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryViewModel
+import dev.vladleesi.braindanceapp.ui.library.GameLogViewModel
 import dev.vladleesi.braindanceapp.ui.library.GameOnList
+import dev.vladleesi.braindanceapp.ui.library.toLogGame
 import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_EDITIONS
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_EDITIONS
@@ -321,6 +324,9 @@ class GamePage internal constructor(
     val storyline: String? = details.storyline.takeIf(String::isNotBlank)
     val cover: ImageSources? = coverSources(details.coverImageUrl)
     val backdrop: ImageSources? = details.backdrop?.toSources()
+
+    /** Before the details arrive: whether a [backdrop] is likely to come, so the page keeps its place. */
+    val expectsBackdrop: Boolean = details.expectsBackdrop
     val releaseDate: String? = details.releaseDate?.takeIf(String::isNotBlank)
     val platforms: Array<PlatformKey> = details.platforms.map { it.toKey() }.toTypedArray()
     val platformNames: Array<String> = details.platformNames.toTypedArray()
@@ -384,13 +390,21 @@ class GameView internal constructor(
 ) {
     val phase: DetailPhase =
         when (details) {
-            GameDetailsState.Loading -> DetailPhase.Loading
+            is GameDetailsState.Loading -> DetailPhase.Loading
             is GameDetailsState.Success -> DetailPhase.Ready
             GameDetailsState.NotFound -> DetailPhase.NotFound
             is GameDetailsState.Error -> DetailPhase.Failed
         }
     val error: ErrorKind? = (details as? GameDetailsState.Error)?.error?.toKind()
-    val game: GamePage? = (details as? GameDetailsState.Success)?.gameDetails?.let { GamePage(it, origins) }
+
+    /** The game's page once [phase] is Ready. Before that, and after a failure, only its name and cover, if known. */
+    val game: GamePage? =
+        when (details) {
+            is GameDetailsState.Loading -> details.preview
+            is GameDetailsState.Success -> details.gameDetails
+            is GameDetailsState.Error -> details.preview
+            GameDetailsState.NotFound -> null
+        }?.let { GamePage(it, origins) }
     val switchingVersion: Boolean = (details as? GameDetailsState.Success)?.isSwitchingVersion == true
     val similar: Shelf<GameCard> =
         when (similar) {
@@ -444,22 +458,20 @@ class GameScreen internal constructor(
     id: Int,
     repo: GameDetailsRepo,
     libraryRepository: LibraryRepository,
+    gameLogs: GameLogs,
     private val origins: WebOrigins,
 ) {
     private val scope = HolderScope()
     private val viewModel = scope.viewModel("game") { GameDetailsViewModel(id, repo) }
-    private val shownGameId =
+
+    // Null while the page loads or switches, so that a log never takes one release's platforms for another's.
+    private val logGame =
         viewModel.gameDetailsState
             .map { details ->
-                val shown =
-                    (details as? GameDetailsState.Success)
-                        ?.gameDetails
-                        ?.relations
-                        ?.versions
-                        ?.selectedId
-                (shown ?: id).toLong()
-            }.stateIn(viewModel.viewModelScope, SharingStarted.Eagerly, id.toLong())
-    private val libraryModel = scope.viewModel("game-library") { GameLibraryViewModel(shownGameId, libraryRepository) }
+                (details as? GameDetailsState.Success)?.takeUnless { it.isSwitchingVersion }?.gameDetails?.toLogGame()
+            }.stateIn(viewModel.viewModelScope, SharingStarted.Eagerly, null)
+    private val libraryModel =
+        scope.viewModel("game-library") { GameLibraryViewModel(viewModel.shownGameId, libraryRepository) }
     private val libraryView = DerivedView(libraryModel.state.value, ::GameLibraryView)
     private val listsView =
         DerivedView(libraryModel.lists.value) { lists -> lists.map(::GameListLink).toTypedArray() }
@@ -469,6 +481,10 @@ class GameScreen internal constructor(
         }
 
     val state: Observable<GameView> = view.observable
+
+    /** The player's log of the game shown. */
+    val log: GameLogHolder =
+        GameLogHolder(scope.viewModel("game-log") { GameLogViewModel(logGame, gameLogs, libraryRepository) })
 
     /** The library buttons: placeholders until the session is known, sign-in for a guest. */
     val library: Observable<GameLibraryView> = libraryView.observable
@@ -500,7 +516,7 @@ class GameScreen internal constructor(
     }
 
     /** The game the library buttons act on now, which follows a version switch. */
-    val libraryGameId: Int get() = shownGameId.value.toInt()
+    val libraryGameId: Int get() = viewModel.shownGameId.value.toInt()
 
     /** Shows the version [id] in place, as the version chips switch them. */
     fun showVersion(id: Int) {

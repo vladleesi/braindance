@@ -2,9 +2,9 @@
 
 package dev.vladleesi.braindanceapp.ui.events
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,26 +33,20 @@ import dev.vladleesi.braindanceapp.ui.components.CardCover
 import dev.vladleesi.braindanceapp.ui.components.CardCoverSkeleton
 import dev.vladleesi.braindanceapp.ui.components.CarouselSection
 import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
 import dev.vladleesi.braindanceapp.ui.components.label
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
+import dev.vladleesi.braindanceapp.ui.components.pictureTag
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.accent
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.secondary
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.surface
-import dev.vladleesi.braindanceapp.utils.focusRing
-import dev.vladleesi.braindanceapp.utils.isFocusVisible
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val NAME_SKELETON_FRACTION = 0.75f
 private const val STATUS_SKELETON_FRACTION = 0.5f
-private const val LIVE_TAG_FILL_ALPHA = 0.12f
 
 // The board's event frame, and the shape of nearly every IGDB event logo.
 private const val EVENT_LOGO_RATIO = 16f / 9f
@@ -65,7 +58,7 @@ internal fun EventsCarousel(
     navigate: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val width = Modifier.width(Dimens.giveAwayCardWidth)
+    val width = Modifier.width(Dimens.artCardWidth)
     CarouselSection(
         title = stringResource(Res.string.home_events_title),
         state = events,
@@ -82,6 +75,10 @@ internal fun EventsCarousel(
     }
 }
 
+/**
+ * An event's card: its logo, or the date plate when it has none, its name, and when it is. "Live now" is a yellow tag
+ * and "Ended" an ink one. An event still to come has no tag, since the line under its name says when.
+ */
 @Composable
 internal fun EventCard(
     event: EventCardModel,
@@ -93,34 +90,30 @@ internal fun EventCard(
         when (val label = event.cardDate) {
             is EventDateLabel.Today -> stringResource(Res.string.event_today, label.time)
             is EventDateLabel.InDays -> pluralStringResource(Res.plurals.event_in_days, label.days, label.days)
-            is EventDateLabel.Absolute -> label.date
+            // The day alone: a card has no room for the time, which the event's page shows.
+            is EventDateLabel.Absolute -> event.startDay
         }
     val status = stringResource(event.status.label)
     Column(
         modifier =
             modifier
-                .clip(CornerShapes.large)
-                .background(surface)
-                .focusRing(interaction.isFocusVisible(), CornerShapes.large)
                 .semantics { contentDescription = "${event.name}, $date, $status" }
-                .cardClickable(interaction, onClick)
-                .padding(Dimens.space3),
+                .cardClickable(interaction, onClick),
         verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
-        EventLogo(event.logoUrl, interactionSource = interaction)
-        // The game cards' title style, so event and game titles read alike across Home.
-        Text(
-            event.name,
-            Modifier.clearAndSetSemantics {},
-            style = MaterialTheme.typography.subtitle1,
-            minLines = 2,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
+        EventLogo(event.logoUrl, interactionSource = interaction, startDateIso = event.startDateIso) {
+            EventStatusTag(event.status, Modifier.pictureTag())
+        }
         Column(
             modifier = Modifier.clearAndSetSemantics {},
-            verticalArrangement = Arrangement.spacedBy(Dimens.space1),
+            verticalArrangement = Arrangement.spacedBy(Dimens.micro),
         ) {
+            Text(
+                event.name,
+                style = MaterialTheme.typography.subtitle1,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Text(
                 date,
                 style = MaterialTheme.typography.caption,
@@ -128,17 +121,21 @@ internal fun EventCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            EventStatusTag(event.status)
         }
     }
 }
 
-/** An event's logo in a fixed 16:9 frame, as the board draws it. A logo of another shape shows whole inside it. */
+/**
+ * An event's logo in a fixed 16:9 frame, as the board draws it. A logo of another shape shows whole inside it. An event
+ * with no logo shows its day, [startDateIso], on the date plate. [tags] stand on the picture.
+ */
 @Composable
 internal fun EventLogo(
     url: String,
     modifier: Modifier = Modifier,
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
+    startDateIso: String = "",
+    tags: @Composable BoxScope.() -> Unit = {},
 ) {
     CardCover(
         imageUrl = url,
@@ -148,6 +145,8 @@ internal fun EventLogo(
         interactionSource = interactionSource,
         modifier = modifier.clearAndSetSemantics {},
         contentScale = ContentScale.Fit,
+        emptyArt = plateDate(startDateIso)?.let { day -> { DatePlate(day) } },
+        tags = tags,
     )
 }
 
@@ -156,31 +155,33 @@ internal fun EventLogoSkeleton(modifier: Modifier = Modifier) {
     CardCoverSkeleton(aspectRatio = EVENT_LOGO_RATIO, modifier = modifier)
 }
 
+/** An event's status on its picture, or nothing while the event is still to come. */
 @Composable
-internal fun EventStatusTag(status: EventStatus) {
-    val live = status == EventStatus.LIVE
-    Tag(
-        stringResource(status.label),
-        modifier =
-            Modifier.background(
-                if (live) accent.copy(alpha = LIVE_TAG_FILL_ALPHA) else secondary,
-                CornerShapes.pill,
-            ),
-        color = if (live) accent else foreground,
-    )
+private fun EventStatusTag(
+    status: EventStatus,
+    modifier: Modifier = Modifier,
+) {
+    when (status) {
+        EventStatus.LIVE -> Tag(stringResource(status.label), modifier, tone = TagTone.Yellow)
+        EventStatus.ENDED -> Tag(stringResource(status.label), modifier, tone = TagTone.Ink)
+        EventStatus.UPCOMING -> Unit
+    }
 }
 
 @Composable
 internal fun EventCardSkeleton(modifier: Modifier = Modifier) {
-    Column(
-        modifier.background(surface, CornerShapes.large).padding(Dimens.space3),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
-    ) {
+    Column(modifier) {
         EventLogoSkeleton()
-        TextLineSkeleton(MaterialTheme.typography.subtitle1, widthFraction = NAME_SKELETON_FRACTION)
-        TextLineSkeleton(MaterialTheme.typography.subtitle1, widthFraction = NAME_SKELETON_FRACTION)
-        TextLineSkeleton(MaterialTheme.typography.caption, widthFraction = NAME_SKELETON_FRACTION)
-        TextLineSkeleton(MaterialTheme.typography.caption, widthFraction = STATUS_SKELETON_FRACTION)
+        TextLineSkeleton(
+            MaterialTheme.typography.subtitle1,
+            widthFraction = NAME_SKELETON_FRACTION,
+            modifier = Modifier.padding(top = Dimens.space2),
+        )
+        TextLineSkeleton(
+            MaterialTheme.typography.caption,
+            widthFraction = STATUS_SKELETON_FRACTION,
+            modifier = Modifier.padding(top = Dimens.micro),
+        )
     }
 }
 
@@ -192,6 +193,7 @@ internal val PreviewEvent =
         status = EventStatus.LIVE,
         cardDate = EventDateLabel.Today("19:00"),
         startDate = "Nov 21, 2026, 19:00",
+        startDateIso = "2026-11-21",
         endDate = "Nov 21, 2026, 20:00",
         watchUrl = "https://example.com",
     )
@@ -205,29 +207,23 @@ internal fun EventsCarouselPreview() {
 @Preview
 @Composable
 internal fun EventCardPreview() {
-    BraindanceTheme { EventCard(PreviewEvent, {}, Modifier.width(Dimens.giveAwayCardWidth)) }
+    BraindanceTheme { EventCard(PreviewEvent, {}, Modifier.width(Dimens.artCardWidth)) }
 }
 
 @Preview
 @Composable
 internal fun EventLogoPreview() {
-    BraindanceTheme { EventLogo("", Modifier.width(Dimens.giveAwayCardWidth)) }
+    BraindanceTheme { EventLogo("", Modifier.width(Dimens.artCardWidth)) }
 }
 
 @Preview
 @Composable
 internal fun EventLogoSkeletonPreview() {
-    BraindanceTheme { EventLogoSkeleton(Modifier.width(Dimens.giveAwayCardWidth)) }
-}
-
-@Preview
-@Composable
-internal fun EventStatusTagPreview() {
-    BraindanceTheme { EventStatusTag(EventStatus.LIVE) }
+    BraindanceTheme { EventLogoSkeleton(Modifier.width(Dimens.artCardWidth)) }
 }
 
 @Preview
 @Composable
 internal fun EventCardSkeletonPreview() {
-    BraindanceTheme { EventCardSkeleton(Modifier.width(Dimens.giveAwayCardWidth)) }
+    BraindanceTheme { EventCardSkeleton(Modifier.width(Dimens.artCardWidth)) }
 }

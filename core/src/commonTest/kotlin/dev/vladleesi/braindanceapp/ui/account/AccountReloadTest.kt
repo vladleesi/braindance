@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -65,7 +66,9 @@ class AccountReloadTest : ViewModelTest() {
         val remote = AuthRemote(client)
         session = SessionManager(remote, MemoryTokenStore(), clock = clock, retryDelay = { 500.milliseconds })
         session.signedIn(TokenResponse("a1", 900, "r1", "s", "u"))
-        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }, AccountCache()))
+        return AccountViewModel(
+            AuthRepository(remote, session, DeviceName { null }, AccountCache(), analytics = noAnalytics),
+        )
     }
 
     @Test

@@ -10,4 +10,7 @@ class GameStateEntry(
     val status: String? = null,
     @SerialName("added_at") val addedAt: String,
     val version: Long,
+    val rating: String? = null,
+    val hours: Double? = null,
+    @SerialName("platform_id") val platformId: Int? = null,
 )

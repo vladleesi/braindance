@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameStanding
@@ -55,7 +56,8 @@ class LibraryAddedDateTest : ViewModelTest() {
     private val backend = FakeLibraryBackend(dispatcher)
     private val session = MutableStateFlow<AuthState>(AuthState.SignedIn("ann"))
     private val scope = CoroutineScope(dispatcher + Job())
-    private val repository = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+    private val repository =
+        RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, analytics = noAnalytics)
     private var zone = offset(1)
 
     private fun test(block: suspend TestScope.() -> Unit) =

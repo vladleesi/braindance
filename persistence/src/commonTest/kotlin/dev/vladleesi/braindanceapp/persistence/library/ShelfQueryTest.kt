@@ -40,6 +40,24 @@ class ShelfQueryTest {
         }
 
     @Test
+    fun aFirstPageReadAgainBringsTheShownGamesUpToAHundred() =
+        harnessTest { harness ->
+            (1L..130L).forEach {
+                harness.backend.serverSetStatus(it, "playing")
+                harness.pass(1.milliseconds)
+            }
+            harness.signInAndSync()
+
+            val again = harness.repository.page(shown = 96).value()
+            val rest = harness.repository.page(cursor = again.nextCursor).value()
+            val most = harness.repository.page(shown = 144).value()
+
+            assertEquals((130L downTo 35L).toList(), again.items.map { it.gameId })
+            assertEquals((34L downTo 1L).toList(), rest.items.map { it.gameId })
+            assertEquals(100, most.items.size)
+        }
+
+    @Test
     fun nameSortIgnoresCaseAndPutsAnUnavailableGameLast() =
         harnessTest { harness ->
             listOf(1L to "Zelda", 2L to "alpha", 3L to "Émile", 4L to "éclair", 5L to "Beta").forEach { (id, name) ->

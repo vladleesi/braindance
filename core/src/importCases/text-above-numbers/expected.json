@@ -1,0 +1,110 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "title",
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Doom",
+                "examples": [
+                    "Quake",
+                    "Hades"
+                ]
+            },
+            {
+                "name": "Soon",
+                "examples": [
+                    "12",
+                    "30"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "hours"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Quake",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 12,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Hades",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 30,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "firstRowAsNames",
+            "rows": [
+                1
+            ],
+            "example": "Doom, Soon"
+        }
+    ]
+}

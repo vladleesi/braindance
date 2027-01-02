@@ -1,20 +1,29 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { type LibraryCard, LibrarySection, LibrarySortKey, type NewListView, type OverviewView } from "braindance";
+import {
+    type LibraryCard,
+    LibrarySection,
+    LibrarySortKey,
+    type ListHeaderView,
+    type ListSaveView,
+    type NewListView,
+    type OverviewView,
+} from "braindance";
 import { type ReactNode, useEffect, useState } from "react";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { BackBar, TabBar, usePhoneLayout } from "../components/browse/PageParts";
+import { BackBar, TabHead, usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage } from "../components/browse/StatusBlock";
 import { EmptyBlock } from "../components/library/EmptyBlock";
 import { ContentTitle, CountSkeleton, LibraryTabs, SideColumn } from "../components/library/LibraryNav";
 import { ResultsBody, ResultsToolbar } from "../components/library/LibraryResults";
 import type { OpenRowPicker, RowButton } from "../components/library/LibraryTable";
-import { DeleteListDialog, ListFormDialog } from "../components/library/ListDialogs";
+import { EditListDialog, type ListDraft, ListFormDialog, saveNotice } from "../components/library/ListDialogs";
 import { ListStack } from "../components/library/ListStack";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { PickerHost, type PickerTarget, usePickerTarget } from "../components/library/PickerParts";
+import { useToast } from "../components/shell/Toast";
 import { Button, ButtonLink, IconButton } from "../components/ui/Button";
 import { Count } from "../components/ui/Count";
 import { Icon } from "../components/ui/Icon";
@@ -36,8 +45,36 @@ const words = libraryStrings;
  * address. A guest sees an invitation to sign in and nothing is requested. Everything here is data from Kotlin.
  */
 export default function LibraryPage({ page }: PageProps) {
+    // Kotlin starts to read as a screen is made, so a tab opened in the background makes none until it is seen.
+    if (!useSeen()) return <Unseen />;
     if (page?.kind.name === "LibraryList" && page.listId) return <ListRoute listId={page.listId} />;
     return <SectionRoute section={page?.section ?? LibrarySection.All} />;
+}
+
+/** Whether the tab was visible at least once since the page opened. */
+function useSeen(): boolean {
+    const [seen, setSeen] = useState(() => document.visibilityState === "visible");
+    useEffect(() => {
+        if (seen) return;
+        const look = () => {
+            if (document.visibilityState === "visible") setSeen(true);
+        };
+        look();
+        document.addEventListener("visibilitychange", look);
+        // A page can be shown again, as a restored one, with no word of its visibility.
+        window.addEventListener("pageshow", look);
+        return () => {
+            document.removeEventListener("visibilitychange", look);
+            window.removeEventListener("pageshow", look);
+        };
+    }, [seen]);
+    return seen;
+}
+
+/** A page nobody saw yet has its name in the tab bar, and nothing else. */
+function Unseen() {
+    usePageTitle(words.title);
+    return null;
 }
 
 const sectionSorts = [
@@ -74,6 +111,92 @@ function openRowPicker(target: PickerTarget | null): OpenRowPicker {
     return { gameId: target.gameId, kind: target.part === "status" ? "status" : "more" };
 }
 
+/** An open page that the player comes back to is checked at most this often. */
+const RETURN_CHECK_MS = 15_000;
+
+/** A library page as the checks of a return need it. */
+interface CheckedPage {
+    state: { get(): { overview?: OverviewView | null | undefined }; subscribe(listener: () => void): () => void };
+    revalidate(): void;
+    hide(): void;
+}
+
+/** Every number of games the overview gives, to tell whether one changed. */
+const countsOf = ({ statuses, wishlistCount, lists }: OverviewView) =>
+    JSON.stringify([statuses.map(({ count }) => count), wishlistCount, lists.map(({ id, count }) => [id, count])]);
+
+/**
+ * A page shown again, such as through Back, asks whether anything changed. The first show has just loaded. An open page
+ * asks the same when the player comes back to its tab or window, at most once in [RETURN_CHECK_MS]: a return inside
+ * that time is checked when the time is over, if the page is still visible. A page that left the screen is told so, and
+ * reads nothing until it is back. A page with its counts is told the same when its tab is hidden, so it reads no games
+ * for an overview that answers then. Counts that change from then to the next check came with no games, so that check
+ * is made as soon as the page is visible.
+ *
+ * The page cache guard listens for the same events from the start of the app, so it has looked at the account before
+ * this asks anything.
+ */
+function useShown(holder: CheckedPage) {
+    useEffect(() => {
+        let checkedAt = 0;
+        let later: number | undefined;
+        let away = document.visibilityState !== "visible";
+        // The counts when Kotlin was told that the tab is hidden, until the next check. Null otherwise.
+        let hiddenWith: string | null = null;
+        const check = () => {
+            window.clearTimeout(later);
+            later = undefined;
+            hiddenWith = null;
+            checkedAt = performance.now();
+            holder.revalidate();
+        };
+        const catchUp = () => {
+            const { overview } = holder.state.get();
+            const behind = hiddenWith !== null && overview && countsOf(overview) !== hiddenWith;
+            if (!behind || document.visibilityState !== "visible") return false;
+            check();
+            return true;
+        };
+        const left = () => {
+            away = true;
+        };
+        // One return can show the page and focus its window, which is one check.
+        const returned = () => {
+            if (!away || document.visibilityState !== "visible") return;
+            away = false;
+            if (catchUp() || later !== undefined) return;
+            const wait = checkedAt + RETURN_CHECK_MS - performance.now();
+            if (wait <= 0) return check();
+            later = window.setTimeout(() => {
+                later = undefined;
+                if (document.visibilityState === "visible") check();
+            }, wait);
+        };
+        const visibilityChanged = () => {
+            if (document.visibilityState === "visible") return returned();
+            left();
+            // Before anything came, a page told that it left would wait for the next check to start its first read.
+            const { overview } = holder.state.get();
+            if (!overview) return;
+            holder.hide();
+            hiddenWith ??= countsOf(overview);
+        };
+        check();
+        const unsubscribe = holder.state.subscribe(catchUp);
+        document.addEventListener("visibilitychange", visibilityChanged);
+        window.addEventListener("blur", left);
+        window.addEventListener("focus", returned);
+        return () => {
+            document.removeEventListener("visibilitychange", visibilityChanged);
+            window.removeEventListener("blur", left);
+            window.removeEventListener("focus", returned);
+            window.clearTimeout(later);
+            unsubscribe();
+            holder.hide();
+        };
+    }, [holder]);
+}
+
 function SectionRoute({ section }: { section: LibrarySection }) {
     const app = useApp();
     const holder = usePageHolder("library", () => app.openLibrary(section));
@@ -81,8 +204,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     const phone = usePhoneLayout();
     const picker = usePickerTarget(holder.picker);
     const [creating, setCreating] = useState(false);
-    // A page shown again, such as through Back, asks whether anything changed. The first show has just loaded.
-    useEffect(() => holder.revalidate(), [holder]);
+    useShown(holder);
     const title = section.name === "All" ? words.title : words.sections[section.name];
     usePageTitle(title);
     const place = { section };
@@ -101,6 +223,14 @@ function SectionRoute({ section }: { section: LibrarySection }) {
         );
     };
     const overview = view.overview;
+    // The games on screen win over an overview from before they came: only a shelf read as empty is an empty library.
+    const libraryIsEmpty =
+        section.name === "All" &&
+        overview?.isEmpty === true &&
+        view.results?.phase.name === "Empty" &&
+        view.results.query == null &&
+        !view.results.reloadFailed;
+    const pageSaysSo = view.results?.phase.name === "Failed" || view.results?.reloadFailed === true;
     // While the first page is read, the count's place holds a placeholder of its size, so nothing moves when it comes.
     const count =
         view.results && view.results.phase.name !== "Loading" ? (
@@ -122,21 +252,17 @@ function SectionRoute({ section }: { section: LibrarySection }) {
     const signedIn = view.account.name === "SignedIn";
     return (
         <div className="bd-page bd-library">
-            {phone ? (
-                <div className="bd-lib-top">
-                    <RunningHead kicker={words.kicker} />
-                    <TabBar
-                        title={words.title}
-                        actions={
-                            signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
-                        }
-                    />
-                </div>
+            {phone || !signedIn ? (
+                <TabHead
+                    title={words.title}
+                    kicker={words.kicker}
+                    phoneActions={
+                        signedIn ? <NewListIcon overview={overview} onClick={() => setCreating(true)} /> : undefined
+                    }
+                />
             ) : (
-                <>
-                    <RunningHead kicker={words.kicker} />
-                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
-                </>
+                // The side column holds the title, so that the content starts as high as the column.
+                <RunningHead kicker={words.kicker} />
             )}
             {view.account.name === "Unknown" && <LibrarySkeleton />}
             {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
@@ -161,8 +287,8 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                             />
                         )}
                         {phone && <LibraryTabs overview={overview} place={place} />}
-                        {/* One notice for one outage. A page that failed to load says so itself, with its own Try again. */}
-                        {view.overviewFailed && !overview && view.results?.phase.name !== "Failed" && (
+                        {/* One notice for one outage. A page that failed to read says so itself, with its own Try again. */}
+                        {view.overviewFailed && !pageSaysSo && (
                             <SectionNotice
                                 kind="failed"
                                 action={
@@ -171,7 +297,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                                     </Button>
                                 }
                             >
-                                {words.failed}
+                                {overview ? words.reloadFailed : words.failed}
                             </SectionNotice>
                         )}
                         {section.name === "Lists" ? (
@@ -183,7 +309,7 @@ function SectionRoute({ section }: { section: LibrarySection }) {
                             />
                         ) : (
                             view.results &&
-                            (view.overview?.isEmpty && section.name === "All" ? (
+                            (libraryIsEmpty ? (
                                 <EmptyLibrary />
                             ) : (
                                 <>
@@ -237,7 +363,6 @@ function NewListDialog({
     const router = useRouter();
     return (
         <ListFormDialog
-            initial={null}
             onClose={onClose}
             onSubmit={(name, description, isPublic) => {
                 const created = create(name, description, isPublic);
@@ -317,9 +442,14 @@ function EmptyLibrary() {
             title={words.emptyTitle}
             titleId="bd-lib-empty-title"
             actions={
-                <ButtonLink to={app.routes.discover()} variant="primary" size="lg">
-                    {words.discover}
-                </ButtonLink>
+                <>
+                    <ButtonLink to={app.routes.discover()} variant="primary" size="lg">
+                        {words.discover}
+                    </ButtonLink>
+                    <ButtonLink to={app.routes.libraryImport()} variant="secondary" size="lg">
+                        {strings.importGames}
+                    </ButtonLink>
+                </>
             }
         >
             {words.emptyBody}
@@ -454,8 +584,18 @@ function ListRoute({ listId }: { listId: string }) {
     const view = useObservable(holder.state);
     const phone = usePhoneLayout();
     const picker = usePickerTarget(holder.picker);
-    const [dialog, setDialog] = useState<"new" | "edit" | "delete" | null>(null);
-    useEffect(() => holder.revalidate(), [holder]);
+    const toast = useToast();
+    const [dialog, setDialog] = useState<"new" | null>(null);
+    // The list as the edit form opened on it. The form keeps its own text, so it outlives the page behind it.
+    const [editing, setEditing] = useState<ListHeaderView | null>(null);
+    useShown(holder);
+    // A form of one account never goes on for the next, nor after a sign-out: it closes, and its text goes with it.
+    const signedInNow = view.account.name === "SignedIn";
+    // biome-ignore lint/correctness/useExhaustiveDependencies: it runs when the account changed, and only then.
+    useEffect(() => {
+        setEditing(null);
+        setDialog(null);
+    }, [view.accountChanges, signedInNow]);
     const header = view.header;
     usePageTitle(view.notFound ? words.listNotFound : (header?.name ?? words.title));
     const overview = view.overview;
@@ -470,13 +610,15 @@ function ListRoute({ listId }: { listId: string }) {
     };
     const title = view.notFound ? words.listNotFound : (header?.name ?? words.title);
     const share = view.shareUrl ? <ShareButton url={view.shareUrl} title={title} inTitleRow /> : undefined;
-    const edit = header && (
+    // A list can be saved once the overview holds it, since Kotlin saves to the list it knows.
+    const editable = view.overview ? header : null;
+    const edit = editable && (
         <Button
             variant="secondary"
             icon="edit"
             className="bd-lib-edit"
             aria-label={words.editList}
-            onClick={() => setDialog("edit")}
+            onClick={() => setEditing(editable)}
         >
             {words.editListShort}
         </Button>
@@ -484,8 +626,46 @@ function ListRoute({ listId }: { listId: string }) {
     const privacy = header && (
         <Tag className="bd-lib-privacy">{header.isPublic ? words.listPublic : words.listPrivate}</Tag>
     );
+    const saveList = (saved: ListHeaderView, draft: ListDraft, done: (result: ListSaveView) => void) =>
+        holder.save(saved, draft.name, draft.description, draft.isPublic, done);
+    // A save that ends after its form was closed says so in a toast, in the words of the form.
+    const late = (result: ListSaveView, draft: ListDraft) => {
+        if (result.problem === null) {
+            if (draft.isPublic === true) toast(words.form.publicNow, "check");
+            return;
+        }
+        const message = saveNotice(result, draft);
+        if (message) toast(message, "alert");
+    };
+    // Both sit at the same place whatever the page behind them shows, so a page that fails does not close the form.
+    const dialogs = (
+        <>
+            {dialog === "new" && (
+                <NewListDialog onClose={() => setDialog(null)} create={(n, d, p) => holder.createList(n, d, p)} />
+            )}
+            {editing && (
+                <EditListDialog
+                    key={view.accountChanges}
+                    header={editing}
+                    save={saveList}
+                    onClose={() => setEditing(null)}
+                    onLate={late}
+                    onDelete={() => {
+                        setEditing(null);
+                        holder.delete();
+                        router.navigate(app.routes.librarySection(LibrarySection.Lists), { replace: true });
+                    }}
+                />
+            )}
+        </>
+    );
     if (view.results.phase.name === "Failed" && !view.notFound && view.account.name === "SignedIn") {
-        return <FailedPage error={view.results.error} onRetry={() => holder.retry()} />;
+        return (
+            <>
+                <FailedPage error={view.results.error} onRetry={() => holder.retry()} />
+                {dialogs}
+            </>
+        );
     }
     const signedIn = view.account.name === "SignedIn";
     const listCount = header ? (
@@ -496,135 +676,117 @@ function ListRoute({ listId }: { listId: string }) {
     // "Library" on a phone leads to the lists, which is where the player came from to open a list.
     const trail = [{ label: words.title, to: app.routes.librarySection(LibrarySection.Lists) }, { label: title }];
     return (
-        <div className="bd-page bd-library">
-            {phone ? (
-                <BackBar
-                    name
-                    title={title}
-                    action={
-                        <>
-                            {share}
-                            {edit && (
-                                <IconButton
-                                    icon="edit"
-                                    label={words.editList}
-                                    tone="filled"
-                                    onClick={() => setDialog("edit")}
-                                />
-                            )}
-                        </>
-                    }
-                />
-            ) : (
-                <>
-                    {/* The side column leads back to the library, so a list's head has no way back. */}
-                    <RunningHead kicker={words.kicker} />
-                    {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
-                </>
-            )}
-            {phone && signedIn && <ListAbout trail={trail} label={privacy} description={header?.description} />}
-            {view.account.name === "Unknown" && <LibrarySkeleton />}
-            {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
-            {view.account.name === "SignedOut" && <GuestBlock />}
-            {signedIn && (
-                <div className="bd-lib-layout">
-                    {!phone && (
-                        <SideColumn
-                            heading={false}
-                            overview={overview}
-                            place={place}
-                            // A list's page is not told when the overview fails, so its placeholders stop when the
-                            // list itself fails.
-                            loading={view.results.phase.name !== "Failed"}
-                            onNewList={() => setDialog("new")}
-                        />
-                    )}
-                    <div className="bd-lib-content">
+        <>
+            <div className="bd-page bd-library">
+                {phone ? (
+                    <BackBar
+                        name
+                        title={title}
+                        action={
+                            <>
+                                {share}
+                                {edit && (
+                                    <IconButton
+                                        icon="edit"
+                                        label={words.editList}
+                                        tone="filled"
+                                        onClick={() => setEditing(editable)}
+                                    />
+                                )}
+                            </>
+                        }
+                    />
+                ) : (
+                    <>
+                        {/* The side column leads back to the library, so a list's head has no way back. */}
+                        <RunningHead kicker={words.kicker} />
+                        {!signedIn && <PageHeading className="bd-title">{words.title}</PageHeading>}
+                    </>
+                )}
+                {phone && signedIn && <ListAbout trail={trail} label={privacy} description={header?.description} />}
+                {view.account.name === "Unknown" && <LibrarySkeleton />}
+                {view.account.name === "Unreadable" && <UnreadableBlock onRetry={() => holder.retry()} />}
+                {view.account.name === "SignedOut" && <GuestBlock />}
+                {signedIn && (
+                    <div className="bd-lib-layout">
                         {!phone && (
-                            <ContentTitle
-                                pageHeading
-                                title={title}
-                                note={listCount}
-                                badge={privacy}
-                                action={
-                                    (share || edit) && (
-                                        <span className="bd-lib-content-title__buttons">
-                                            {share}
-                                            {edit}
-                                        </span>
-                                    )
-                                }
+                            <SideColumn
+                                heading={false}
+                                overview={overview}
+                                place={place}
+                                // A list's page is not told when the overview fails, so its placeholders stop when the
+                                // list itself fails.
+                                loading={view.results.phase.name !== "Failed"}
+                                onNewList={() => setDialog("new")}
                             />
                         )}
-                        {view.notFound ? (
-                            <EmptyBlock
-                                title={words.listNotFound}
-                                titleId="bd-lib-gone"
-                                actions={
-                                    <ButtonLink to={app.routes.library()} variant="primary" size="lg">
-                                        {words.backToLibrary}
-                                    </ButtonLink>
-                                }
-                            >
-                                {words.listNotFoundBody}
-                            </EmptyBlock>
-                        ) : (
-                            <>
-                                {!phone && header?.description && (
-                                    <p className="bd-lib-description">{header.description}</p>
-                                )}
-                                <ResultsToolbar
-                                    results={view.results}
-                                    sorts={listSorts}
-                                    count={listCount}
-                                    onSort={(key) => holder.setSort(key)}
-                                    onSearch={(text) => holder.setSearch(text)}
+                        <div className="bd-lib-content">
+                            {!phone && (
+                                <ContentTitle
+                                    pageHeading
+                                    title={title}
+                                    note={listCount}
+                                    badge={privacy}
+                                    action={
+                                        (share || edit) && (
+                                            <span className="bd-lib-content-title__buttons">
+                                                {share}
+                                                {edit}
+                                            </span>
+                                        )
+                                    }
                                 />
-                                <ResultsBody
-                                    results={view.results}
-                                    heading={title}
-                                    empty={words.emptyList}
-                                    onList
-                                    showRelease={false}
-                                    onPick={onPick}
-                                    intent={picker.prefetch}
-                                    openPicker={openRowPicker(picker.target)}
-                                    onRowButton={onRowButton}
-                                    onLoadMore={() => holder.loadMore()}
-                                    onRetry={() => holder.retry()}
-                                />
-                            </>
-                        )}
+                            )}
+                            {view.notFound ? (
+                                <EmptyBlock
+                                    title={words.listNotFound}
+                                    titleId="bd-lib-gone"
+                                    actions={
+                                        <ButtonLink to={app.routes.library()} variant="primary" size="lg">
+                                            {words.backToLibrary}
+                                        </ButtonLink>
+                                    }
+                                >
+                                    {words.listNotFoundBody}
+                                </EmptyBlock>
+                            ) : (
+                                <>
+                                    {!phone && header?.description && (
+                                        <p className="bd-lib-description">{header.description}</p>
+                                    )}
+                                    <ResultsToolbar
+                                        results={view.results}
+                                        sorts={listSorts}
+                                        count={listCount}
+                                        onSort={(key) => holder.setSort(key)}
+                                        onSearch={(text) => holder.setSearch(text)}
+                                    />
+                                    <ResultsBody
+                                        results={view.results}
+                                        heading={title}
+                                        empty={words.emptyList}
+                                        onList
+                                        showRelease={false}
+                                        onPick={onPick}
+                                        intent={picker.prefetch}
+                                        openPicker={openRowPicker(picker.target)}
+                                        onRowButton={onRowButton}
+                                        onLoadMore={() => holder.loadMore()}
+                                        onRetry={() => holder.retry()}
+                                    />
+                                </>
+                            )}
+                        </div>
                     </div>
-                </div>
-            )}
-            <PickerHost picker={holder.picker} commit={picker.commit} target={picker.target} onClose={picker.close} />
-            {dialog === "new" && (
-                <NewListDialog onClose={() => setDialog(null)} create={(n, d, p) => holder.createList(n, d, p)} />
-            )}
-            {dialog === "edit" && header && (
-                <ListFormDialog
-                    initial={{ name: header.name, description: header.description ?? "", isPublic: header.isPublic }}
-                    onClose={() => setDialog(null)}
-                    onSubmit={(name, description, isPublic) => {
-                        const problem = holder.edit(name, description);
-                        if (problem == null && isPublic !== header.isPublic) holder.setPublic(isPublic);
-                        return problem ?? null;
-                    }}
-                    onDelete={() => setDialog("delete")}
+                )}
+                <PickerHost
+                    picker={holder.picker}
+                    commit={picker.commit}
+                    target={picker.target}
+                    onClose={picker.close}
                 />
-            )}
-            {dialog === "delete" && header && (
-                <DeleteListDialog
-                    name={header.name}
-                    onCancel={() => setDialog(null)}
-                    onConfirm={() => {
-                        setDialog(null);
-                        holder.delete();
-                        router.navigate(app.routes.librarySection(LibrarySection.Lists), { replace: true });
-                    }}
-                />
-            )}
-        </div>
+            </div>
+            {dialogs}
+        </>
     );
 }

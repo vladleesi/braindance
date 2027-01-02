@@ -38,9 +38,11 @@ import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.auth.NoticeText
 import dev.vladleesi.braindanceapp.ui.auth.ProblemText
 import dev.vladleesi.braindanceapp.ui.auth.rememberPlatformCredentials
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.rememberProjectLinks
+import dev.vladleesi.braindanceapp.ui.components.rememberSettingsAbove
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
@@ -69,6 +71,7 @@ fun AccountScreen(
     val actions = remember(viewModel, credentials, links) { AccountActions(viewModel, credentials, links.emailSupport) }
     LaunchedEffect(state.signedOut) { if (state.signedOut) onSignedOut(actions.signingInAgain) }
     AccountContent(
+        above = rememberSettingsAbove(),
         state = state,
         rows = rememberAccountRows(state, actions.rowOptions, viewModel::rows),
         actions = actions,
@@ -98,6 +101,7 @@ internal fun rememberAccountRows(
 
 @Composable
 internal fun AccountContent(
+    above: PageAbove,
     state: AccountUiState,
     rows: AccountRows?,
     actions: AccountActions,
@@ -108,7 +112,7 @@ internal fun AccountContent(
     val panel = state.panel
     val load = state.load
     val title = stringResource(panel?.title() ?: Res.string.settings_security)
-    AuthPage(title, onBackButtonPressed, modifier) {
+    AuthPage(title, above.name, onBackButtonPressed, modifier, onKicker = above.open) {
         when {
             panel != null -> Panel(panel, rows?.heading?.label.orEmpty(), state, actions)
             load is AccountLoad.Loading -> AccountSkeleton()
@@ -216,6 +220,7 @@ internal fun AccountPreview(
 ) {
     BraindanceTheme(darkTheme = darkTheme) {
         AccountContent(
+            above = PageAbove("Settings") {},
             state = state,
             rows = PreviewRows,
             actions = AccountActions(viewModel = null, credentials = null, emailSupport = {}),

@@ -3,6 +3,7 @@
 import { fn } from "storybook/test";
 import preview from "#storybook/preview";
 import { strings } from "../../strings";
+import { shareStrings } from "../browse/share";
 import { gameStrings } from "../detail/detailStrings";
 import { IconButton } from "./Button";
 import { EmptySection, FailedSection, SectionNotice } from "./SectionNotice";
@@ -31,8 +32,8 @@ export const Tooltips = meta.story({
             <Tooltip label={strings.notifications}>
                 <IconButton icon="bell" label={strings.notifications} />
             </Tooltip>
-            <Tooltip label={strings.share}>
-                <IconButton icon="share" label={strings.share} />
+            <Tooltip label={shareStrings.share}>
+                <IconButton icon="share" label={shareStrings.share} />
             </Tooltip>
         </div>
     ),

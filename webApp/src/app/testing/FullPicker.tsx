@@ -6,7 +6,8 @@ import { AppProvider } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
 import { PickerHost, type Standing, usePickerTarget } from "../components/library/PickerParts";
 import { ToastProvider } from "../components/shell/Toast";
-import { EntryProvider } from "../router/RouterContext";
+import { EntryProvider, RouterProvider } from "../router/RouterContext";
+import { Router } from "../router/router";
 import type { FakeApp } from "./fakes";
 
 /**
@@ -43,13 +44,16 @@ function FullPickerButton({ screen: game }: { screen: GameScreen }) {
 /** Renders the whole picker's button for game 42 of [fake], and returns the render result. */
 export function renderFullPicker(fake: FakeApp) {
     const game = fake.app.openGame(42);
+    const router = new Router(fake.app.routes, window, "/", null);
     return render(
         <AppProvider app={fake.app}>
-            <ToastProvider>
-                <EntryProvider entryKey={1}>
-                    <FullPickerButton screen={game} />
-                </EntryProvider>
-            </ToastProvider>
+            <RouterProvider router={router}>
+                <ToastProvider>
+                    <EntryProvider entryKey={1}>
+                        <FullPickerButton screen={game} />
+                    </EntryProvider>
+                </ToastProvider>
+            </RouterProvider>
         </AppProvider>,
     );
 }

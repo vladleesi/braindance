@@ -49,6 +49,7 @@ sealed interface LibraryProblem {
     /** Too many requests. Try again after [retryAfter] when the backend said how long. */
     data class RateLimited(
         val retryAfter: Duration?,
+        val code: String? = null,
     ) : LibraryProblem
 
     /**
@@ -80,7 +81,7 @@ sealed interface LibraryProblem {
                 HTTP_CONFLICT -> Conflict(code)
                 HTTP_PRECONDITION_FAILED -> PreconditionFailed(currentEtag)
                 HTTP_GONE -> if (code == CURSOR_EXPIRED) CursorExpired else Unknown(status, code)
-                HTTP_TOO_MANY_REQUESTS -> RateLimited(retryAfter)
+                HTTP_TOO_MANY_REQUESTS -> RateLimited(retryAfter, code)
                 HTTP_BAD_REQUEST, HTTP_PAYLOAD_TOO_LARGE, HTTP_UNSUPPORTED_MEDIA_TYPE -> Invalid(status, code)
                 HTTP_BAD_GATEWAY, HTTP_SERVICE_UNAVAILABLE, HTTP_GATEWAY_TIMEOUT -> Unavailable(code, retryAfter)
                 else -> Unknown(status, code)

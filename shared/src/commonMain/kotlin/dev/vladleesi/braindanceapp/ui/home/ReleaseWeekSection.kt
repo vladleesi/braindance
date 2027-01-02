@@ -34,7 +34,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -61,36 +60,28 @@ import dev.vladleesi.braindanceapp.resources.release_week_more_today_description
 import dev.vladleesi.braindanceapp.resources.release_week_out_today
 import dev.vladleesi.braindanceapp.resources.release_week_see_anticipated
 import dev.vladleesi.braindanceapp.resources.release_week_today_description
-import dev.vladleesi.braindanceapp.resources.weekday_friday
-import dev.vladleesi.braindanceapp.resources.weekday_monday
-import dev.vladleesi.braindanceapp.resources.weekday_saturday
-import dev.vladleesi.braindanceapp.resources.weekday_sunday
-import dev.vladleesi.braindanceapp.resources.weekday_thursday
-import dev.vladleesi.braindanceapp.resources.weekday_tuesday
-import dev.vladleesi.braindanceapp.resources.weekday_wednesday
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.SectionState
 import dev.vladleesi.braindanceapp.ui.components.CarouselSection
 import dev.vladleesi.braindanceapp.ui.components.GameCard
 import dev.vladleesi.braindanceapp.ui.components.GameCardSkeleton
 import dev.vladleesi.braindanceapp.ui.components.InlineAction
-import dev.vladleesi.braindanceapp.ui.components.ParallelogramShape
+import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagSize
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.brandInk
 import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.ui.style.text
 import dev.vladleesi.braindanceapp.ui.style.textMuted
-import dev.vladleesi.braindanceapp.ui.style.trailYellow
 import dev.vladleesi.braindanceapp.utils.formatLongMonthDay
 import dev.vladleesi.braindanceapp.utils.formatMonthDay
+import dev.vladleesi.braindanceapp.utils.label
 import dev.vladleesi.braindanceapp.utils.shimmerEffect
-import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,8 +91,6 @@ private val DayHeaderHeight = 44.dp
 private val DayRuleHeight = 2.dp
 private val DateToRuleGap = 10.dp
 private val DayRuleMinWidth = Dimens.space4
-private val TodayTagHeight = 18.dp
-private val TodayTagPadding = 7.dp
 private val EndNoteWidth = 232.dp
 private val EndNoteHeight = 176.dp
 
@@ -176,7 +165,7 @@ private fun ReleaseDayColumn(
     onGameClick: (id: Int) -> Unit,
     onMore: () -> Unit,
 ) {
-    val weekday = stringResource(day.date.dayOfWeek.nameResource())
+    val weekday = stringResource(day.date.dayOfWeek.label)
     val today = day.daysFromToday == 0
     // A lazy row gives its items no width to fill, so the day takes its tiles' width and the header's rule fills it.
     val tiles = day.games.size + if (day.more > 0) 1 else 0
@@ -271,7 +260,11 @@ private fun ReleaseDayHeader(
             Text(text = day.date.day.toString(), style = DayNumberStyle, color = text, maxLines = 1)
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (today) {
-                    OutTodayTag()
+                    Tag(
+                        text = stringResource(Res.string.release_week_out_today),
+                        tone = TagTone.Yellow,
+                        size = TagSize.Small,
+                    )
                 } else {
                     Text(
                         text = weekday,
@@ -316,32 +309,6 @@ private fun Modifier.stickToRowStart(
             placeable.placeRelative(shift, 0)
         }
     }
-
-@Composable
-private fun OutTodayTag() {
-    Box(
-        modifier =
-            Modifier
-                .padding(start = 2.dp)
-                .height(TodayTagHeight)
-                .background(trailYellow, ParallelogramShape)
-                .padding(horizontal = TodayTagPadding),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = stringResource(Res.string.release_week_out_today).uppercase(),
-            style =
-                productType.caption.copy(
-                    fontSize = 11.sp,
-                    fontStyle = FontStyle.Italic,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.05.em,
-                ),
-            color = brandInk,
-            maxLines = 1,
-        )
-    }
-}
 
 /** The tile after a day's first games: how many more come out that day, which opens Releases. */
 @Composable
@@ -451,18 +418,6 @@ private fun ReleaseDayPlaceholder() {
     }
 }
 
-private fun DayOfWeek.nameResource(): StringResource =
-    when (this) {
-        DayOfWeek.MONDAY -> Res.string.weekday_monday
-        DayOfWeek.TUESDAY -> Res.string.weekday_tuesday
-        DayOfWeek.WEDNESDAY -> Res.string.weekday_wednesday
-        DayOfWeek.THURSDAY -> Res.string.weekday_thursday
-        DayOfWeek.FRIDAY -> Res.string.weekday_friday
-        DayOfWeek.SATURDAY -> Res.string.weekday_saturday
-        DayOfWeek.SUNDAY -> Res.string.weekday_sunday
-    }
-
-// A busy today and a quiet day three days on.
 private val PreviewToday = LocalDate.parse("2026-12-11")
 private val PreviewLaterDay = LocalDate.parse("2026-12-14")
 private const val PREVIEW_LATER_OFFSET = 3

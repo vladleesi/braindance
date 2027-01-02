@@ -2,14 +2,12 @@
 
 package dev.vladleesi.braindanceapp.ui.giveaways
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
@@ -17,40 +15,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import dev.vladleesi.braindanceapp.resources.Res
-import dev.vladleesi.braindanceapp.resources.giveaway_details_screen_free
+import dev.vladleesi.braindanceapp.resources.giveaway_details_ends_tomorrow
+import dev.vladleesi.braindanceapp.resources.giveaway_details_worth
 import dev.vladleesi.braindanceapp.ui.components.CardCover
 import dev.vladleesi.braindanceapp.ui.components.CardCoverSkeleton
+import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.TextLineSkeleton
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
+import dev.vladleesi.braindanceapp.ui.components.pictureEndTag
+import dev.vladleesi.braindanceapp.ui.components.pictureTag
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
-import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.foreground
-import dev.vladleesi.braindanceapp.ui.style.onMedia
-import dev.vladleesi.braindanceapp.ui.style.overlayBlackWith70Alpha
-import dev.vladleesi.braindanceapp.ui.style.overlayWhiteWith80Alpha
 import dev.vladleesi.braindanceapp.ui.style.secondaryText
-import dev.vladleesi.braindanceapp.ui.style.void
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
-import dev.vladleesi.braindanceapp.utils.iconRes
-import dev.vladleesi.braindanceapp.utils.toContentDescription
-import org.jetbrains.compose.resources.painterResource
+import dev.vladleesi.braindanceapp.utils.displayName
 import org.jetbrains.compose.resources.stringResource
 
 // GamerPower images are 460 x 215.
 internal const val GIVEAWAY_IMAGE_ASPECT_RATIO = 460f / 215f
+private const val TITLE_LINES = 2
+private const val FACT_SEPARATOR = " · "
 private const val SKELETON_TITLE_FRACTION = 0.7f
 private const val SKELETON_CAPTION_FRACTION = 0.4f
 
 /**
- * A giveaway card for every platform: the image with its end date, platforms, and type, then the title and the
- * original price. The caller sets the width; the image keeps the GamerPower aspect ratio inside it.
+ * A giveaway card for every platform: the image, a yellow tag when the offer ends tomorrow and its kind as an ink tag,
+ * then the title and one line of facts. It never says it is free, since every giveaway is. The caller sets the width,
+ * and the image keeps the GamerPower aspect ratio inside it.
  */
 @Composable
 fun GiveawayCard(
@@ -67,62 +69,58 @@ fun GiveawayCard(
             aspectRatio = GIVEAWAY_IMAGE_ASPECT_RATIO,
             interactionSource = interactionSource,
         ) {
-            if (item.endDate.isNotEmpty()) {
-                Text(
-                    text = item.endDate,
-                    style = MaterialTheme.typography.caption,
-                    color = onMedia,
-                    maxLines = 1,
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopStart)
-                            .padding(Dimens.space2)
-                            .background(overlayBlackWith70Alpha, CornerShapes.pill)
-                            .padding(horizontal = Dimens.space1, vertical = Dimens.micro),
+            if (item.endsTomorrow) {
+                Tag(
+                    text = stringResource(Res.string.giveaway_details_ends_tomorrow),
+                    tone = TagTone.Yellow,
+                    modifier = Modifier.pictureTag(),
                 )
             }
-            GiveawayPlatforms(platforms = item.platforms, modifier = Modifier.align(Alignment.TopEnd))
             if (item.type.isNotEmpty()) {
-                Text(
-                    text = item.type,
-                    style = MaterialTheme.typography.caption,
-                    // On the white overlay over the image, so dark in any theme.
-                    color = void,
-                    modifier =
-                        Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(Dimens.space2)
-                            .background(overlayWhiteWith80Alpha, CornerShapes.pill)
-                            .padding(horizontal = Dimens.space1),
-                )
+                // The kind takes the left edge when it is the only tag.
+                val place =
+                    if (item.endsTomorrow) Modifier.align(Alignment.TopEnd).pictureEndTag() else Modifier.pictureTag()
+                Tag(text = item.type, tone = TagTone.Ink, modifier = place)
             }
         }
         Text(
             text = item.title,
             style = MaterialTheme.typography.subtitle1,
-            maxLines = 1,
+            maxLines = TITLE_LINES,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = Dimens.space2),
         )
-        Row(
-            modifier = Modifier.padding(top = Dimens.micro),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Dimens.space1),
-        ) {
-            Text(
-                text = stringResource(Res.string.giveaway_details_screen_free),
-                style = MaterialTheme.typography.caption,
-                color = foreground,
-            )
-            Text(
-                text = item.worth,
-                style = MaterialTheme.typography.caption,
-                color = secondaryText,
-                textDecoration = TextDecoration.LineThrough,
-                maxLines = 1,
-            )
-        }
+        GiveawayFacts(item, Modifier.padding(top = Dimens.micro))
     }
+}
+
+/** The platforms, how long it runs, and its worth struck through, with a dot between them. */
+@Composable
+private fun GiveawayFacts(
+    item: GiveawayItemModel,
+    modifier: Modifier = Modifier,
+) {
+    val plainFacts = item.platforms.mapNotNull { platform -> platform.displayName } + item.endDate
+    val facts = plainFacts.filter { fact -> fact.isNotEmpty() }
+    if (facts.isEmpty() && item.worth.isEmpty()) return
+    val worth =
+        item.worth
+            .takeIf { it.isNotEmpty() }
+            ?.let { stringResource(Res.string.giveaway_details_worth, it) }
+    Text(
+        text =
+            buildAnnotatedString {
+                append(facts.joinToString(FACT_SEPARATOR))
+                if (item.worth.isNotEmpty()) {
+                    if (facts.isNotEmpty()) append(FACT_SEPARATOR)
+                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(item.worth) }
+                }
+            },
+        // The color is in the style, since iOS draws the line through the price in the style's color.
+        style = MaterialTheme.typography.caption.copy(color = secondaryText),
+        // The line through the price is only seen, so a screen reader hears "Worth" with it.
+        modifier = modifier.semantics { contentDescription = (facts + listOfNotNull(worth)).joinToString() },
+    )
 }
 
 /** The loading placeholder for a [GiveawayCard] of the same width. */
@@ -140,32 +138,6 @@ fun GiveawayCardSkeleton(modifier: Modifier = Modifier) {
             widthFraction = SKELETON_CAPTION_FRACTION,
             modifier = Modifier.padding(top = Dimens.micro),
         )
-    }
-}
-
-@Composable
-private fun GiveawayPlatforms(
-    platforms: List<ParentPlatformType>,
-    modifier: Modifier = Modifier,
-) {
-    if (platforms.none { platform -> platform.iconRes != null }) return
-    Row(
-        modifier =
-            modifier
-                .padding(Dimens.space2)
-                .background(overlayBlackWith70Alpha, CornerShapes.pill)
-                .padding(Dimens.space1),
-        horizontalArrangement = Arrangement.spacedBy(Dimens.micro),
-    ) {
-        platforms.forEach { platform ->
-            val iconRes = platform.iconRes ?: return@forEach
-            Image(
-                painter = painterResource(iconRes),
-                contentDescription = platform.name.toContentDescription(),
-                colorFilter = ColorFilter.tint(onMedia),
-                modifier = Modifier.size(Dimens.space3),
-            )
-        }
     }
 }
 
@@ -187,11 +159,12 @@ internal fun GiveawayCardPreview() {
                         endDate = "3 days",
                         platforms = listOf(ParentPlatformType.PC),
                         type = "Game",
+                        endsTomorrow = true,
                     ),
                 onClick = {},
-                modifier = Modifier.width(Dimens.giveAwayCardWidth),
+                modifier = Modifier.width(Dimens.artCardWidth),
             )
-            GiveawayCardSkeleton(modifier = Modifier.width(Dimens.giveAwayCardWidth))
+            GiveawayCardSkeleton(modifier = Modifier.width(Dimens.artCardWidth))
         }
     }
 }

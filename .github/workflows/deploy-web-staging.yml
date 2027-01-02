@@ -89,7 +89,7 @@ jobs:
 
       - name: Set up Gradle
         if: steps.tip.outputs.current == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # A deployed bundle is built from a clean state; no cache another branch wrote can reach it.
           cache-disabled: true
@@ -123,7 +123,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: '4.172.1'
+          wranglerVersion: '4.177.0'
           command: >-
             pages deploy ${{ env.DIST_DIR }}
             --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }}
@@ -194,7 +194,7 @@ jobs:
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # This job holds the Access token, so no cache another branch wrote may reach it.
           cache-disabled: true

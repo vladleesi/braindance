@@ -138,9 +138,8 @@ internal fun SettingRow(
         modifier =
             modifier
                 .fillMaxWidth()
-                .heightIn(
-                    min = RowMinHeight,
-                ).padding(vertical = Dimens.space3 + Dimens.micro),
+                .heightIn(min = RowMinHeight)
+                .padding(vertical = Dimens.space3 + Dimens.micro),
     ) {
         Column(
             modifier =
@@ -269,9 +268,7 @@ private fun SecuritySettingRow(
         if (row.on) Res.string.account_authenticator_on_detail else Res.string.account_authenticator_off_detail
     SettingRow(
         title =
-            stringResource(
-                if (authenticator) Res.string.account_authenticator else Res.string.account_recovery_codes,
-            ),
+            stringResource(if (authenticator) Res.string.account_authenticator else Res.string.account_recovery_codes),
         detail =
             if (authenticator) {
                 stringResource(authenticatorDetail)

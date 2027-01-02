@@ -1,0 +1,149 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "hours"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 4,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 4,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "A",
+                    "B",
+                    "C"
+                ]
+            },
+            {
+                "name": "hours",
+                "examples": [
+                    "1,234h",
+                    "1,234 hours",
+                    "1,234h 30m"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "hours"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "A",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "B",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "C",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "D",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": 2,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "hoursDropped",
+            "rows": [
+                2,
+                3,
+                4
+            ],
+            "example": "1,234h"
+        }
+    ]
+}

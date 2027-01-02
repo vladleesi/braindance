@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
@@ -44,7 +45,10 @@ class DiscoverSearchFocusTest {
     private val discoverViewModel =
         DiscoverViewModel(HomeRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })))
     private val searchViewModel =
-        GameSearchViewModel(GameSearchRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })))
+        GameSearchViewModel(
+            GameSearchRepo(GamesRemote(mockBackendClient(Dispatchers.Default) { respondJson("[]") })),
+            analytics = noAnalytics,
+        )
     private var focusManager: FocusManager? = null
 
     private fun ComposeUiTest.setDiscover() {

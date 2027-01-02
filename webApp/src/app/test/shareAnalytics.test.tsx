@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EventPhase, EventStatusKey } from "braindance";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { strings } from "../strings";
+import { shareStrings } from "../components/browse/share";
 import { eventCard, eventView, type FakeApp, fakeApp } from "../testing/fakes";
 import { media } from "../testing/media";
 import { renderApp } from "../testing/render";
@@ -131,6 +131,6 @@ describe("Sharing, counted", () => {
         });
         await press();
         await userEvent.click(screen.getByRole("button", { name: "Copy link" }));
-        await screen.findByText(strings.linkCopied);
+        await screen.findByText(shareStrings.linkCopied);
     });
 });

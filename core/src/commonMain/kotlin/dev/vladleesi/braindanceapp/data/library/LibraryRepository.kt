@@ -14,6 +14,9 @@ import kotlin.time.Duration
  *
  * The types beside it are domain types: the wire models of the backend's library routes (`data/library`) are mapped to
  * them in the repository and never reach a view model.
+ *
+ * Only what the web and the apps both do is here. Editing a list is not, since the apps save it on the device
+ * ([OfflineLibrary]) and the web waits for the server ([RemoteLibraryRepository.saveList]).
  */
 @Suppress("TooManyFunctions", "ComplexInterface")
 interface LibraryRepository {
@@ -26,6 +29,12 @@ interface LibraryRepository {
      */
     val accountUnreadable: StateFlow<Boolean>
     val memory: StateFlow<LibraryMemory>
+
+    /**
+     * Whether pages learn from [refreshSummary] that they are behind, as on the web, where only the overview says so.
+     * Phones learn it from their store as it syncs, and their pages keep their place.
+     */
+    val summaryTellsOfChanges: Boolean
     val notice: StateFlow<LibraryNotice?>
 
     /** Reads the stored session again after it could not be read. */
@@ -57,23 +66,15 @@ interface LibraryRepository {
         onList: Boolean,
     )
 
-    /** Makes a list and returns its ID at once. The caller has cleaned [name] and [description] with the rules. */
+    /**
+     * Makes a list and returns its ID at once. The caller has cleaned [name] and [description] with the rules.
+     * [isPublic] shows it on the player's public profile from the start.
+     */
     fun createList(
         name: String,
         description: String?,
+        isPublic: Boolean = false,
     ): String
-
-    fun editList(
-        listId: String,
-        name: String,
-        description: String?,
-    )
-
-    /** Shows the list on the player's public profile, or hides it. Last intent wins, and it saves in the background. */
-    fun setListPublic(
-        listId: String,
-        isPublic: Boolean,
-    )
 
     /** Deletes the list for good, so ask first. */
     fun deleteList(listId: String)

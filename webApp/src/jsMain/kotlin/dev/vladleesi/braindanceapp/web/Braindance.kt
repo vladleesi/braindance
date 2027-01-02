@@ -11,7 +11,9 @@ import dev.vladleesi.braindanceapp.data.config.AppEndpoints
 import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
+import dev.vladleesi.braindanceapp.data.library.GameLogs
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
@@ -26,7 +28,10 @@ import dev.vladleesi.braindanceapp.navigation.webPathToPage
 import dev.vladleesi.braindanceapp.ui.auth.BrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.consumeBrowserAuthReturn
 import dev.vladleesi.braindanceapp.ui.auth.usableWith
+import dev.vladleesi.braindanceapp.ui.library.ImportViewModel
+import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
 import dev.vladleesi.braindanceapp.ui.profile.OwnProfileViewModel
+import dev.vladleesi.braindanceapp.ui.search.GameSearchViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -88,15 +93,11 @@ internal fun createBraindance(
     // The page's guard learns that its account was replaced through this (see PageCacheAccess.onAccountReplaced).
     val relay = ReplacedRelay()
     val replaced = module { single { relay } bind SessionReplacedListener::class }
-    // One gate for the page, closed until the page lets visit counting start. Only the web graph binds one: the phones
-    // register none, so their sign-in, search and library report into Analytics.None.
-    val counting = module { single { AnalyticsGate() } bind Analytics::class }
     val modules =
         buildList {
             addAll(coreModules(endpoints, config.debug))
             add(library)
             add(replaced)
-            add(counting)
             addAll(noApi)
             addAll(overrides)
         }
@@ -128,7 +129,11 @@ class BraindanceWeb internal constructor(
 
     val routes: Routes = Routes()
     val session: SessionHolder = SessionHolder(koin.get<AuthRepository>())
-    val search: SearchHolder = SearchHolder(koin.get<GameSearchRepo>(), koin.get<Analytics>())
+    val search: SearchHolder =
+        SearchHolder { GameSearchViewModel(koin.get<GameSearchRepo>(), analytics = koin.get<Analytics>()) }
+
+    /** The import of games into the library, which keeps the picks while the player is elsewhere. */
+    val gameImport: ImportHolder = ImportHolder(koin.get<ImportViewModel>())
 
     /** What visit counting asks of the shared code: the stored answer, the shared events, and the names of pages. */
     val analytics: WebAnalytics = WebAnalytics(koin.get<AnalyticsGate>(), config.webOrigin)
@@ -140,6 +145,8 @@ class BraindanceWeb internal constructor(
     val libraryNotices: LibraryNotices = LibraryNotices(koin.get<LibraryRepository>(), koin.get<LibraryScope>().scope)
 
     val libraryRules: LibraryFormRules = LibraryFormRules()
+
+    val toastRules: ToastRules = ToastRules()
 
     val profileRules: ProfileFormRules = ProfileFormRules()
 
@@ -171,15 +178,25 @@ class BraindanceWeb internal constructor(
         ListScreen(kind, koin.get<HomeRepo>(), koin.get<GamerPowerRepo>(), origins)
 
     fun openGame(id: Int): GameScreen =
-        GameScreen(id.checkedId(), koin.get<GameDetailsRepo>(), koin.get<LibraryRepository>(), origins)
+        GameScreen(
+            id.checkedId(),
+            koin.get<GameDetailsRepo>(),
+            koin.get<LibraryRepository>(),
+            koin.get<GameLogs>(),
+            origins,
+        )
 
     /** One part of the library: the collection, a status, the wishlist, or the overview of lists. */
-    fun openLibrary(section: LibrarySection): LibraryScreen = LibraryScreen(section, koin.get<LibraryRepository>())
+    fun openLibrary(section: LibrarySection): LibraryScreen =
+        LibraryScreen(section, koin.get<LibraryRepository>(), koin.get<KnownGames>())
 
     /** The list with [id], a canonical lowercase UUID. Any other value is a programming error. */
     fun openLibraryList(id: String): LibraryListScreen {
         require(LibraryRules.isListId(id)) { "Not a list ID" }
-        return LibraryListScreen(id, koin.get<LibraryRepository>(), koin.get<ProfileRepository>(), origins)
+        val library = koin.get<LibraryRepository>()
+        return LibraryListScreen(id, library, koin.get<RemoteLibraryRepository>(), origins) {
+            LibraryListViewModel(id, library, koin.get<ProfileRepository>(), koin.get<KnownGames>())
+        }
     }
 
     /** Someone's public profile or one part of it. [handle] and [listId] are checked as the route table does. */
@@ -242,6 +259,7 @@ class BraindanceWeb internal constructor(
     internal fun close() {
         session.dispose()
         search.dispose()
+        gameImport.dispose()
         libraryNotices.dispose()
         ownProfile.dispose()
         // Cancels what the library still sends: the page is gone, so nothing is left to tell.

@@ -55,6 +55,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,8 +72,10 @@ import dev.vladleesi.braindanceapp.resources.discover_advanced_filters_coming_so
 import dev.vladleesi.braindanceapp.resources.discover_filter_genre
 import dev.vladleesi.braindanceapp.resources.discover_filter_platform
 import dev.vladleesi.braindanceapp.resources.discover_filter_release_date
+import dev.vladleesi.braindanceapp.resources.discover_filters_tag
 import dev.vladleesi.braindanceapp.resources.discover_genres_description
 import dev.vladleesi.braindanceapp.resources.discover_genres_title
+import dev.vladleesi.braindanceapp.resources.discover_kicker
 import dev.vladleesi.braindanceapp.resources.discover_popular_all_time
 import dev.vladleesi.braindanceapp.resources.discover_recommendations_description
 import dev.vladleesi.braindanceapp.resources.discover_recommendations_title
@@ -93,6 +96,7 @@ import dev.vladleesi.braindanceapp.ui.components.PlaceholderChips
 import dev.vladleesi.braindanceapp.ui.components.SearchBar
 import dev.vladleesi.braindanceapp.ui.components.SearchFieldIcon
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TitleCardWidth
 import dev.vladleesi.braindanceapp.ui.components.TopLevelTopAppBar
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
@@ -325,6 +329,7 @@ private fun DiscoverFiltersAction() {
     ComingSoonAction(
         imageVector = SlidersHorizontal,
         label = stringResource(Res.string.discover_advanced_filters_coming_soon),
+        filled = true,
     )
 }
 
@@ -411,6 +416,7 @@ private fun DiscoverTitle(
     ) {
         TopLevelTopAppBar(
             title = stringResource(Res.string.navigation_discover),
+            kicker = stringResource(Res.string.discover_kicker),
             onProfileClick = onProfileClick,
         )
     }
@@ -490,15 +496,21 @@ private fun DiscoverPlaceholders(
                     .padding(top = Dimens.space1, bottom = Dimens.space8),
             verticalArrangement = Arrangement.spacedBy(Dimens.space8),
         ) {
-            PlaceholderChips(
-                labels =
-                    listOf(
-                        stringResource(Res.string.discover_filter_platform),
-                        stringResource(Res.string.discover_filter_genre),
-                        stringResource(Res.string.discover_filter_release_date),
-                    ),
-                modifier = Modifier.pageColumn(gutter),
-            )
+            Column(modifier = Modifier.pageWidth(gutter), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PlaceholderChips(
+                    labels =
+                        listOf(
+                            stringResource(Res.string.discover_filter_platform),
+                            stringResource(Res.string.discover_filter_genre),
+                            stringResource(Res.string.discover_filter_release_date),
+                        ),
+                    note = stringResource(Res.string.discover_advanced_filters_coming_soon),
+                )
+                Tag(
+                    text = stringResource(Res.string.discover_filters_tag),
+                    modifier = Modifier.padding(horizontal = gutter),
+                )
+            }
             GamesShelf(
                 title =
                     year?.let { stringResource(Res.string.discover_top_games_of_year, it.toString()) }

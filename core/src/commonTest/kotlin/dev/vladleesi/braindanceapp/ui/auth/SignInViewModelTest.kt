@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.auth
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
@@ -498,9 +499,7 @@ class SignInViewModelTest : ViewModelTest() {
     fun aSignInOfItsOwnKeepsWhatTheServerSaid() =
         runTest(dispatcher) {
             val viewModel =
-                viewModel(
-                    routes = mapOf("/v1/auth/password" to (TOKENS_NEW_USER to HttpStatusCode.OK)),
-                )
+                viewModel(routes = mapOf("/v1/auth/password" to (TOKENS_NEW_USER to HttpStatusCode.OK)))
             viewModel.onEmailChanged("ann@example.test")
             viewModel.continueWithEmail()
 
@@ -559,7 +558,7 @@ class SignInViewModelTest : ViewModelTest() {
         lastSession = session
         if (restored) session.restore()
         return SignInViewModel(
-            AuthRepository(remote, session, DeviceName { null }),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
             ProfileRepository(ProfileRemote(client)),
             browserReturn,
         )

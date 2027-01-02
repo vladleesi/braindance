@@ -5,12 +5,6 @@ package dev.vladleesi.braindanceapp.ui.library
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -180,9 +174,7 @@ class LibraryRestorationTest {
             setContent {
                 kill.Survives {
                     harness.Around {
-                        Box(
-                            Modifier.requiredSize(PhoneWidth, 640.dp),
-                        ) { LibraryScreen(Modifier, utcParts(gated)) }
+                        Box(Modifier.requiredSize(PhoneWidth, 640.dp)) { LibraryScreen(Modifier, utcParts(gated)) }
                     }
                 }
             }
@@ -205,33 +197,4 @@ class LibraryRestorationTest {
                 "where they scrolled to, not where the restore put them: $scrolledOn then $after",
             )
         }
-}
-
-/**
- * A process that is killed and brought back: what the page saved is kept, and everything else is built again. The
- * multiplatform `StateRestorationTester` is not implemented on iOS, so this does what it does on Android: the content
- * leaves the composition, and comes back under a registry that holds what `rememberSaveable` saved. The content stays
- * at the same place in the composition, so the keys `rememberSaveable` saves under are the same ones.
- */
-private class ProcessDeath {
-    private var registry by mutableStateOf(SaveableStateRegistry(restoredValues = null, canBeSaved = { true }))
-    private var alive by mutableStateOf(true)
-
-    @Composable
-    fun Survives(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { if (alive) content() }
-    }
-
-    fun happens(test: ComposeUiTest) {
-        var saved: Map<String, List<Any?>>? = null
-        test.runOnIdle {
-            saved = registry.performSave()
-            alive = false
-        }
-        test.waitForIdle()
-        test.runOnIdle {
-            registry = SaveableStateRegistry(restoredValues = saved, canBeSaved = { true })
-            alive = true
-        }
-    }
 }

@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -27,8 +28,13 @@ class SignInUsernameFormTest : SignUpTestBase() {
             assertTrue(viewModel.signUp(PASSWORD))
             advanceUntilIdle()
             assertEquals(listOf("POST /v1/auth/email/sign-up"), backend.requests.map { "$it" })
-            assertEquals("""{"email":"ann@example.com","password":"$PASSWORD"}""", backend.requests.single().body)
-            assertEquals(SignInStage.ConfirmEmail("ann@example.com", PASSWORD), viewModel.state.value.stage)
+            val confirm = assertIs<SignInStage.ConfirmEmail>(viewModel.state.value.stage)
+            val signUpKey = confirm.signUpKey
+            assertEquals(
+                """{"email":"ann@example.com","password":"$PASSWORD","sign_up_key":"$signUpKey"}""",
+                backend.requests.single().body,
+            )
+            assertEquals(SignInStage.ConfirmEmail("ann@example.com", PASSWORD, signUpKey), confirm)
             assertEquals(SignInNotice.CodeSent, viewModel.state.value.notice)
 
             viewModel.confirmEmail(CODE)
@@ -49,7 +55,7 @@ class SignInUsernameFormTest : SignUpTestBase() {
         }
 
     @Test
-    fun theStartAndTheResendCarryOnlyTheAddressAndThePasswordWithNoNameKeyAtAll() =
+    fun theStartAndTheResendCarryOnlyTheAddressThePasswordAndTheFlowsKeyWithNoNameAtAll() =
         runTest(dispatcher) {
             val backend = SignUpBackend(dispatcher)
             val viewModel = signUpForm(backend, "ann_plays")
@@ -60,10 +66,11 @@ class SignInUsernameFormTest : SignUpTestBase() {
             viewModel.resendCode()
             advanceUntilIdle()
 
+            val signUpKey = assertIs<SignInStage.ConfirmEmail>(viewModel.state.value.stage).signUpKey
             val bodies = backend.bodies("/v1/auth/email/sign-up")
             assertEquals(2, bodies.size)
             bodies.forEach { body ->
-                assertEquals("""{"email":"ann@example.com","password":"$PASSWORD"}""", body)
+                assertEquals("""{"email":"ann@example.com","password":"$PASSWORD","sign_up_key":"$signUpKey"}""", body)
                 assertFalse(
                     "display_name" in body.orEmpty() || "ann_plays" in body.orEmpty() || "handle" in body.orEmpty(),
                 )
@@ -105,7 +112,7 @@ class SignInUsernameFormTest : SignUpTestBase() {
                 advanceUntilIdle()
 
                 val state = viewModel.state.value
-                screens += Triple(state.stage, state.problem, state.usernameProblem)
+                screens += Triple(state.stage.withoutKey(), state.problem, state.usernameProblem)
                 sequences += backend.requests.map { "$it" }
             }
             assertEquals(1, screens.toSet().size, "$screens")

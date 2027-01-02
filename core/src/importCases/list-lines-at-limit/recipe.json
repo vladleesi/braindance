@@ -1,0 +1,9 @@
+{
+    "input": "input.txt",
+    "parts": [
+        [
+            "Game {n}\n",
+            5000
+        ]
+    ]
+}

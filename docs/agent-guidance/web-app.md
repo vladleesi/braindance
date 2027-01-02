@@ -62,8 +62,9 @@
 ## Web performance and delivery
 - Measure Web startup and bundles from a production distribution (`:webApp:webDistribution`).
 - Keep initial dependencies and assets small. `:webApp:webBudget` checks the initial load, the Kotlin chunk, each page
-  chunk, all CSS, and the fonts. Inspect production output before accepting a material dependency, large font, or
-  image, and remove unused variants. Never raise a limit to make a change fit without the owner's approval.
+  chunk, the reader's worker, all CSS, and the fonts. Inspect production output before accepting a material dependency,
+  large font, or image, and remove unused variants. Never raise a limit to make a change fit without the owner's
+  approval.
 - Add no hand-written `preload`, `modulepreload`, `preconnect`, or `dns-prefetch` links. Preload only measured,
   startup-critical fonts or images. The one exception is what `webDistribution` generates: a `modulepreload` of a fixed
   page's own lazy chunk and its static imports, between that page's `page-code` markers. The worker removes them from

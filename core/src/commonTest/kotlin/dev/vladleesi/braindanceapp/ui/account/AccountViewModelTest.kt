@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AuthException
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
@@ -64,18 +65,12 @@ class AccountViewModelTest : ViewModelTest() {
                     MemoryTokenStore(),
                     clock = FixedClock(Instant.fromEpochSeconds(1_800_000_000)),
                     revokeScope =
-                        CoroutineScope(
-                            SupervisorJob() + dispatcher,
-                        ),
+                        CoroutineScope(SupervisorJob() + dispatcher),
                 )
             session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
             val viewModel =
                 AccountViewModel(
-                    AuthRepository(
-                        remote,
-                        session,
-                        DeviceName { null },
-                    ),
+                    AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
                 )
 
             viewModel.newRecoveryCodes()
@@ -472,17 +467,11 @@ class AccountViewModelTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 revokeScope =
-                    CoroutineScope(
-                        SupervisorJob() + dispatcher,
-                    ),
+                    CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
         return AccountViewModel(
-            AuthRepository(
-                remote,
-                session,
-                DeviceName { null },
-            ),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
         )
     }
 
@@ -498,9 +487,7 @@ class AccountViewModelTest : ViewModelTest() {
                 calls += "${request.method.value} $path"
                 when (path) {
                     "/v1/me" ->
-                        if (accountStatus ==
-                            HttpStatusCode.OK
-                        ) {
+                        if (accountStatus == HttpStatusCode.OK) {
                             respondJson(ME)
                         } else {
                             respondJson(ERROR_UNAVAILABLE, accountStatus)
@@ -526,6 +513,7 @@ class AccountViewModelTest : ViewModelTest() {
             session,
             DeviceName { null },
             cache,
+            analytics = noAnalytics,
         )
     }
 
@@ -582,17 +570,11 @@ class AccountViewModelTest : ViewModelTest() {
                 MemoryTokenStore(),
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 revokeScope =
-                    CoroutineScope(
-                        SupervisorJob() + dispatcher,
-                    ),
+                    CoroutineScope(SupervisorJob() + dispatcher),
             )
         session.signedIn(TokenResponse("a", accessExpiresIn, "r", "s", "u"))
         return AccountViewModel(
-            AuthRepository(
-                remote,
-                session,
-                DeviceName { null },
-            ),
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
         )
     }
 

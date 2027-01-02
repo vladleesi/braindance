@@ -64,7 +64,7 @@ internal fun Set<SecondFactorMethod>.firstToOffer(): SecondFactorMethod =
     }
 
 /** A credential a provider's SDK returned for the backend's nonce. */
-data class ProviderCredential(
+class ProviderCredential(
     val idToken: String,
     /** Apple sends the name only on the first sign-in, and only to the app. */
     val displayName: String? = null,
@@ -120,7 +120,7 @@ data class Passkey(
 )
 
 /** A new authenticator app's key, to add by hand or through [otpauthUri]. */
-data class AuthenticatorKey(
+class AuthenticatorKey(
     val secret: String,
     val otpauthUri: String,
 )
@@ -143,7 +143,9 @@ class AuthRepository(
     private val cache: AccountCache = AccountCache(),
     private val clock: Clock = Clock.System,
     /** Told once for each sign-in this page or app completed, after it succeeded. See [reportSignIn]. */
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
+    /** See [AccountLeftListener]. */
+    private val onAccountLeft: (userId: String) -> Unit = {},
 ) {
     val state: StateFlow<AuthState> = session.state
 
@@ -222,17 +224,26 @@ class AuthRepository(
     ): AuthResult<SignInStep> =
         result { completing(LoginMethod.Email) { remote.passwordSignIn(email.trim(), password, deviceName.get()) } }
 
-    /** Starts a sign-up: a code goes to [email]. The request holds the address and the password and nothing else. */
+    /**
+     * Starts a sign-up: a code goes to [email]. The request holds the address, the password, and the flow's
+     * [signUpKey], which a resend and [emailVerify] send again, and nothing else.
+     */
     suspend fun emailSignUp(
         email: String,
         password: String,
-    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password) }
+        signUpKey: String,
+    ): AuthResult<Unit> = result { remote.emailSignUp(email.trim(), password, signUpKey) }
 
     suspend fun emailVerify(
         email: String,
         code: String,
+        signUpKey: String,
     ): AuthResult<SignInStep> =
-        result { completing(LoginMethod.Email) { remote.emailVerify(email.trim(), code.digits(), deviceName.get()) } }
+        result {
+            completing(LoginMethod.Email) {
+                remote.emailVerify(email.trim(), code.digits(), deviceName.get(), signUpKey)
+            }
+        }
 
     suspend fun passwordResetStart(email: String): AuthResult<Unit> = result { remote.passwordResetStart(email.trim()) }
 
@@ -308,7 +319,11 @@ class AuthRepository(
      * Ends this session on this device at once, and the backend is told in the background (see
      * [SessionManager.signOut]), so no view waits for the network.
      */
-    suspend fun signOut() = session.signOut()
+    suspend fun signOut() {
+        val userId = session.currentUserId
+        session.signOut()
+        userId?.let(onAccountLeft)
+    }
 
     /** Signs out everywhere. A page whose account is no longer the browser's sends nothing and follows. */
     suspend fun signOutEverywhere(): AuthResult<Unit> =
@@ -316,6 +331,7 @@ class AuthRepository(
             val userId = ownAccountOrFollow()
             remote.logoutEverywhere()
             session.endSessionOf(userId)
+            onAccountLeft(userId)
         }
 
     /** The account of this page if the shared store still names it. Otherwise the page follows and nothing is sent. */
@@ -558,6 +574,7 @@ class AuthRepository(
             val userId = ownAccountOrFollow()
             val eraseAfter = remote.deleteAccount().eraseAfter.toInstantOrNull()
             session.endSessionOf(userId)
+            onAccountLeft(userId)
             eraseAfter
         }
 

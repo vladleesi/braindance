@@ -1,0 +1,170 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "gameId",
+                "status",
+                "rating",
+                "platform",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Completed",
+                    "completed"
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": 10,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "json",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "name",
+                "examples": [
+                    "Hades",
+                    "Celeste"
+                ]
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "113112"
+                ]
+            },
+            {
+                "name": "play_status",
+                "examples": [
+                    "Completed"
+                ]
+            },
+            {
+                "name": "my_rating",
+                "examples": [
+                    "10"
+                ]
+            },
+            {
+                "name": "platforms",
+                "examples": [
+                    "PC",
+                    "PC, Switch"
+                ]
+            },
+            {
+                "name": "dates.started",
+                "examples": [
+                    "2024-01-05"
+                ]
+            },
+            {
+                "name": "extra.deep",
+                "examples": [
+                    "{\"x\":1}"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "gameId",
+            "status",
+            "rating",
+            "platform",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Completed",
+                "completed"
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": 10,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 1,
+            "title": "Hades",
+            "gameId": 113112,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Celeste",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                1
+            ],
+            "example": "10"
+        },
+        {
+            "kind": "platformList",
+            "rows": [
+                4
+            ],
+            "example": "PC, Switch"
+        }
+    ]
+}

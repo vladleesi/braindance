@@ -8,4 +8,6 @@ data class ListRequest(
     val sort: LibrarySort,
     val query: String?,
     val cursor: String?,
+    /** How many games of this list show already, so that a read of the first page can bring all of them again. */
+    val shown: Int = 0,
 )

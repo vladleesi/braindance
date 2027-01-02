@@ -21,6 +21,7 @@ export const iconNames = [
     "calendar",
     "news",
     "library",
+    "file",
     "check",
     "clock",
     "info",
@@ -62,6 +63,7 @@ export const iconNames = [
     "mail",
     "square",
     "lock",
+    "download",
 ] as const satisfies readonly IconName[];
 
 // Fails type checking when Icon.tsx gains an icon this list lacks, so the gallery never silently misses one.

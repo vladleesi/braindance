@@ -28,6 +28,8 @@ kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
+        // Assets are off for this kind of library, and the device test's copy of the schemas is one.
+        androidResources.enable = true
         // Room's bundled SQLite has native code for each Android ABI, which only a device or emulator can load.
         withDeviceTest {
             instrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -62,6 +64,7 @@ kotlin {
                 implementation(libs.androidx.tests.ext.junit)
                 implementation(libs.androidx.tests.runner)
                 implementation(libs.kotlinx.coroutines.test)
+                implementation(libs.room3.testing)
             }
         }
         commonTest.dependencies {
@@ -73,6 +76,17 @@ kotlin {
             implementation(libs.kotlinx.serialization.json.okio)
             // The sign-out journeys run the account page's view model, which core keeps to itself.
             implementation(libs.androidx.lifecycle.viewmodel)
+        }
+    }
+}
+
+// The migration test on a device reads the exported schemas from the test app's assets.
+androidComponents {
+    onVariants { variant ->
+        variant.deviceTests.values.forEach {
+            checkNotNull(
+                it.sources.assets,
+            ) { "The device test has no assets folder." }.addStaticSourceDirectory("schemas")
         }
     }
 }

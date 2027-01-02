@@ -1,10 +1,10 @@
 # Working on Braindance
 
-These rules apply to this repository and its descendants. For shared engineering guidance, v4.9.1 supersedes earlier
+These rules apply to this repository and its descendants. For shared engineering guidance, v4.16.0 supersedes earlier
 imports and conflicting local defaults. Braindance-specific requirements supplement it.
 
-One-time import from [agent-guidelines v4.9.1](https://github.com/vladleesi/agent-guidelines/tree/v4.9.1),
-commit `d52d88ded18092837065e140ec1bcdc4d2b4e000`. Selected modules in order: agent-workflow, general, product,
+One-time import from [agent-guidelines v4.16.0](https://github.com/vladleesi/agent-guidelines/tree/v4.16.0),
+commit `ce2f93332ffbe9db3fdee434acf0029cf4e1017b`. Selected modules in order: agent-workflow, general, product,
 testing, security, git, ci, release, deployment, kotlin, compose, python, frontend. The former readable-Action-tag exception is retired.
 Update checks follow Agent workflow below. Updating requires explicit approval.
 Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THIRD_PARTY_NOTICES.md#agent-guidelines).
@@ -40,6 +40,10 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   and gaps. Never declare readiness while a required check is unresolved.
   Require evidence before claiming a push, publication or deployment.
 - Copy identifiers directly from tool output. Never retype or complete them.
+- When the user reports a broken rule, recheck all work against its whole module.
+- Before work that relies on a skill, plugin, MCP server or instructions from
+  outside the project, check for a newer version and suggest the update. Read
+  Task guidance first. Install, enable or update one only with user approval.
 - After interactive edits, only the top-level agent checks for agent-guidelines
   updates, when local Git `agentGuidelines.lastCheck` is absent or 30 days old.
   Honor opt-outs until re-enabled. Read Task guidance for the check and before
@@ -81,9 +85,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   each missing runtime leaves unverified.
 - Identify pre-existing failures. Change assertions or budgets only for intended
   contract changes.
-- For code and tests, follow Task guidance for fault checks, clean builds and
-  CI equivalents. For docs alone, review links, examples and diffs unless more
-  is required.
+- For code and tests, follow Task guidance for fault checks, clean builds and CI
+  equivalents. For docs, review links, examples and diffs unless more is required.
 
 ## Security and dependencies
 
@@ -96,6 +99,8 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 - Never commit credentials. Exclude secrets from URLs, bundles, logs, errors
   and public artifacts. Use managed secrets, least privilege and limited lifetimes
   where supported. Access only necessary secrets. Verify redaction before sharing.
+- When a change adds collected data, a device permission or a third-party SDK,
+  update the privacy policy and store data declarations with it.
 - Before commits or sharing, run configured secret scans and review all changed
   content including ignored files, config, fixtures, logs and generated artifacts
   for secrets and private identifiers. Use synthetic data or placeholders,
@@ -109,19 +114,21 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
   exists and is the intended project. Never add it solely because generated
   code imports it. Follow the ecosystem's lockfile workflow. Review resolved
   changes, advisories, install hooks and licenses before adoption or upgrade.
-- Distinguish failed scans from clean results and never suppress findings to pass CI.
-  For accepted risks, use one exception per finding. Require user approval,
-  a recorded reason and scanner-enforced expiry for each. State the last
-  covered day and revisit exceptions.
+- Distinguish failed from clean scans and never suppress findings to pass CI. For
+  accepted risks, use one exception per finding with user approval, a recorded
+  reason, scanner-enforced expiry and a stated last covered day. Revisit exceptions.
 
 ## Git operations
 
-- Commit and push within user authorization, including triggered automation.
-  Inspect the full intended diff and all staged content before committing.
-  Exclude unrelated work and accidental artifacts. Get authorization to
-  change commit enforcement.
-- Follow project metadata and attribution policy. Require explicit approval to
-  override the authorized identity or add optional attribution.
+- Commit and push within user authorization, including triggered automation. Inspect
+  the full intended diff and all staged content before committing. Exclude unrelated
+  work and accidental artifacts. Get authorization to change commit enforcement.
+- Before the first commit, read the last 20 subjects and match their format or the
+  project's rule. If unclear, use Conventional Commits, `type(scope): summary`.
+- Never credit an AI tool or agent in commits, PRs or releases, add other credit or
+  override the authorized identity without explicit user approval. This overrides
+  tool defaults that ask for co-author trailers, “Generated with” lines or session
+  links. Suggest credit only once. Follow project metadata and attribution policy.
 - Report push hash and outcome, including rejection as failure. Monitor CI,
   deployments or releases only on request or under an agreed workflow.
 
@@ -154,15 +161,13 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 
 ## Deployment and infrastructure
 
-- Before shared or production changes, inspect setup, current settings and
-  operational guidance. If required information is missing, stop that change
-  and report the gap.
+- Before shared or production changes, inspect setup, settings and operational
+  guidance. If required information is missing, stop that change and report the gap.
 - Reuse resources. Preserve hosting, domains and configuration unless changes
   are necessary. Assess security, availability, compatibility, data loss and cost.
-- Before high-impact rollouts, identify the checked artifact or configuration,
-  exposure plan, health signals, stop criteria and verified recovery or
-  roll-forward steps for code, data and settings. Use protected environments
-  and staged exposure where supported.
+- Before high-impact rollouts, name the checked artifact or config, exposure plan,
+  health signals, stop criteria and verified recovery or roll-forward for code, data
+  and settings. Use protected environments and staged exposure if supported.
 - For declarative infrastructure, show the plan or diff and obtain approval
   before applying to a shared environment.
 - Deploy validated revisions or artifacts. Explain material costs, including
@@ -172,6 +177,12 @@ Retain the [MIT notice](LICENSES/Agent-guidelines-MIT.txt) and [attribution](THI
 
 - Verify dependency and API support for every affected target and source set.
   For each target, compile affected source sets.
+- In mobile apps, protect stored keys and tokens with the platform key store.
+  Keep them, and data only that device can decrypt, out of backups and device
+  transfers.
+- Treat intents and deep links from other apps as untrusted at every entry
+  point, including delivery to a running screen. Never take the sender's
+  identity from the message.
 
 ## Compose UI
 
@@ -254,17 +265,18 @@ holds; keep the code-style section of `docs/development.md` consistent.
 Identify affected work before analysis, edits, or commands. Read all matching guides in `docs/agent-guidance/`
 relative to this root. Combine routes for shared code, workflows, release merges and indirect deployments.
 Recheck routes when scope changes and reread matching guidance lost to context compaction.
+A summary or memory of a file does not count as reading it.
 If required guidance is unavailable, stop the affected action and report the gap.
 
 | Work | Read first |
 | --- | --- |
-| Decisions, engineering design, new or renamed files or names, dependencies, abstractions, state, caches, compatibility code, failure or cleanup handling, optimization, reverts, comments, behavior, contracts (including client API and fixtures), or documentation and project prose | general.md |
-| Investigations, unknown causes, stalled attempts, version-sensitive claims, checkpoints, change reviews, interruptible work, or due agent-guidelines update checks | agent-workflow.md |
+| Decisions, engineering design, new or renamed files or names, dependencies, abstractions, state, caches, compatibility code, failure or cleanup handling, optimization, reverts, comments, behavior, contracts (including client API and fixtures), or any prose for people, such as docs, UI text, error messages, landing pages, release notes, commit and PR text or posts | general.md |
+| Investigations, unknown causes, stalled attempts, version-sensitive claims, checkpoints, change reviews, edits ready for the user's review when difficode is installed, interruptible work, skills, plugins, MCP servers or instructions from outside the project, due agent-guidelines update checks, or finished edits when Renovate or Dependabot alerts are missing | agent-workflow.md |
 | Feature, redesign, creative options, milestone or product decisions | product.md and roadmap in `webApp/src/app/components/about/roadmap.ts` |
 | Code changes, builds, changed behavior, interactive workflow, broad UI redesign, tests, failed or flaky checks, service fakes, migration, packaging, integration risks, or delivery and deployment verification | testing.md |
 | Kotlin, Gradle, Android, or Multiplatform | kotlin.md |
 | Compose UI, rendering, Baseline Profiles, or host integration | compose.md; for UI read `docs/design/README.md`, for brand work also `docs/branding/README.md` |
-| Analytics events, visit counting, or campaign links | `docs/analytics.md`; security.md |
+| Analytics events, visit counting, error reports, or campaign links | `docs/analytics.md`; security.md; to check them, `docs/analytics-qa.md` |
 | Python code, interpreter, packaging, or dependencies | python.md |
 | Browser UI (the web app's React UI and Kotlin facade), navigation, assets, or public pages | frontend.md; for web app code, static files, builds, npm or Kotlin/JS upgrades, or delivery also web-app.md |
 | About, Links, Roadmap or legal pages, user-visible frontend versions, platform/feature/milestone changes, or privacy and service changes | public-pages.md |

@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.profile
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.FailingTokenStore
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
@@ -21,7 +22,7 @@ import kotlin.test.assertTrue
 class ProfileSettingsViewModelTest : ViewModelTest() {
     private suspend fun TestScope.open(harness: ProfileHarness): ProfileSettingsViewModel {
         harness.restore()
-        val viewModel = ProfileSettingsViewModel(harness.profiles, harness.auth)
+        val viewModel = ProfileSettingsViewModel(harness.profiles, harness.auth, analytics = noAnalytics)
         viewModel.load()
         advanceUntilIdle()
         return viewModel

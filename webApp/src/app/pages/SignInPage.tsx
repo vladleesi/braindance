@@ -215,6 +215,9 @@ function OptionsStep({ screen, view }: StepProps) {
                                 {authStrings.auth.continueWithGoogle}
                             </Button>
                         )}
+                        {google && app.gameImport.keepsHiddenPicks() && (
+                            <p className="bd-auth__small">{authStrings.auth.importWarning}</p>
+                        )}
                         {view.passkeysSupported && (
                             <Button
                                 variant="secondary"

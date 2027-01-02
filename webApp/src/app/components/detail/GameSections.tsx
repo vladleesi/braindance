@@ -4,7 +4,6 @@ import type { GameCard, GamePage, Shelf as GameShelf, MediaItem, RelatedGroupVie
 import { type KeyboardEvent, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { linkKind } from "../../analytics/linkOpens";
 import { Link } from "../../router/Link";
-import { strings } from "../../strings";
 import { cardSizes, GameCover } from "../browse/cards";
 import { Shelf } from "../browse/collections";
 import { usePhoneLayout } from "../browse/PageParts";
@@ -19,7 +18,7 @@ import { Icon } from "../ui/Icon";
 import { imageUrl } from "../ui/images";
 import { Tag } from "../ui/Tag";
 import { DetailSection, PillLink, PlayGlyph, RailCard } from "./DetailParts";
-import { gameStrings, mediaStrings } from "./detailStrings";
+import { detailStrings, gameStrings, mediaStrings } from "./detailStrings";
 
 /** How many related releases show before "Show all". */
 const RELATED_SHOWN = 4;
@@ -82,7 +81,7 @@ export function ClampedText({ text }: { text: string }) {
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
-                    {open ? strings.detail.showLess : strings.detail.readMore}
+                    {open ? detailStrings.showLess : detailStrings.readMore}
                 </Button>
             )}
         </>

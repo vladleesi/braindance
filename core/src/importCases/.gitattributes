@@ -1,0 +1,2 @@
+# The inputs are the bytes a reader gets, so git must not change their line ends.
+*/input.* -text

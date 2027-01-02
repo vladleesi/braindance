@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
@@ -45,7 +46,8 @@ class FakeLibraryRepositoryConformanceTest : ViewModelTest() {
         private val backend = FakeLibraryBackend(dispatcher)
         private val session = MutableStateFlow<AuthState>(AuthState.SignedIn("ann"))
         private val scope = CoroutineScope(dispatcher + Job())
-        private val remote = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+        private val remote =
+            RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, analytics = noAnalytics)
         override val repository: LibraryRepository = remote
 
         override fun endSession() {
@@ -127,7 +129,6 @@ class FakeLibraryRepositoryConformanceTest : ViewModelTest() {
             val before = subject.repository.memory.value.games[GAME]
             subject.repository.setOnList("00000000-0000-4000-8000-0000000000aa", GAME, true)
             subject.repository.deleteList("00000000-0000-4000-8000-0000000000aa")
-            subject.repository.editList("00000000-0000-4000-8000-0000000000aa", "Renamed", null)
             advanceUntilIdle()
             assertNull(subject.repository.notice.value)
             assertEquals(before, subject.repository.memory.value.games[GAME])

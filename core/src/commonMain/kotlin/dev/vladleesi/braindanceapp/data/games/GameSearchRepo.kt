@@ -52,7 +52,7 @@ object SearchQuery {
 }
 
 /** One page of search results; [isLast] when no further page exists. */
-data class SearchPage(
+class SearchPage(
     val games: List<GameItem>,
     val isLast: Boolean,
 )

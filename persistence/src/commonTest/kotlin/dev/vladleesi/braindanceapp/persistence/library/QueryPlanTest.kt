@@ -34,9 +34,8 @@ class QueryPlanTest {
             val listId = "00000000-0000-4000-8000-000000000007"
             val firstListPage =
                 harness.repository
-                    .listGames(
-                        ListRequest(listId, LibrarySort.Added, null, null),
-                    ).value()
+                    .listGames(ListRequest(listId, LibrarySort.Added, null, null))
+                    .value()
                     .page
 
             harness.inspect { database, _, reads ->

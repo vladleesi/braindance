@@ -9,6 +9,8 @@ import dev.vladleesi.braindanceapp.logger.BLogger
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
+import io.ktor.client.plugins.retry
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
@@ -25,13 +27,15 @@ import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The backend's library and list routes. Every call throws [LibraryException] on failure, and the caller's own
  * cancellation passes through. Statuses are decided here, not by the HTTP client, because 304, 409, 410, and 412 are
  * answers a caller acts on. The client's retry of gateway failures applies as for every request: each write is safe to
  * send again, because a list ID is chosen by the client, a game on a list is a set, and an entry write carries the
- * version it expects when it must.
+ * version it expects when it must. Safe to send again is not the same as telling what happened, since only the last
+ * attempt's answer is seen, so a caller that has to know sends once.
  *
  * Its models are the wire models of the backend's library routes (`docs/openapi.json`, under `/v1/me`). Repositories
  * map them to domain types, and UI state never holds them. Statuses and other open lists stay strings, so a value from
@@ -44,9 +48,7 @@ class LibraryRemote(
     /** Counts, lists with covers, and the account's limits. Pass the last [Revalidated.Fresh.etag] to save the body. */
     suspend fun overview(ifNoneMatch: String? = null): Revalidated<LibraryOverview> =
         revalidated {
-            httpClient.get(
-                LibraryEndpoints.OVERVIEW,
-            ) { ifNoneMatch?.let { header(HttpHeaders.IfNoneMatch, it) } }
+            httpClient.get(LibraryEndpoints.OVERVIEW) { ifNoneMatch?.let { header(HttpHeaders.IfNoneMatch, it) } }
         }
 
     /**
@@ -82,17 +84,20 @@ class LibraryRemote(
 
     /**
      * Sets the fields in [change], creating the entry when it is new (which needs a status). [ifMatch] is the version
-     * the entry must have (412 otherwise). [createOnly] fails with 412 when the entry exists.
+     * the entry must have (412 otherwise). [createOnly] fails with 412 when the entry exists. [once] sends one attempt,
+     * so that an answer that refuses the change cannot follow an attempt that made it.
      */
     suspend fun save(
         gameId: Long,
         change: LibraryEntryChange,
         ifMatch: Long? = null,
         createOnly: Boolean = false,
+        once: Boolean = false,
     ): SavedEntry {
         val response =
             send {
                 httpClient.patch(LibraryEndpoints.entry(gameId)) {
+                    if (once) retry { noRetry() }
                     jsonBody(change)
                     requireVersion(ifMatch)
                     if (createOnly) header(HttpHeaders.IfNoneMatch, "*")
@@ -107,9 +112,7 @@ class LibraryRemote(
         ifMatch: Long? = null,
     ) {
         send {
-            httpClient.delete(
-                LibraryEndpoints.entry(gameId),
-            ) { requireVersion(ifMatch) }
+            httpClient.delete(LibraryEndpoints.entry(gameId)) { requireVersion(ifMatch) }
         }
     }
 
@@ -134,16 +137,65 @@ class LibraryRemote(
     suspend fun sync(changes: List<SyncChange>): SyncResponse =
         send { httpClient.post(LibraryEndpoints.SYNC) { jsonBody(SyncRequest(changes)) } }.read()
 
+    /** The server's time, whether imports are open, their limits and sources. A server without imports: NotFound. */
+    suspend fun imports(): ImportsInfo = send { httpClient.get(LibraryEndpoints.IMPORTS) }.read()
+
     /**
-     * Makes a list with the ID the client chose. Sending it again answers with the stored list. The ID of a deleted
-     * list is refused with `list_deleted`, and an ID is never reused.
+     * Saves one batch of an import. Sent once, because only the caller knows whether an unanswered batch counts as
+     * saved, and with patience, because the server may take 25 seconds.
+     */
+    suspend fun saveImport(request: ImportRequest): ImportAnswer =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_GAMES) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(request)
+            }
+        }.read()
+
+    /**
+     * Finds the games of [rows]. Sent once, because the request is counted against the account, and with patience,
+     * because the server may take 25 seconds.
+     */
+    suspend fun matchImport(rows: List<ImportMatchRow>): ImportMatchAnswer =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_MATCH) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(ImportMatchRequest(rows))
+            }
+        }.read()
+
+    /** Takes back part of an import. Sent again until the answer says it is done. */
+    suspend fun undoImport(importId: String): ImportUndo =
+        send {
+            httpClient.post(LibraryEndpoints.IMPORT_UNDO) {
+                retry { noRetry() }
+                timeout { requestTimeoutMillis = IMPORT_TIMEOUT.inWholeMilliseconds }
+                jsonBody(ImportUndoRequest(importId))
+            }
+        }.read()
+
+    /** Which of [ids], 100 at most, are in the library. It only reads. */
+    suspend fun standings(ids: List<Long>): StandingsAnswer =
+        send { httpClient.post(LibraryEndpoints.STANDINGS) { jsonBody(StandingsRequest(ids)) } }.read()
+
+    /**
+     * Makes a list with the ID the client chose, public when [isPublic] is true. Sending it again answers with the
+     * stored list. The ID of a deleted list is refused with `list_deleted`, and an ID is never reused.
      */
     suspend fun createList(
         id: String,
         name: String,
         description: String? = null,
+        isPublic: Boolean = false,
     ): CreatedList {
-        val response = send { httpClient.post(LibraryEndpoints.LISTS) { jsonBody(NewList(id, name, description)) } }
+        val response =
+            send {
+                httpClient.post(
+                    LibraryEndpoints.LISTS,
+                ) { jsonBody(NewList(id, name, description, isPublic.takeIf { it })) }
+            }
         return CreatedList(response.read(), created = response.status == HttpStatusCode.Created)
     }
 
@@ -267,7 +319,9 @@ class LibraryRemote(
         } catch (
             @Suppress("TooGenericExceptionCaught") error: Throwable,
         ) {
-            BLogger.warning(error, message = "Unreadable answer with status ${status.value}")
+            // Only the error's type: its text quotes the answer, which can hold private fields.
+            val kind = error::class.simpleName
+            BLogger.warning(message = "Unreadable answer with status ${status.value}: $kind")
             throw LibraryException(LibraryProblem.Unknown(status.value, null), error)
         }
 
@@ -287,6 +341,7 @@ class LibraryRemote(
         const val QUERY = "q"
         const val CURSOR = "cursor"
         const val LIMIT = "limit"
+        val IMPORT_TIMEOUT = 30.seconds
     }
 }
 

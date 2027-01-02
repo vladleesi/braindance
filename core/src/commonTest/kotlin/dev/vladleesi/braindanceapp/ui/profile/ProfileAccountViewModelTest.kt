@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.profile
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.Account
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
 import dev.vladleesi.braindanceapp.data.auth.AccountReadMaxAge
@@ -391,7 +392,7 @@ class ProfileAccountViewModelTest : ViewModelTest() {
                 clock = FixedClock(Instant.fromEpochSeconds(NOW)),
                 onEnded = cache::clear,
             )
-        return AuthRepository(AuthRemote(client), session, DeviceName { null }, cache)
+        return AuthRepository(AuthRemote(client), session, DeviceName { null }, cache, analytics = noAnalytics)
     }
 
     private fun snapshotOf(

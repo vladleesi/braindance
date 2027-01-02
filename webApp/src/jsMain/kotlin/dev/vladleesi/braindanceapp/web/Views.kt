@@ -96,8 +96,10 @@ class GameCard internal constructor(
 ) {
     val id: Int = model.id
     val title: String = model.title
-    val path: String = AppPage.Game(model.id).toWebPath()
-    val image: ImageSources? = coverSources(model.backgroundImageUrl)
+    val path: String by lazy { AppPage.Game(model.id).toWebPath() }
+
+    // Worked out when the card is drawn: a list or file of thousands of games draws a few dozen of them.
+    val image: ImageSources? by lazy { coverSources(model.backgroundImageUrl) }
     val labelKind: CardLabelKind? =
         when (model.label) {
             null -> null

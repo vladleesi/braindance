@@ -1,0 +1,325 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "platform",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "store"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Someday",
+                    null
+                ],
+                [
+                    "Completed",
+                    "completed"
+                ],
+                [
+                    "Finished",
+                    null
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [
+                [
+                    "Steam",
+                    "steam"
+                ],
+                [
+                    "GOG",
+                    "gog"
+                ]
+            ],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "Someday",
+                "rows": 2,
+                "examples": [
+                    "Lantern Deep",
+                    "Meadow Tale"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Finished",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 6,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Someday",
+                    "Finished",
+                    "Someday"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Playtime",
+                "examples": []
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC (Windows)",
+                    "PC (Windows)",
+                    "PC (Windows)"
+                ]
+            },
+            {
+                "name": "Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "Developers",
+                "examples": [
+                    "Made Up Studio",
+                    "Made Up Studio",
+                    "Made Up Studio"
+                ]
+            },
+            {
+                "name": "Publishers",
+                "examples": [
+                    "Made Up Press",
+                    "Made Up Press",
+                    "Made Up Press"
+                ]
+            },
+            {
+                "name": "Installed",
+                "examples": [
+                    "False",
+                    "False",
+                    "False"
+                ]
+            },
+            {
+                "name": "Sources",
+                "examples": [
+                    "Steam",
+                    "Steam",
+                    "Steam"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "playnite",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "platform",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "store"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Someday",
+                "paused"
+            ],
+            [
+                "Completed",
+                "completed"
+            ],
+            [
+                "Finished",
+                "completed"
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [
+            [
+                "Steam",
+                "steam"
+            ],
+            [
+                "GOG",
+                "gog"
+            ]
+        ],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Quarry Song",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Meadow Tale",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "gog"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Glass Harbor",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "steam"
+            ],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Glass Harbor",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": "digital",
+            "ownedPlaces": [
+                "gog"
+            ],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "statusPicked",
+            "rows": [
+                6
+            ],
+            "example": "Wishlist"
+        }
+    ]
+}

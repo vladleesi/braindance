@@ -157,20 +157,21 @@ val apiContractFiles =
             .file(path)
             .asFile
     }
-// RouteSourcesTest compares the route table with the shared route vectors,
-// the Android app links, and the documented links.
-val routeSourceFiles =
+// RouteSourcesTest compares the route table with the shared route vectors, the Android app links, and the documented
+// links. AnalyticsDocumentTest compares the analytics events with their document.
+val documentedSourceFiles =
     mapOf(
         "routeVectorsFile" to "webApp/src/edgeTest/route-vectors.json",
         "androidManifestFile" to "androidApp/src/main/AndroidManifest.xml",
         "developmentDocFile" to "docs/development.md",
+        "analyticsDocFile" to "docs/analytics.md",
     ).mapValues { (_, path) ->
         rootProject.layout.projectDirectory
             .file(path)
             .asFile
     }
 tasks.withType<Test>().configureEach {
-    (apiContractFiles + routeSourceFiles).forEach { (property, file) ->
+    (apiContractFiles + documentedSourceFiles).forEach { (property, file) ->
         inputs.file(file).withPropertyName(property).withPathSensitivity(PathSensitivity.RELATIVE)
         systemProperty(property, file.absolutePath)
     }

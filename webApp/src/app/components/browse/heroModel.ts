@@ -1,6 +1,33 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { EventCard, GameCard, HomeView } from "braindance";
+import {
+    desktopHeroAction,
+    desktopHeroDescription,
+    desktopHeroTitle,
+    homeHeroEyebrow,
+    homeScreenPopularLatestGiveaways,
+} from "../../generated/resourceStrings";
+
+/** The words of Home's banner and page. */
+export const homeStrings = {
+    heroLabel: "Welcome",
+    eyebrow: homeHeroEyebrow,
+    title: desktopHeroTitle,
+    // The headline as the poster breaks it by hand. A test keeps the lines equal to the title the apps share.
+    titleLines: ["Discover", "your next", "obsession."],
+    lead: desktopHeroDescription,
+    exploreGames: desktopHeroAction,
+    seeGiveaways: "See giveaways",
+    whatIsBraindance: "What is Braindance?",
+    today: "On Braindance today",
+    outThisWeek: "out this week",
+    freeGiveaways: (count: number) => (count === 1 ? "free giveaway" : "free giveaways"),
+    liveEvents: (count: number) => (count === 1 ? "event live now" : "events live now"),
+    latestGiveaways: homeScreenPopularLatestGiveaways,
+    onTheWay: "On the way",
+    loading: "Loading Home",
+};
 
 const HERO_COVERS = 3;
 const POPULAR_COVERS = 2;

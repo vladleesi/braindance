@@ -6,15 +6,21 @@
   regression tests. Check causes across integrations and affected paths.
 - Test distinct outcomes, next states and effects by initial state and event
   order, including late results after edits or cancellation.
+- Replace a slow or external dependency with a fake behind an interface. Mock
+  only what cannot be faked.
 - Keep integration tests for serialization, persistence, frameworks and contracts.
   Check service fakes against isolated real instances via shared tests or
   sanitized fixtures refreshed on contract changes. Cover omissions, errors
   and paging where relevant.
 - Test across language, process and build boundaries using the built artifact.
   Cover identity, notifications, unsubscribing, disposal, nulls and errors.
-- In a disposable copy, prove each new test fails for a named deliberate fault.
-  Batch compatible probes. Explain why missed faults are unreachable or
-  covered elsewhere.
+- Prove that each new test can fail. A test that failed on the old code, for the
+  reason it covers, is proven: do not break the fix again. For any other new
+  test, break the code on purpose in a disposable copy and name the fault. Batch
+  compatible probes. Explain why missed faults are unreachable or covered elsewhere.
+- While editing, run only the tests an edit can affect. When all edits are done,
+  run every required check once, before you hand the work over. After a later
+  edit, repeat each check whose result it could change. If unsure, repeat them all.
 - Run applicable CI equivalents and full builds of changed modules in a clean
   copy of tracked and unignored files without local credentials or ignored config.
   Reuse matching results on identical final inputs where allowed.

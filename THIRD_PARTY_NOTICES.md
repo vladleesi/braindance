@@ -6,8 +6,8 @@ converting, bundling, or distributing them. Include the full applicable license 
 ## Agent guidelines
 
 The imported rules in `AGENTS.md` and `docs/agent-guidance/*.md` come from
-[vladleesi/agent-guidelines v4.9.1](https://github.com/vladleesi/agent-guidelines/tree/v4.9.1),
-commit `d52d88ded18092837065e140ec1bcdc4d2b4e000`.
+[vladleesi/agent-guidelines v4.16.0](https://github.com/vladleesi/agent-guidelines/tree/v4.16.0),
+commit `ce2f93332ffbe9db3fdee434acf0029cf4e1017b`.
 Selected modules in order: agent-workflow, general, product, testing, security, git, ci, release, deployment,
 kotlin, compose, python and frontend. The imported rules are reproduced verbatim.
 The copyright and permission notice is retained in the
@@ -20,6 +20,9 @@ the team delivery profiles in [.claude/agents](.claude/agents) and [.codex/agent
 release and commit and use the same [MIT license](LICENSES/Agent-guidelines-MIT.txt). Codex and Claude Code share one
 skills folder: `.claude/skills` links to `.agents/skills`. Local changes: both Architect profiles run at xhigh effort
 instead of the release's high, and the Claude Code profiles name their models by alias instead of full ID.
+
+[.github/scripts/check-commits.py](.github/scripts/check-commits.py) comes from the same release and commit under the same
+[MIT license](LICENSES/Agent-guidelines-MIT.txt). Only its license identifier was added.
 
 ## Bundled code and fonts
 
@@ -48,7 +51,7 @@ The web app's JavaScript bundle includes React and React DOM 19.3.1 and Schedule
 `scheduler`) under the [MIT license](LICENSES/React-MIT.txt), and `@js-joda/core` 3.2.0, which kotlinx-datetime uses,
 under the [BSD-3-Clause license](LICENSES/js-joda-BSD-3-Clause.txt). `webApp/package-lock.json` pins them, and the
 bundle keeps their license comments. Its error reporter, which loads only when the page hits an error, includes
-`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.28.0 and `@sentry/conventions` 0.38.0 under the [MIT
+`@sentry/browser`, `@sentry/core` and `@sentry/browser-utils` 11.29.0 and `@sentry/conventions` 0.38.0 under the [MIT
 license](LICENSES/Sentry-MIT.txt), pinned the same way. `web-vitals` 6.2.3 (Apache-2.0), which `@sentry/browser-utils`
 depends on, is installed and left out of the bundle. Its Kotlin part, compiled from the `core` and `webApp` modules,
 includes the Kotlin standard library, kotlinx.coroutines, kotlinx.serialization, kotlinx-datetime, kotlinx-io, atomicfu,
@@ -138,10 +141,12 @@ reserved.
   the wordmark, and lockups with outlined Poppins Bold lettering (Poppins is listed under bundled fonts above),
   platform icons, and social and marketing images. No separate asset license was supplied. See the
   [brand usage guide](docs/branding/README.md). The cover and banner images in `docs/branding/social/` and
-  `docs/branding/marketing/` include game covers, which remain the property of their games' rights holders.
+  `docs/branding/marketing/`, the Google Play feature graphic in `docs/branding/android/play-store/`, and the link
+  preview in `docs/branding/web/` include game covers from IGDB, which remain the property of their games' rights
+  holders.
 - BD, the mascot, in `docs/branding/mascot/svg/`: the Braindance project's own character, drawn on the design canvas
   and supplied by the repository owner with the redesign. No separate asset license was supplied. The web app bundles
-  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot-web-only).
+  its SVGs. See [BD](docs/branding/README.md#bd-the-mascot).
 - Copies of that kit in the apps: `androidApp/src/main/ic_launcher-playstore.png`, the launcher icons in
   `androidApp/src/main/res/mipmap-*/`, and `androidApp/src/main/res/values/ic_launcher_background.xml`;
   `iosApp/iosApp/Assets.xcassets/AppIcon.appiconset/*.png`; the icons and `og-image.png` in

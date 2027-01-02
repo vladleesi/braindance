@@ -11,6 +11,9 @@ import dev.vladleesi.braindanceapp.data.auth.RefreshOutcome
 import dev.vladleesi.braindanceapp.data.auth.SignInResponse
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
+import dev.vladleesi.braindanceapp.data.library.ImportMatchRow
+import dev.vladleesi.braindanceapp.data.library.ImportRequest
+import dev.vladleesi.braindanceapp.data.library.ImportRow
 import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -22,6 +25,7 @@ import dev.vladleesi.braindanceapp.data.library.SyncChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileChange
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
 import dev.vladleesi.braindanceapp.data.videos.ChannelVideoRemote
+import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -61,9 +65,7 @@ class ApiClientConformanceTest {
             requests += request
             val (status, body) = answer
             val headers =
-                if (body ==
-                    null
-                ) {
+                if (body == null) {
                     headersOf()
                 } else {
                     headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString())
@@ -99,8 +101,8 @@ class ApiClientConformanceTest {
             "refresh" to { auth.refresh("refresh-token", RETRY_KEY, retryAttempt = 2).rotated() },
             "logout" to { auth.logout("refresh-token") },
             "logoutEverywhere" to { auth.logoutEverywhere() },
-            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password") },
-            "emailVerify" to { auth.emailVerify(EMAIL, CODE, DEVICE) },
+            "emailSignUp" to { auth.emailSignUp(EMAIL, "a long password", TEST_SIGN_UP_KEY) },
+            "emailVerify" to { auth.emailVerify(EMAIL, CODE, DEVICE, TEST_SIGN_UP_KEY) },
             "passwordSignIn" to { auth.passwordSignIn(EMAIL, "a long password", DEVICE) },
             "passwordResetStart" to { auth.passwordResetStart(EMAIL) },
             "passwordReset" to { auth.passwordReset(EMAIL, CODE, "a new password") },
@@ -143,6 +145,12 @@ class ApiClientConformanceTest {
             },
             "libraryChanges" to { library.changes(cursor = "12", limit = 250) },
             "librarySync" to { library.sync(SYNC_CHANGES) },
+            "libraryImports" to { library.imports() },
+            "saveImportedGames" to { library.saveImport(IMPORT_REQUEST) },
+            "matchImportRows" to { library.matchImport(MATCH_ROWS) },
+            "undoImport" to { library.undoImport(LIST_ID) },
+            "gameStandings" to { library.standings(listOf(GAME_ID.toLong())) },
+            "popularByPlatform" to { games.popularByPlatform("switch") },
             "libraryEntry" to { library.entry(GAME_ID.toLong()) },
             "saveLibraryEntry" to {
                 library.save(
@@ -151,6 +159,9 @@ class ApiClientConformanceTest {
                         status = JsonPrimitive("playing"),
                         notes = JsonNull,
                         hours = JsonPrimitive(12.5),
+                        ownedCopy = JsonNull,
+                        editionId = JsonPrimitive(EDITION_ID),
+                        allAchievements = JsonPrimitive(true),
                     ),
                     ifMatch = 2,
                 )
@@ -345,6 +356,7 @@ class ApiClientConformanceTest {
 
     private companion object {
         const val GAME_ID = 101
+        const val EDITION_ID = 102
         const val LIST_ID = "0c2a1d2e-5b1e-4d6f-9a31-6a2f2f6f5c11"
         const val PAGE_SIZE = 20
         const val SHORT_ID_LENGTH = 8
@@ -376,6 +388,16 @@ class ApiClientConformanceTest {
                     removed = true,
                 ),
             )
+        val IMPORT_REQUEST =
+            ImportRequest(
+                importId = LIST_ID,
+                startedAt = "2026-12-29T10:15:00Z",
+                source = "picks",
+                mode = "fill",
+                games = listOf(ImportRow(GAME_ID.toLong(), "completed", fromWishlist = true)),
+            )
+        val MATCH_ROWS =
+            listOf(ImportMatchRow(igdbGameId = GAME_ID.toLong(), title = "Sample"), ImportMatchRow(title = "Sample"))
         val CREDENTIAL: JsonObject =
             JsonObject(
                 mapOf(

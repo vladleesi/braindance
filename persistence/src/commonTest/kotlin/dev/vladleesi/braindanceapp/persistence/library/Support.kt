@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.library.LibraryChanges
 import dev.vladleesi.braindanceapp.data.library.LibraryEntry
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
@@ -34,10 +36,11 @@ import kotlin.time.Duration.Companion.minutes
 /** Runs [body] with a harness over a fresh database, in virtual time, and cleans up whatever it left. */
 internal fun harnessTest(
     limits: RunLimits = RunLimits(),
+    analytics: Analytics = noAnalytics,
     body: suspend TestScope.(Harness) -> Unit,
 ): TestResult =
     runTest {
-        val harness = Harness(this, limits = limits)
+        val harness = Harness(this, limits = limits, analytics = analytics)
         try {
             body(harness)
         } finally {
@@ -91,7 +94,8 @@ internal suspend fun LibraryRepository.page(
     status: LibraryStatus? = null,
     query: String? = null,
     cursor: String? = null,
-): LibraryRead<LibraryPage<ShelfEntry>> = shelf(ShelfRequest(wishlist, status, sort, query, cursor))
+    shown: Int = 0,
+): LibraryRead<LibraryPage<ShelfEntry>> = shelf(ShelfRequest(wishlist, status, sort, query, cursor, shown))
 
 internal fun <T> LibraryRead<T>.value(): T = (this as LibraryRead.Value).value
 

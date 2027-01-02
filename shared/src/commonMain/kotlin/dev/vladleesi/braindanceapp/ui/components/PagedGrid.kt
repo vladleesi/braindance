@@ -73,8 +73,8 @@ data class PagedGridCardWidth(
         /** Game covers: three columns on phones; wider windows show larger covers, like the desktop Home grids. */
         val Games = PagedGridCardWidth(compact = 100.dp, large = 150.dp)
 
-        /** Landscape giveaway cards: two columns on phones. */
-        val Giveaways = PagedGridCardWidth(compact = 150.dp, large = 240.dp)
+        /** Landscape giveaway cards: one column on phones. */
+        val Giveaways = PagedGridCardWidth(compact = 272.dp, large = 272.dp)
     }
 }
 
@@ -86,7 +86,8 @@ data class PagedGridCardWidth(
  * [skeleton] placeholders complete the last row and add one more, and the next page is requested through [onLoadMore]
  * as the grid nears its end, so scrolling rarely waits for it. A failed page shows its error with [onRetry] below the
  * loaded cards, which stay in place. Cards need unique, stable keys from [itemKey]. [fixedColumns] sets the column
- * count and so does not follow the window's width, as a list of rows needs one. [footer] adds items after the cards and
+ * count and so does not follow the window's width, as a list of rows needs one. A page whose top bar is in the [header]
+ * passes no [topPadding], so its bar stands as high as on every other page. [footer] adds items after the cards and
  * what follows them. While [placeholderRows] is set, the grid shows that many rows of [skeleton] and nothing else, in
  * place, so a page that goes from loading to loaded keeps its grid, and what the header holds, instead of building them
  * again.
@@ -104,6 +105,7 @@ fun <T> PagedGrid(
     state: LazyGridState = rememberLazyGridState(),
     cacheWindow: LazyLayoutCacheWindow = rememberLazyCacheWindow(),
     cardWidth: PagedGridCardWidth = PagedGridCardWidth.Games,
+    topPadding: Dp = GridTopPadding,
     rowGap: Dp = RowGap,
     fixedColumns: Int? = null,
     placeholderRows: Int? = null,
@@ -133,7 +135,7 @@ fun <T> PagedGrid(
         cardWidth = cardWidth,
         state = state,
         cacheWindow = cacheWindow,
-        topPadding = GridTopPadding,
+        topPadding = topPadding,
         rowGap = rowGap,
         fixedColumns = fixedColumns,
         userScrollEnabled = placeholderRows == null,

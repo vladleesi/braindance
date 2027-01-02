@@ -44,6 +44,18 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   and `_headers` sends
   `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, and HSTS for every page. The web app's npm packages install
   from `webApp/package-lock.json` with `npm ci --ignore-scripts`.
+- **Reading a file or list (web):** what a player pastes or picks is read in a worker of its own. `_headers` gives the
+  worker's script `default-src 'none'`, so the code that parses that input can load and send nothing. `webE2e` checks
+  the header, and that the page starts the worker under it.
+- **Trusted Types (web, report only):** every page also carries `Content-Security-Policy-Report-Only:
+  require-trusted-types-for 'script'`. It blocks nothing and sends no request: a browser that supports it logs a
+  violation in its console where page code hands text to an injection point such as `innerHTML` or a script's `src`.
+  The smoke test fails on any violation in its journeys, and the only page code that sets a script's address
+  (`analytics/googleAnalytics.ts`) goes through a policy that vouches for Google's `gtag/js` address alone. The limit is
+  that a violation only a real visitor's page reaches goes unseen, since error reports drop what has no frame in our
+  files, which includes Google's script. Enforcing is a later step, after a release has shipped with the report, the
+  journeys show none, a manual pass on staging is clean (signed-in pages, a playing video, and Google's script after
+  Allow analytics), and the owner approves.
 - **Visit counting and error reports (web):** the page loads Google's `gtag/js` and sends to Google Analytics only
   after someone presses Allow analytics, with ad settings denied, no user ID and no account value, and the policy names
   only that script path and the two collection hosts. Google's script runs on the page of someone who allowed it, which
@@ -76,6 +88,9 @@ To report a vulnerability, see the [security policy](../SECURITY.md).
   neither remove nor write restores the session at the next start, until its first refresh is refused or for up to 15
   minutes. A sign-out on all devices waits for the backend and shows progress. The mechanics are in `SessionManager`
   and the token stores.
+- **Sign-up key:** each email sign-up makes one random key, keeps it in memory only, and sends it with the start, every
+  resend, and the verify. A code from someone else's start of the same address cannot finish this sign-up, so their
+  password cannot end up on the account. The key is never stored, logged, or put in an address.
 - **zizmor:** checks workflows against [the policy](../.github/zizmor.yml); external Actions are pinned to full commit SHAs. Version comments identify the releases.
 
 ## Repository settings

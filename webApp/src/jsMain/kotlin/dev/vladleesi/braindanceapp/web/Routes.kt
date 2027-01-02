@@ -71,6 +71,9 @@ enum class PageKind {
 
     /** Every place Braindance posts: the page a printed or filmed QR code opens. */
     Links,
+
+    /** Adding many games to the library at once. */
+    LibraryImport,
 }
 
 /**
@@ -174,6 +177,8 @@ class Routes internal constructor() {
 
     fun links(): String = AppPage.Links.toWebPath()
 
+    fun libraryImport(): String = AppPage.LibraryImport.toWebPath()
+
     /** The address of the list [id], or the library when [id] is not a list ID. */
     fun libraryList(id: String): String =
         (id.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList) ?: AppPage.Library()).toWebPath()
@@ -200,6 +205,7 @@ internal fun AppPage.toRef(): PageRef =
         AppPage.News -> PageRef(PageKind.News, null)
         is AppPage.Library -> PageRef(PageKind.Library, null, section = section.toFacade())
         is AppPage.LibraryList -> PageRef(PageKind.LibraryList, null, listId = id)
+        AppPage.LibraryImport -> PageRef(PageKind.LibraryImport, null)
         is AppPage.User ->
             PageRef(PageKind.User, null, listId = listId, handle = handle, userPart = section.toFacade())
         is AppPage.Settings -> PageRef(PageKind.Settings, null, settings = section?.name)
@@ -238,6 +244,7 @@ internal fun PageRef.toAppPage(): AppPage? {
         PageKind.News -> AppPage.News
         PageKind.Library -> AppPage.Library(section?.toCore() ?: CoreLibrarySection.All)
         PageKind.LibraryList -> listId?.takeIf(LibraryRules::isListId)?.let(AppPage::LibraryList)
+        PageKind.LibraryImport -> AppPage.LibraryImport
         PageKind.User ->
             handle?.let { AppPage.User(it, (userPart ?: UserPart.Overview).toCore(), listId) }?.takeIf { page ->
                 webPathToPage(page.toWebPath()) == page

@@ -1,0 +1,472 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Playing",
+                    "playing"
+                ],
+                [
+                    "Wish List",
+                    "wishlist"
+                ],
+                [
+                    "Collection",
+                    null
+                ],
+                [
+                    "Backlog",
+                    "backlog"
+                ],
+                [
+                    "Playing and Played",
+                    null
+                ],
+                [
+                    "",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Collection",
+                "rows": 1,
+                "examples": [
+                    "Meadow Tale"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Playing and Played",
+                "rows": 1,
+                "examples": [
+                    "Summit Road"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "json",
+        "rows": 7,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Playing",
+                    "Wish List"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "5/5",
+                    "3/5"
+                ]
+            },
+            {
+                "name": "Started",
+                "examples": [
+                    "2025-03-01",
+                    "2025-05-05"
+                ]
+            },
+            {
+                "name": "Finished",
+                "examples": [
+                    "2025-04-02"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "12:30:00"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC",
+                    "Nintendo Switch, PlayStation 4"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": [
+                    "Fine Short, and fine."
+                ]
+            },
+            {
+                "name": "level_of_completion",
+                "examples": [
+                    "Main Story",
+                    "Main Story"
+                ]
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1201",
+                    "1202",
+                    "1203"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": []
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "202",
+                    "203"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Playing",
+                "playing"
+            ],
+            [
+                "Wish List",
+                "wishlist"
+            ],
+            [
+                "Collection",
+                "paused"
+            ],
+            [
+                "Backlog",
+                "backlog"
+            ],
+            [
+                "Playing and Played",
+                "paused"
+            ],
+            [
+                "",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 1,
+            "title": "Lantern Deep",
+            "gameId": 201,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 12.5,
+            "platformId": 6,
+            "startedOn": "2025-03-01",
+            "finishedOn": "2025-04-02",
+            "notes": "Fine\n\nShort, and fine.",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 2,
+            "title": "Orchard Run",
+            "gameId": 202,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": "2025-05-05",
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Quarry Song",
+            "gameId": 203,
+            "status": "wishlist",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Meadow Tale",
+            "gameId": 204,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Harbor Lights",
+            "gameId": 205,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": "mixed",
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Summit Road",
+            "gameId": 206,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Silent Mill",
+            "gameId": 207,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "shelfDropped",
+            "rows": [
+                3
+            ],
+            "example": "Collection"
+        },
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                1,
+                5
+            ],
+            "example": "5/5"
+        },
+        {
+            "kind": "platformList",
+            "rows": [
+                2
+            ],
+            "example": "Nintendo Switch, PlayStation 4"
+        }
+    ],
+    "download": {
+        "rows": [
+            {
+                "row": 1,
+                "reason": "Not found"
+            },
+            {
+                "row": 3,
+                "reason": "Not found"
+            }
+        ],
+        "text": "﻿id,name,shelves,platforms,rating,review_title,review,review_platform,dates,statuses,genres,franchises,series,developers,publishers,release_date,date_added_to_collection,url,giantbomb_id,igdb_id,Why it was left out\r\n1201,Lantern Deep,\"{\"\"Played\"\":{\"\"date_added\"\":\"\"2026-01-02\"\",\"\"order\"\":0}}\",\"{\"\"PC\"\":{\"\"url\"\":\"\"https://example.test/pc\"\"}}\",5,Fine,\"Short, and fine.\",,\"[{\"\"date_started\"\":\"\"2025-03-01\"\",\"\"date_finished\"\":\"\"2025-04-02\"\",\"\"seconds_played\"\":45000,\"\"level_of_completion\"\":\"\"Main Story\"\",\"\"platform\"\":\"\"PC\"\"}]\",,{},{},{},{},{},,2026-01-02 10:00:00,,,201,Not found\r\n1203,Quarry Song,\"{\"\"Wish List\"\":{\"\"date_added\"\":\"\"2026-01-02\"\",\"\"order\"\":0},\"\"Collection\"\":{\"\"date_added\"\":\"\"2026-01-02\"\",\"\"order\"\":1}}\",{},,,,,,,{},{},{},{},{},,2026-01-02 10:00:00,,,203,Not found\r\n"
+    }
+}

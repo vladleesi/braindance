@@ -156,6 +156,18 @@ describe("The picker", () => {
         expect(fake.games[0]?.picker.createList).toHaveBeenCalledWith("Roguelikes");
     });
 
+    it("makes no list on the Enter that confirms a word of an input method", async () => {
+        const fake = await open();
+        await userEvent.click(screen.getByRole("button", { name: words.newList }));
+        const field = screen.getByRole("textbox", { name: words.newListName });
+        await userEvent.type(field, "ゼルダ");
+        fireEvent.keyDown(field, { key: "Enter", isComposing: true });
+        fireEvent.keyDown(field, { key: "Enter", keyCode: 229 });
+        expect(fake.games[0]?.picker.createList).not.toHaveBeenCalled();
+        fireEvent.keyDown(field, { key: "Enter" });
+        expect(fake.games[0]?.picker.createList).toHaveBeenCalledWith("ゼルダ");
+    });
+
     it("keeps the field and says why when Kotlin refuses the name", async () => {
         const fake = await open();
         fake.games[0]?.picker.createList.mockReturnValue({ name: "Name" });
@@ -532,7 +544,7 @@ describe("The picker", () => {
             expect(dialog.style.maxHeight).toBe("664px");
             expect(dialog.style.top).toBe("148px");
             expect(bottom()).toBeLessThanOrEqual(toastTop - 16);
-            act(() => vi.advanceTimersByTime(6000));
+            act(() => vi.advanceTimersByTime(10_000));
             expect(screen.getByRole("status").textContent).not.toContain("Added to Playing");
             expect(dialog.style.maxHeight).toBe("744px");
             expectNoPageScroll();
@@ -595,7 +607,7 @@ describe("The picker", () => {
             act(() => fake.notices.state.set(noticeView()));
             expect(dialog.dataset.density).toBe("compact");
             expect(dialog.style.maxHeight).toBe("364px");
-            act(() => vi.advanceTimersByTime(6000));
+            act(() => vi.advanceTimersByTime(10_000));
             expect(dialog.dataset.density).toBe("regular");
             expect(dialog.style.maxHeight).toBe("384px");
         });

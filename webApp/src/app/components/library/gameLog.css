@@ -1,0 +1,558 @@
+/* SPDX-License-Identifier: LicenseRef-All-Rights-Reserved */
+
+/* The log editor: a dialog on a computer and a sheet on a phone. It loads with the editor. */
+
+.bd-modal__panel.bd-log {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 2 * var(--bd-modal-gap));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* A field reached by the keyboard scrolls clear of the name above and the buttons below. */
+    scroll-padding-block: 6rem calc(var(--bd-log-foot-height, 6rem) + 8px);
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+}
+
+.bd-modal__panel.bd-log:not(.bd-modal__panel--sheet) {
+    width: min(35rem, 100%);
+}
+
+.bd-modal__panel--sheet.bd-log {
+    max-height: calc(100dvh - 48px);
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+}
+
+.bd-modal__panel--sheet.bd-log::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 12px auto 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-line);
+}
+
+.bd-log__content[hidden] {
+    display: none;
+}
+
+.bd-log__head,
+.bd-log__body,
+.bd-log__actions,
+.bd-log__problem,
+.bd-log__question,
+.bd-log__state {
+    padding-inline: 24px;
+}
+
+.bd-log__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-block: 24px 20px;
+    background: var(--bd-surface);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.bd-log__cover {
+    flex: none;
+    width: 42px;
+    height: 56px;
+    border-radius: var(--bd-radius-thumb);
+    object-fit: cover;
+}
+
+.bd-log__title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-wrap: anywhere;
+}
+
+.bd-log__caption {
+    color: var(--bd-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.bd-log__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 1.25rem;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
+}
+
+.bd-log__body,
+.bd-log__choices,
+.bd-log__group,
+.bd-log__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.bd-log__body,
+.bd-log__choices {
+    gap: 20px;
+}
+
+/* Everything above the notes, when the game has left the collection and nothing can be changed. */
+.bd-log__choices:disabled :is(.bd-log__verdict, .bd-log__award, .bd-log__clear) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* A fieldset without its own box and its refusal to shrink. */
+.bd-log__fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.bd-log__label-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
+}
+
+.bd-log__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.bd-log__hint,
+.bd-log__note,
+.bd-log__counter {
+    color: var(--bd-muted);
+    font-size: 0.75rem;
+}
+
+.bd-log__counter {
+    align-self: flex-end;
+}
+
+.bd-log__note:empty {
+    display: none;
+}
+
+.bd-log__note.is-problem,
+.bd-log__problem {
+    color: var(--bd-danger);
+}
+
+.bd-log__problem {
+    max-height: 30dvh;
+    margin: 0;
+    padding-block-start: 16px;
+    overflow-y: auto;
+    font-size: 0.8125rem;
+}
+
+.bd-log__verdicts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+    gap: 8px;
+}
+
+.bd-log__verdict {
+    min-height: 72px;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: var(--bd-radius-row);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.bd-log__verdict[aria-pressed="true"] {
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+/* Two columns at most, and one where a field would be under 9.5rem wide: a status or a date would be cut there. */
+.bd-log__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.5rem, 40%)), 1fr));
+    align-items: start;
+    gap: 16px;
+}
+
+/*
+ * The selects, the fields and the notes take their edges and colours from the app's text fields (formControls.css). What
+ * the log changes there carries that class too, so that it wins whichever of the two sheets loads later.
+ */
+.bd-log__select,
+.bd-log__input,
+.bd-log__notes {
+    min-width: 0;
+}
+
+/* The achievements' button and a fixed edition stand as tall as a field. */
+.bd-log__award,
+.bd-log__fixed {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    border-radius: var(--bd-radius-row);
+    color: var(--bd-text);
+    font-size: max(0.9375rem, var(--bd-field-text-min));
+}
+
+.bd-log__select,
+.bd-log__award,
+.bd-log__fixed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: start;
+}
+
+.bd-log__select,
+.bd-log__award {
+    cursor: pointer;
+}
+
+.bd-log__select svg {
+    flex: none;
+}
+
+/* A name that is not a choice: no edge and no fill. */
+.bd-log__fixed {
+    padding: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.bd-log__value,
+.bd-log__award-word {
+    flex: 1;
+    min-width: 0;
+}
+
+/* A long name takes a second line rather than being cut. */
+.bd-log__value {
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.bd-field__input.bd-log__select {
+    padding-block: 4px;
+}
+
+.bd-log__input[type="date"].is-empty {
+    color: var(--bd-muted);
+}
+
+.bd-log__box {
+    display: flex;
+    align-items: center;
+    position: relative;
+}
+
+.bd-log__box .bd-log__input {
+    padding-right: 4.5rem;
+}
+
+.bd-log__unit {
+    position: absolute;
+    right: 16px;
+    color: var(--bd-muted);
+    font-size: 0.875rem;
+    pointer-events: none;
+}
+
+/* In the label's line, without making it taller than its neighbour's. */
+.bd-log__clear {
+    min-width: 44px;
+    min-height: 24px;
+    margin-block: -3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bd-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    text-align: end;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* A button, not a field: no edge of its own. The clear one shows where the system sets the colours. */
+.bd-log__award {
+    padding: 0 14px 0 12px;
+    border: 1px solid transparent;
+    background: var(--bd-control);
+    gap: 10px;
+    font-weight: 600;
+}
+
+.bd-log__tick {
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--bd-muted);
+    border-radius: var(--bd-radius-thumb);
+    display: grid;
+    place-items: center;
+}
+
+.bd-log__award[aria-checked="true"] .bd-log__tick {
+    border-color: transparent;
+}
+
+.bd-log__award[aria-checked="true"] {
+    background: var(--bd-yellow);
+    color: var(--bd-ink);
+}
+
+.bd-field__input.bd-log__notes {
+    min-height: 6rem;
+    padding-block: 12px;
+    resize: vertical;
+}
+
+.bd-log__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    background: var(--bd-surface);
+}
+
+.bd-log__actions {
+    padding-block: 20px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--bd-button-gap);
+}
+
+.bd-log__problem + .bd-log__actions {
+    padding-block-start: 12px;
+}
+
+.bd-log__remove {
+    margin-right: auto;
+    color: var(--bd-danger);
+}
+
+/* A short window, or large text, has no room to keep the name and the buttons in view. */
+@media (max-height: 30em) {
+    .bd-modal__panel.bd-log {
+        scroll-padding-block: 0;
+    }
+
+    .bd-log__head,
+    .bd-log__foot {
+        position: static;
+    }
+
+    .bd-log__problem {
+        max-height: none;
+    }
+}
+
+/* The sheet's narrower edges. "Remove from collection" takes a line, and Cancel and Save share the next. */
+.bd-modal__panel--sheet.bd-log
+    :is(.bd-log__head, .bd-log__body, .bd-log__actions, .bd-log__problem, .bd-log__question, .bd-log__state) {
+    padding-inline: 16px;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__head {
+    padding-block: 12px 16px;
+}
+
+.bd-modal__panel--sheet.bd-log :is(.bd-log__body, .bd-log__choices) {
+    gap: 16px;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__verdicts {
+    gap: 6px;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__verdict {
+    min-height: 64px;
+    font-size: 0.75rem;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__grid {
+    gap: 12px;
+}
+
+.bd-modal__panel--sheet.bd-log :is(.bd-log__select, .bd-log__input) {
+    padding-inline: 12px;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__box .bd-log__input {
+    padding-right: 4.5rem;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__actions {
+    padding-block: 12px calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__form .bd-log__actions > * {
+    flex: 1 1 8rem;
+}
+
+.bd-modal__panel--sheet.bd-log .bd-log__form .bd-log__actions > .bd-log__remove {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin: 0;
+    padding-inline: 0;
+}
+
+.bd-log__question {
+    padding-block: 24px;
+}
+
+.bd-log__question-title {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.bd-log__answers {
+    padding-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--bd-button-gap);
+}
+
+.bd-log__state {
+    min-height: 12rem;
+    padding-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    text-align: center;
+}
+
+.bd-log-menu__panel {
+    position: fixed;
+    z-index: 3;
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 8px;
+    border: 1px solid var(--bd-line);
+    border-radius: var(--bd-radius-card);
+    background: var(--bd-surface);
+    box-shadow: var(--bd-menu-shadow);
+}
+
+.bd-log-menu__scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: var(--bd-scrim);
+}
+
+.bd-log-menu--sheet .bd-log-menu__panel {
+    inset: auto 0 0;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-width: none;
+    max-height: 75dvh;
+    border-width: 1px 0 0;
+    border-radius: 24px 24px 0 0;
+}
+
+.bd-log-menu__title {
+    padding: 8px 12px;
+    font-weight: 600;
+}
+
+.bd-log-menu__option {
+    min-height: 44px;
+    padding: 4px 12px;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+}
+
+.bd-log-menu__option:hover {
+    background: var(--bd-control);
+}
+
+/* An option takes its focus from the code, where the base sheet draws no ring. */
+.bd-log-menu__option:focus-visible {
+    outline: 2px solid var(--bd-focus);
+    outline-offset: -2px;
+}
+
+.bd-log-menu__option.is-selected {
+    font-weight: 600;
+}
+
+.bd-log-menu__name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.bd-log-menu__mark {
+    flex: none;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--bd-muted);
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+}
+
+.bd-log-menu__mark--box {
+    border-radius: 6px;
+}
+
+.bd-log-menu__option.is-selected .bd-log-menu__mark {
+    border-color: var(--bd-inverse);
+    background: var(--bd-inverse);
+    color: var(--bd-inverse-text);
+}
+
+.bd-log-menu__done {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: var(--bd-radius-pill);
+    background: var(--bd-control);
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+}

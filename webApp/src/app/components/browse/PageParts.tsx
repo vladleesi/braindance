@@ -80,13 +80,61 @@ export function BackBar({
     );
 }
 
-/** The phone top bar of a main tab: its h1 in large type, its actions, and Profile. */
-export function TabBar({ title, actions }: { title: string; actions?: ReactNode }) {
+/**
+ * The head of a main tab: the running head, then the h1 with its [tag]. Every tab uses it, so the words stay where they
+ * are when the tab changes, whatever stands beside them. A phone shows the 64px bar with [phoneActions] and Settings.
+ * From 600px the [tools] end the title's row, or follow the title with [toolsFollow].
+ *
+ * It is one element at every width, so the running head's [headActions] keep their place and focus.
+ */
+export function TabHead({
+    title,
+    tag,
+    kicker,
+    kickerChanges = false,
+    headActions,
+    tools,
+    toolsFollow = false,
+    phoneActions,
+}: {
+    title: string;
+    tag?: ReactNode;
+    kicker: string;
+    /** Makes the kicker a live region, for a page whose buttons change it. */
+    kickerChanges?: boolean;
+    headActions?: ReactNode;
+    tools?: ReactNode;
+    toolsFollow?: boolean;
+    phoneActions?: ReactNode;
+}) {
+    const phone = usePhoneLayout();
+    const main = (
+        <div className="bd-tab-head__main">
+            <PageHeading className={phone ? "bd-page-bar__title bd-page-bar__title--large" : "bd-title"}>
+                {title}
+            </PageHeading>
+            {tag}
+        </div>
+    );
     return (
-        <div className="bd-page-bar bd-page-bar--tab">
-            <PageHeading className="bd-page-bar__title bd-page-bar__title--large">{title}</PageHeading>
-            {actions}
-            <AvatarLink />
+        <div className={phone ? "bd-tab-head" : "bd-title-block"}>
+            <RunningHead
+                kicker={kicker}
+                live={kickerChanges}
+                {...(headActions === undefined ? {} : { actions: headActions })}
+            />
+            {phone ? (
+                <div className="bd-page-bar bd-page-bar--tab">
+                    {main}
+                    {phoneActions}
+                    <AvatarLink />
+                </div>
+            ) : (
+                <div className={classes("bd-title-row", toolsFollow && "bd-title-row--follow")}>
+                    {main}
+                    {tools}
+                </div>
+            )}
         </div>
     );
 }

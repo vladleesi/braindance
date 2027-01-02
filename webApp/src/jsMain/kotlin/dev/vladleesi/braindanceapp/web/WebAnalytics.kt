@@ -43,8 +43,8 @@ class WebAnalytics internal constructor(
     fun choiceToStore(isAllowed: Boolean): String = AnalyticsChoice.toStore(isAllowed, clock.now())
 
     /**
-     * Hands each event that happens from now on to [listener], until [stop]. The listener must not throw: it runs
-     * inside the sign-in, the save or the search that reports.
+     * Hands each event that happens from now on to [listener], until [stop]. It runs inside the sign-in, the save
+     * or the search that reports, so it must be quick. An error it throws is logged and drops that event.
      */
     fun start(listener: (name: String, parameters: Array<EventParameter>) -> Unit) {
         gate.open { event ->

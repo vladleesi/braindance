@@ -205,8 +205,8 @@ internal class WebAnalyticsTest : FacadeTest() {
             val allowed = analytics.choiceToStore(true)
             val denied = analytics.choiceToStore(false)
 
-            assertEquals("allow-2026-12-26-1", allowed)
-            assertEquals("deny-2026-12-26-1", denied)
+            assertEquals("allow-2026-12-26-2", allowed)
+            assertEquals("deny-2026-12-26-2", denied)
             assertEquals(true, analytics.isAllowed(allowed))
             assertEquals(false, analytics.isAllowed(denied))
             assertNull(analytics.isAllowed(null))

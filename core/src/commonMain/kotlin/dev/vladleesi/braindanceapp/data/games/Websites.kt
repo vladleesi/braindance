@@ -11,7 +11,7 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 @Serializable
-data class Websites(
+class Websites(
     val id: Int?,
     val url: String?,
     val type: WebsiteType?,

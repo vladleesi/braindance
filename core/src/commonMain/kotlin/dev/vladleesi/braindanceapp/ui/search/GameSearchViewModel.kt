@@ -9,14 +9,11 @@ import dev.vladleesi.braindanceapp.analytics.AnalyticsEvent
 import dev.vladleesi.braindanceapp.analytics.ResultRange
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.Outcome
-import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.SearchQuery
-import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.MoreResults
-import dev.vladleesi.braindanceapp.ui.common.toGameCardModel
-import dev.vladleesi.braindanceapp.utils.utcYearOrNull
+import dev.vladleesi.braindanceapp.ui.common.toYearCards
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +66,7 @@ class GameSearchViewModel(
     private val searchRepo: GameSearchRepo,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     /** Told how many results each search the server answered had, never what was searched for. */
-    private val analytics: Analytics = Analytics.None,
+    private val analytics: Analytics,
 ) : ViewModel() {
     private val _state = MutableStateFlow<SearchState>(SearchState.Idle)
     val state: StateFlow<SearchState> = _state.asStateFlow()
@@ -108,6 +105,12 @@ class GameSearchViewModel(
         }
     }
 
+    /** Back to idle with no search remembered, so that what one player searched for is not kept for the next. */
+    fun forget() {
+        search(null, debounce = false)
+        recentSearches.clear()
+    }
+
     /** Loads the next page when more results are available and none is loading. */
     fun loadMore() {
         val current = _state.value as? SearchState.Results ?: return
@@ -123,7 +126,7 @@ class GameSearchViewModel(
                     when (outcome) {
                         is Outcome.Success -> {
                             // Pages come from one ranking, so a repeated game only follows a ranking refresh.
-                            val games = (results.games + outcome.value.games.toCards()).distinctBy { it.id }
+                            val games = (results.games + outcome.value.games.toYearCards()).distinctBy { it.id }
                             val nextResults =
                                 LoadedResults(
                                     games = games,
@@ -191,7 +194,7 @@ class GameSearchViewModel(
                         is Outcome.Success -> {
                             val results =
                                 LoadedResults(
-                                    games = outcome.value.games.toCards(),
+                                    games = outcome.value.games.toYearCards(),
                                     nextPage = if (outcome.value.isLast) null else 2,
                                     loadedAt = timeSource.markNow(),
                                 )
@@ -224,12 +227,6 @@ class GameSearchViewModel(
         val results = recentSearches.remove(query) ?: return null
         return results.takeIf { it.loadedAt.elapsedNow() < CACHE_LIFETIME }
     }
-
-    // A game shows its release year, which tells apart games that share a title. Cards without an ID are dropped.
-    private fun List<GameItem>.toCards(): List<GameCardModel> =
-        mapNotNull { game ->
-            game.toGameCardModel(label = game.firstReleaseDate?.utcYearOrNull()?.let(GameCardLabel::ReleaseYear))
-        }.distinctBy { it.id }
 
     companion object {
         /** About the pause between words while typing; shorter waits send a request for every partial word. */

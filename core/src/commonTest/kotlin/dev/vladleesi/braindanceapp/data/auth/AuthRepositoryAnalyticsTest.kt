@@ -2,7 +2,10 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
+import dev.vladleesi.braindanceapp.analytics.failingAnalytics
+import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
@@ -32,13 +35,17 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
 
     private fun signUp(method: String) = "sign_up" to mapOf("method" to method)
 
-    private suspend fun TestScope.repository(routes: Map<String, Pair<String, HttpStatusCode>>): AuthRepository =
-        repository { request ->
+    private suspend fun TestScope.repository(
+        routes: Map<String, Pair<String, HttpStatusCode>>,
+        counting: Analytics = analytics,
+    ): AuthRepository =
+        repository(counting) { request ->
             val reply = routes[request.url.encodedPath.trimStart('/')]
             if (reply == null) respondJson(ERROR, HttpStatusCode.NotFound) else respondJson(reply.first, reply.second)
         }
 
     private suspend fun TestScope.repository(
+        counting: Analytics = analytics,
         handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
     ): AuthRepository {
         val client =
@@ -49,7 +56,7 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
         val remote = AuthRemote(client)
         val session = SessionManager(remote, store, clock = FixedClock(Instant.fromEpochSeconds(NOW)))
         session.restore()
-        return AuthRepository(remote, session, DeviceName { null }, analytics = analytics)
+        return AuthRepository(remote, session, DeviceName { null }, analytics = counting)
     }
 
     private val ok = HttpStatusCode.OK
@@ -65,16 +72,30 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
         }
 
     @Test
+    fun aSignInStaysSignedInWhenTheCountingServiceFails() =
+        runTest(dispatcher) {
+            val auth =
+                repository(
+                    mapOf("v1/auth/email/verify" to (TOKENS_NEW_USER to ok)),
+                    counting = failingAnalytics(),
+                )
+
+            assertIs<AuthResult.Success<SignInStep>>(auth.emailVerify("ann@example.test", "123456", TEST_SIGN_UP_KEY))
+
+            assertIs<AuthState.SignedIn>(auth.state.value)
+        }
+
+    @Test
     fun aCodeFromTheEmailIsASignUpForANewAccountAndALoginForAnOldOne() =
         runTest(dispatcher) {
             val fresh = repository(mapOf("v1/auth/email/verify" to (TOKENS_NEW_USER to ok)))
-            fresh.emailVerify("ann@example.test", "123456")
+            fresh.emailVerify("ann@example.test", "123456", TEST_SIGN_UP_KEY)
             assertEquals(listOf(signUp("email")), analytics.reported)
 
             analytics.clear()
             store = MemoryTokenStore()
             val old = repository(mapOf("v1/auth/email/verify" to (TOKENS to ok)))
-            old.emailVerify("ann@example.test", "123456")
+            old.emailVerify("ann@example.test", "123456", TEST_SIGN_UP_KEY)
             assertEquals(listOf(login("email")), analytics.reported)
         }
 
@@ -200,7 +221,7 @@ class AuthRepositoryAnalyticsTest : ViewModelTest() {
 
             auth.passwordSignIn("ann@example.test", "wrong")
             auth.verifyAuthenticatorCode("t", "000000")
-            auth.emailVerify("ann@example.test", "000000")
+            auth.emailVerify("ann@example.test", "000000", TEST_SIGN_UP_KEY)
 
             assertEquals(emptyList(), analytics.reported)
         }

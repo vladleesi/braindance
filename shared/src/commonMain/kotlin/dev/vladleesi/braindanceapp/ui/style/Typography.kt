@@ -55,6 +55,9 @@ private const val DISPLAY_TRACKING = -0.03
 private const val HEADING_TRACKING = -0.02
 private const val CARD_TRACKING = -0.01
 private const val SCORE_TRACKING = -0.02
+private const val STRAP_TRACKING = 0.16
+private const val POSTER_TRACKING = -0.04
+private const val NUMERAL_TRACKING = -0.03
 
 @Immutable
 internal class ProductType(
@@ -66,7 +69,7 @@ internal class ProductType(
     val displayLg = style(48.sp, 1.05.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val display = style(44.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
     val title = style(32.sp, 1.15.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
-    val titleMobile = style(28.sp, 1.1.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
+    val titleMobile = style(28.sp, 1.18.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
 
     // A game's title: 48 sp on tablets and wider, 40 sp past 40 characters, and 26 sp and 20 sp on phones.
     val gameTitleLong = style(40.sp, 1.05.em, FontWeight.Bold, DISPLAY_TRACKING.em, ink)
@@ -84,6 +87,16 @@ internal class ProductType(
     val label = style(14.sp, 1.4.em, FontWeight.Medium)
     val meta = style(13.sp, 1.5.em, FontWeight.Medium)
     val caption = style(12.sp, 1.4.em, FontWeight.Normal)
+
+    // The strap line over a page or beside a rule, always in capitals.
+    val strap = style(12.sp, 1.667.em, FontWeight.SemiBold, STRAP_TRACKING.em)
+
+    // The poster headline of an Ink banner, always in italic capitals.
+    val poster = style(44.sp, 0.94.em, FontWeight.Bold, POSTER_TRACKING.em).copy(fontStyle = FontStyle.Italic)
+
+    // A number that stands alone, such as a count or a date, in the [size] of its place.
+    fun numeral(size: TextUnit) =
+        style(size, 1.em, FontWeight.Bold, NUMERAL_TRACKING.em, ink).copy(fontStyle = FontStyle.Italic)
 
     // Scores are bold italic numerals, synthesised since the app has no italic font file.
     val score = style(28.sp, 1.em, FontWeight.Bold, SCORE_TRACKING.em, ink).copy(fontStyle = FontStyle.Italic)

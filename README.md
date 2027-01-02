@@ -4,7 +4,7 @@
 <div align="center">
 
 <a href="https://braindancegg.com/"><img src="docs/branding/marketing/banner-1600x500.png"
-  alt="braindance — Find what to play next. Android · iOS · Web" width="100%"></a>
+  alt="Find what to play next. braindancegg.com, for Android, iOS, and Web" width="100%"></a>
 
 ### Find what to play next.
 
@@ -57,7 +57,7 @@ Accounts are part of this checkout. The [web app](https://braindancegg.com/) fol
 | **Web** | [Open the web app](https://braindancegg.com/) in an up-to-date browser. |
 | **Android and iOS** | Store releases are planned. Until then, the Android alpha is on [Discord](https://discord.gg/XawnYAVdzj), and iOS follows Android. |
 
-The version of this checkout is [0.41.1](https://github.com/vladleesi/braindance/releases/tag/app-v0.41.1).
+The version of this checkout is [0.42.0](https://github.com/vladleesi/braindance/releases/tag/app-v0.42.0).
 [GitHub releases](https://github.com/vladleesi/braindance/releases) provide source code. See
 [CHANGELOG.md](CHANGELOG.md) for changes by version.
 

@@ -68,6 +68,10 @@ abstract class SignUpTestBase : ViewModelTest() {
         return viewModel
     }
 
+    /** The stage as two runs are compared: a code step's key is random, so it never equals another run's. */
+    internal fun SignInStage.withoutKey(): SignInStage =
+        if (this is SignInStage.ConfirmEmail) copy(signUpKey = "") else this
+
     internal companion object {
         const val LOST = 10
         const val RETRIED = 3

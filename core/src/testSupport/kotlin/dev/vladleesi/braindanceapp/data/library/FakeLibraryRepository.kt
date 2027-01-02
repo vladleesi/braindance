@@ -24,12 +24,13 @@ import kotlin.time.Duration
 class FakeLibraryRepository(
     initialAccount: AuthState = AuthState.SignedIn("ann"),
     initialSummary: LibrarySummary? = emptySummary(),
-) : LibraryRepository,
+) : OfflineLibrary,
     SessionEndListener {
     private val mutableAccount = MutableStateFlow(initialAccount)
     override val account: StateFlow<AuthState> = mutableAccount.asStateFlow()
     private val mutableUnreadable = MutableStateFlow(false)
     override val accountUnreadable: StateFlow<Boolean> = mutableUnreadable.asStateFlow()
+    override val summaryTellsOfChanges get() = false
 
     /** Makes the stored session unreadable, as a locked Keychain does. [retryAccount] is recorded in [calls]. */
     fun setUnreadable(unreadable: Boolean) {
@@ -171,9 +172,7 @@ class FakeLibraryRepository(
         val record = recordOf(gameId)
         val prior = record.standing
         val target =
-            if (status ==
-                LibraryStatus.Wishlist
-            ) {
+            if (status == LibraryStatus.Wishlist) {
                 GameStanding.OnWishlist
             } else {
                 GameStanding.InCollection(status)
@@ -253,9 +252,7 @@ class FakeLibraryRepository(
             val summary = memory.summary ?: return@update memory
             val lists =
                 summary.lists.map {
-                    if (it.id ==
-                        listId
-                    ) {
+                    if (it.id == listId) {
                         it.copy(gameCount = it.gameCount + if (onList) 1 else -1)
                     } else {
                         it
@@ -274,6 +271,7 @@ class FakeLibraryRepository(
     override fun createList(
         name: String,
         description: String?,
+        isPublic: Boolean,
     ): String {
         lastListNumber += 1
         val id = "4b1f3a2e-0c5d-4e6f-8a7b-" + lastListNumber.toString().padStart(LIST_NUMBER_DIGITS, '0')
@@ -285,7 +283,7 @@ class FakeLibraryRepository(
                 summary =
                     summary.copy(
                         lists =
-                            summary.lists + ListSummary(id, name, description, 0, emptyList()),
+                            summary.lists + ListSummary(id, name, description, 0, emptyList(), isPublic),
                     ),
             )
         }
@@ -303,9 +301,7 @@ class FakeLibraryRepository(
             val summary = memory.summary ?: return@update memory
             val lists =
                 summary.lists.map {
-                    if (it.id ==
-                        listId
-                    ) {
+                    if (it.id == listId) {
                         it.copy(name = name, description = description)
                     } else {
                         it

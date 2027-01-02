@@ -223,14 +223,21 @@ class AddedDateTest {
             harness.repository.setStatus(1, LibraryStatus.Playing)
             harness.settle()
 
+            suspend fun assertKeepsTheDate() {
+                val rows =
+                    harness.repository
+                        .page()
+                        .value()
+                        .items
+                assertEquals(listOf(2L, 1L), rows.map { it.gameId }, "Recently added keeps game 1 the older one")
+                assertEquals(added, rows.last().addedAt)
+            }
+            assertKeepsTheDate()
+            // The add is still sent, so that the server clears a log this device may never have seen.
+            assertEquals(1, harness.pendingRows().size)
+            syncNow(harness)
             assertEquals(0, harness.pendingRows().size)
-            val rows =
-                harness.repository
-                    .page()
-                    .value()
-                    .items
-            assertEquals(listOf(2L, 1L), rows.map { it.gameId }, "Recently added keeps game 1 the older one")
-            assertEquals(added, rows.last().addedAt)
+            assertKeepsTheDate()
         }
 
     @Test

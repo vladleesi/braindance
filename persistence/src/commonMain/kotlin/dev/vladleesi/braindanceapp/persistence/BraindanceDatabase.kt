@@ -36,7 +36,8 @@ import dev.vladleesi.braindanceapp.persistence.library.SyncStateRow
  * every earlier exported schema. The only destructive fallback is a downgrade, for testers who install an older build.
  * Version 2 adds two columns to `lists`, `is_public` and `server_is_public` (false by default), for a list's
  * visibility on the public profile. Tester builds already carry version 1, so it is an automatic migration, and
- * version 1's exported schema stays as it was.
+ * version 1's exported schema stays as it was. Version 3 adds `field_times` to `pending_changes`, null for a change
+ * that waited before, and asks for a full resync, see [ResyncForLogFields].
  */
 @Database(
     entities = [
@@ -47,9 +48,12 @@ import dev.vladleesi.braindanceapp.persistence.library.SyncStateRow
         PendingRow::class,
         SyncStateRow::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3, spec = ResyncForLogFields::class),
+    ],
 )
 @ConstructedBy(BraindanceDatabaseConstructor::class)
 internal abstract class BraindanceDatabase : RoomDatabase() {

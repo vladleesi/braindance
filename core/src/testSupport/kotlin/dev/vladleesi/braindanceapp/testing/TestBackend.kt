@@ -18,6 +18,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 
 const val TEST_BACKEND_URL = "https://backend.test"
 
+/** A sign-up key of the shape the backend takes: 43 base64url characters. */
+const val TEST_SIGN_UP_KEY = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ"
+
 /** Builds the production backend client around a mock engine that runs on [dispatcher]. */
 fun mockBackendClient(
     dispatcher: CoroutineDispatcher,

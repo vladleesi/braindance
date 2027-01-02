@@ -1,0 +1,145 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "status"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "backlog",
+                    "backlog"
+                ],
+                [
+                    "completed",
+                    "completed"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 5,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "Hades",
+                    "Braid",
+                    "Fez"
+                ]
+            },
+            {
+                "name": "status",
+                "examples": [
+                    "completed",
+                    "backlog",
+                    "backlog"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "status"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "backlog",
+                "backlog"
+            ],
+            [
+                "completed",
+                "completed"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Hades",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Braid",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Fez",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [
+        {
+            "row": 3,
+            "title": "Tiger",
+            "reason": "tooManyCells"
+        },
+        {
+            "row": 4,
+            "title": "Celeste",
+            "reason": "tooManyCells"
+        }
+    ],
+    "changed": []
+}

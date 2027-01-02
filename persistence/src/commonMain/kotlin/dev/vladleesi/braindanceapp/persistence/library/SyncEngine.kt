@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.library.LibraryException
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOverview
@@ -43,6 +44,8 @@ internal class SyncEngine(
      * ended. It does not suspend, so that the cancelled run is never held up by the answer.
      */
     private val onCancelled: (RunReport) -> Unit = {},
+    /** Told what a push made true for the first time, once, after the push was committed. */
+    private val analytics: Analytics,
 ) {
     /** How many changes the next request may carry. A rejected batch halves it, a good one doubles it back. */
     private var batchLimit = limits.maxChanges
@@ -138,9 +141,7 @@ internal class SyncEngine(
             if (kind != RunKind.Flush) refreshFacts()
             push(context)
             val refused =
-                if (context.refusal !=
-                    null
-                ) {
+                if (context.refusal != null) {
                     RunOutcome.Failed(LibraryFailure.Other, retryAfter = null)
                 } else {
                     null
@@ -191,9 +192,7 @@ internal class SyncEngine(
                 }
             is LibraryProblem.Unknown ->
                 RunOutcome.Failed(
-                    if (problem.status >=
-                        SERVER_ERROR
-                    ) {
+                    if (problem.status >= SERVER_ERROR) {
                         LibraryFailure.Unavailable
                     } else {
                         LibraryFailure.Other
@@ -208,26 +207,36 @@ internal class SyncEngine(
     private suspend fun push(context: RunContext) {
         repeat(limits.maxPushes) {
             var bytes = 0
+            var count = 0
             val batch =
                 store.nextBatch(batchLimit) { chosen, row ->
-                    val size = json.encodeToString(SyncChange.serializer(), row.toChange()).encodeToByteArray().size
-                    val fits = chosen.isEmpty() || bytes + size <= limits.maxBodyBytes
-                    if (fits) bytes += size
+                    // A row may go out as several changes: the limits count each, and they never leave in two requests.
+                    val changes = row.toChanges()
+                    val size =
+                        changes.sumOf { json.encodeToString(SyncChange.serializer(), it).encodeToByteArray().size }
+                    val fits =
+                        chosen.isEmpty() ||
+                            (bytes + size <= limits.maxBodyBytes && count + changes.size <= batchLimit)
+                    if (fits) {
+                        bytes += size
+                        count += changes.size
+                    }
                     fits
                 }
             if (batch.isEmpty()) return
             context.requests += 1
             val response =
                 try {
-                    remote.sync(batch.map { it.toChange(known = batch.isKnown(it)) })
+                    remote.sync(batch.flatMap { it.toChanges(known = batch.isKnown(it)) })
                 } catch (error: LibraryException) {
                     // The changes stay marked as sent: the server may have applied them before the answer was lost.
                     when (val problem = error.problem) {
                         is LibraryProblem.Invalid ->
-                            when (refusalOf(problem, batch.size)) {
+                            when (refusalOf(problem, batch)) {
+                                PushRefusal.PutOff -> putOff(batch, problem, context)
                                 PushRefusal.Halve -> batchLimit = maxOf(1, batch.size / 2)
                                 PushRefusal.Isolate -> isolate(batch.single(), problem, context)
-                                PushRefusal.Discard -> discard(batch.single(), context)
+                                PushRefusal.Discard -> discard(batch.single(), problem.code, context)
                                 PushRefusal.Keep -> return refuse(problem, context)
                             }
                         else -> if (isClientRefusal(problem)) return refuse(problem, context) else throw error
@@ -236,7 +245,11 @@ internal class SyncEngine(
                 }
             val effects =
                 commit(context) {
-                    store.applyResults(batch, response).also { context.changedDates += it.changedDates }
+                    store.applyResults(batch, response).also {
+                        context.changedDates += it.changedDates
+                        // The transaction is committed, and a cancellation cannot cut this step off before the report.
+                        it.counted.forEach(analytics::track)
+                    }
                 }.effects
             context.serverChanged = context.serverChanged || effects.serverChanged
             context.touched += effects.touchedGames
@@ -250,6 +263,9 @@ internal class SyncEngine(
     }
 
     private enum class PushRefusal {
+        /** The server is older than some of the changes: those wait together, and the others go on. */
+        PutOff,
+
         /** Send fewer changes in the request. */
         Halve,
 
@@ -266,26 +282,40 @@ internal class SyncEngine(
     /**
      * What a whole-request 400, 413 or 415 of `POST /sync` means, by its status and code. A request too large, or a
      * batch that is not a batch, is halved and never dropped. A code that names a change is a change the server
-     * refuses for what is in it, found by halving down to it. Every other answer, including a 400 without a code or
-     * with `bad_request`, and a 415, says the request as such is wrong, and no change is to blame.
+     * refuses for what is in it, found by halving down to it. `unknown_field` is a server older than the app, which a
+     * later deploy mends, so the change waits and is never dropped. Every other answer, including a 400 without a code
+     * or with `bad_request`, and a 415, says the request as such is wrong, and no change is to blame.
      */
     private fun refusalOf(
         problem: LibraryProblem.Invalid,
-        changes: Int,
+        batch: SentBatch,
     ): PushRefusal =
         when {
-            problem.status == STATUS_TOO_LARGE || problem.isRequestCode() ->
-                if (changes > 1) PushRefusal.Halve else PushRefusal.Isolate
-            problem.status == STATUS_BAD_REQUEST && problem.isChangeCode() ->
-                if (changes > 1) PushRefusal.Halve else PushRefusal.Discard
+            problem.status == STATUS_TOO_LARGE || problem.isRequestCode() -> halveOr(batch, PushRefusal.Isolate)
+            problem.isUnknownField() ->
+                if (batch.any { it.carriesNewerField() }) {
+                    PushRefusal.PutOff
+                } else {
+                    halveOr(batch, PushRefusal.Isolate)
+                }
+            problem.status == STATUS_BAD_REQUEST && problem.isChangeCode() -> halveOr(batch, PushRefusal.Discard)
             else -> PushRefusal.Keep
         }
 
+    private fun halveOr(
+        batch: SentBatch,
+        alone: PushRefusal,
+    ) = if (batch.size > 1) PushRefusal.Halve else alone
+
     private fun LibraryProblem.Invalid.isRequestCode() = status == STATUS_BAD_REQUEST && code == INVALID_REQUEST
 
+    private fun LibraryProblem.Invalid.isUnknownField() = status == STATUS_BAD_REQUEST && code == UNKNOWN_FIELD
+
     private fun LibraryProblem.Invalid.isChangeCode() =
-        code == UNKNOWN_FIELD ||
-            (code?.startsWith("invalid_") == true && code != INVALID_REQUEST && code != INVALID_CURSOR)
+        code?.startsWith("invalid_") == true && code != INVALID_REQUEST && code != INVALID_CURSOR
+
+    private fun PendingRow.carriesNewerField() =
+        kind == KIND_ENTRY && parseObject(fields).keys.any { it in NEWER_ENTRY_FIELDS }
 
     /**
      * A 4xx other than the session ending and rate limits: the request was refused, and nothing more. A 410
@@ -326,6 +356,19 @@ internal class SyncEngine(
         BLogger.warning(message = "A library push was refused: status $status, code $named")
     }
 
+    /**
+     * Every change with a field an older server does not know waits for one shared time, so that together they cost
+     * one refused request a step. The rest of the batch goes out with the next push.
+     */
+    private suspend fun putOff(
+        batch: SentBatch,
+        problem: LibraryProblem.Invalid,
+        context: RunContext,
+    ) {
+        logRefusal(problem)
+        commit(context) { store.putOff(batch) { it.carriesNewerField() } }
+    }
+
     /** One change the server refuses alone: it waits for its own backoff, and the others go on. */
     private suspend fun isolate(
         row: PendingRow,
@@ -340,27 +383,30 @@ internal class SyncEngine(
     /** The server refused a single change as invalid for what is in it: it is dropped, back to the server's state. */
     private suspend fun discard(
         row: PendingRow,
+        error: String?,
         context: RunContext,
     ) {
         BLogger.warning(message = "A library change was refused as invalid and dropped")
-        val discarded = commit(context) { store.discard(row).also { context.changedDates += it.changed } }
+        val discarded = commit(context) { store.discard(row, error).also { context.changedDates += it.changed } }
         context.rejection = discarded.failure ?: context.rejection
         context.serverChanged = true
         batchLimit = limits.maxChanges
     }
 
     /** [known] is sent as `true` and otherwise left out: the server reads a missing `known` as false. */
-    private fun PendingRow.toChange(known: Boolean = false): SyncChange =
-        SyncChange(
-            kind = kind,
-            igdbGameId = if (kind == KIND_LIST) null else gameId,
-            id = if (kind == KIND_LIST) entityKey else null,
-            listId = if (kind == KIND_LIST_ITEM) listId else null,
-            modifiedAt = formatTime(modifiedAt),
-            fields = if (removed) null else parseObject(fields).takeIf { it.isNotEmpty() },
-            removed = if (removed) true else null,
-            known = if (known) true else null,
-        )
+    private fun PendingRow.toChanges(known: Boolean = false): List<SyncChange> =
+        parts().map { part ->
+            SyncChange(
+                kind = kind,
+                igdbGameId = if (kind == KIND_LIST) null else gameId,
+                id = if (kind == KIND_LIST) entityKey else null,
+                listId = if (kind == KIND_LIST_ITEM) listId else null,
+                modifiedAt = formatTime(part.time),
+                fields = if (removed) null else part.fields.takeIf { it.isNotEmpty() },
+                removed = if (removed) true else null,
+                known = if (known) true else null,
+            )
+        }
 
     // Pull
 
@@ -485,6 +531,9 @@ internal class SyncEngine(
         const val INVALID_CURSOR = "invalid_cursor"
         private const val INVALID_REQUEST = "invalid_request"
         private const val UNKNOWN_FIELD = "unknown_field"
+
+        /** The entry fields a server before backend 0.28.0 does not know, and refuses with `unknown_field`. */
+        private val NEWER_ENTRY_FIELDS = setOf("owned_copy", "edition_id", "all_achievements")
         private const val STATUS_BAD_REQUEST = 400
         private const val STATUS_NOT_FOUND = 404
         private const val STATUS_CONFLICT = 409

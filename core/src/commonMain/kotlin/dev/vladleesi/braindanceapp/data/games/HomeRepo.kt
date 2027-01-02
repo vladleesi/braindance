@@ -7,7 +7,7 @@ import dev.vladleesi.braindanceapp.data.map
 import dev.vladleesi.braindanceapp.data.safeCall
 
 /** One page of a feed; [isLast] when no further page exists. */
-data class FeedPage<T>(
+class FeedPage<T>(
     val items: List<T>,
     val isLast: Boolean,
 )

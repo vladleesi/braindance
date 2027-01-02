@@ -64,13 +64,15 @@ private const val PLATE_TITLE_LINES = 2
 /**
  * Card artwork at a fixed [aspectRatio], decoded at its displayed size and memory-cached under [memoryCacheKey]. It
  * shows the card's [interactionSource] state: the theme ripple for press, a slight zoom on mouse hover unless
- * [withEcho] is set, and the focus ring for keyboard focus. [overlay] draws over the image. The corners are [shape].
+ * [withEcho] is set, and the focus ring for keyboard focus. [tags] stand on the image and may hang over its edges, so
+ * they are outside the corners' clip. The corners are [shape].
  *
  * Some games have no cover, and an image can fail to load. The tile then shows the [FallbackPlate], wide for art wider
  * than tall and a cover's version picked by [memoryCacheKey] otherwise, with [contentDescription] as its text, so it
  * never looks as if it were still loading. With [titleOnPlate], for a card that shows no title beside its art, the
- * plate carries the title too. A failed load is tried again up to twice first ([CoverRetries]), and the
- * tile keeps its neutral placeholder meanwhile.
+ * plate carries the title too. A failed load is tried again up to twice first ([CoverRetries]), and the tile keeps its
+ * neutral placeholder meanwhile. [emptyArt], when given, stands in for a picture that does not exist, as an event's
+ * date does. A picture that fails keeps the plate.
  */
 @Composable
 fun CardCover(
@@ -84,7 +86,8 @@ fun CardCover(
     contentScale: ContentScale = ContentScale.Crop,
     withEcho: Boolean = false,
     titleOnPlate: Boolean = false,
-    overlay: @Composable BoxScope.() -> Unit = {},
+    emptyArt: @Composable (() -> Unit)? = null,
+    tags: @Composable BoxScope.() -> Unit = {},
 ) {
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused = interactionSource.isFocusVisible()
@@ -94,42 +97,44 @@ fun CardCover(
         targetValue = if (!withEcho && hovered && !prefersReducedMotion()) HOVER_IMAGE_SCALE else 1f,
         animationSpec = tween(HOVER_ANIMATION_MILLIS),
     )
-    Box(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .aspectRatio(aspectRatio)
+    Box(modifier.fillMaxWidth().aspectRatio(aspectRatio)) {
+        Box(
+            Modifier
+                .fillMaxSize()
                 .focusRing(focused, shape)
                 .clip(shape)
                 .background(secondary)
                 .indication(interactionSource, LocalIndication.current),
-    ) {
-        if (imageUrl.isBlank() || retries.failed) {
-            FallbackPlate(
-                seed = memoryCacheKey,
-                contentDescription = contentDescription.toContentDescription(),
-                wide = aspectRatio > 1f,
-                modifier = Modifier.fillMaxSize(),
-            )
-            if (titleOnPlate) PlateTitle(title = contentDescription)
-        } else {
-            AsyncImage(
-                model =
-                    rememberCachedImageRequest(data = imageUrl, memoryCacheKey = memoryCacheKey)
-                        .forAttempt(retries.attempt),
-                contentDescription = contentDescription.toContentDescription(),
-                contentScale = contentScale,
-                modifier =
-                    Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = imageScale
-                            scaleY = imageScale
-                        },
-                onError = { retries.onError() },
-            )
+        ) {
+            if (imageUrl.isBlank() && emptyArt != null) {
+                emptyArt()
+            } else if (imageUrl.isBlank() || retries.failed) {
+                FallbackPlate(
+                    seed = memoryCacheKey,
+                    contentDescription = contentDescription.toContentDescription(),
+                    wide = aspectRatio > 1f,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                if (titleOnPlate) PlateTitle(title = contentDescription)
+            } else {
+                AsyncImage(
+                    model =
+                        rememberCachedImageRequest(data = imageUrl, memoryCacheKey = memoryCacheKey)
+                            .forAttempt(retries.attempt),
+                    contentDescription = contentDescription.toContentDescription(),
+                    contentScale = contentScale,
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = imageScale
+                                scaleY = imageScale
+                            },
+                    onError = { retries.onError() },
+                )
+            }
         }
-        overlay()
+        tags()
     }
 }
 

@@ -225,7 +225,7 @@ private fun VerifyCode(
             onClick = submit,
             enabled = code.text.length == CODE_LENGTH,
             loading = state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     }
 }
@@ -302,7 +302,11 @@ private fun RecoveryCodesPanel(
 ) {
     AuthBody(stringResource(Res.string.account_recovery_intro))
     CopyableValue(label = null, value = codes.joinToString("\n"), items = codes)
-    PrimaryButton(text = stringResource(Res.string.account_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
+    PrimaryButton(
+        text = stringResource(Res.string.account_done),
+        onClick = onDone,
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
+    )
 }
 
 @Composable
@@ -344,7 +348,7 @@ private fun SetPasswordPanel(
         onClick = submit,
         enabled = password.text.isNotEmpty(),
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     AuthLinkGroup {
         if (panel.changing) {
@@ -385,7 +389,7 @@ private fun AddEmailPanel(
             onClick = submit,
             enabled = email.text.isNotBlank(),
             loading = state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     } else {
         val code = remember { TextFieldState() }
@@ -398,7 +402,7 @@ private fun AddEmailPanel(
             onClick = submit,
             enabled = code.text.length == CODE_LENGTH,
             loading = state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     }
     AuthLinkGroup { CancelLink(state, actions) }
@@ -416,7 +420,7 @@ private fun ConfirmNewRecoveryCodesPanel(
         text = stringResource(Res.string.account_recovery_new),
         onClick = { actions.viewModel?.newRecoveryCodes() },
         loading = state.busy,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
     )
     AuthLinkGroup { CancelLink(state, actions) }
 }
@@ -461,7 +465,7 @@ private fun StepUpPanel(
             onClick = { submit() },
             enabled = ready,
             loading = state.busy,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     } else {
         AuthBody(stringResource(stepUpRecentText(offersPasskey)))

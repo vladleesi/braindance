@@ -31,9 +31,13 @@ export const discoverFilterPlatform = "Platform";
 
 export const discoverFilterReleaseDate = "Release date";
 
+export const discoverFiltersTag = "Filters coming soon";
+
 export const discoverGenresDescription = "Browse games by genre, from role-playing to puzzle games.";
 
 export const discoverGenresTitle = "Explore by genre";
+
+export const discoverKicker = "Browse the catalogue";
 
 export const discoverPopularAllTime = "Popular of all time";
 
@@ -63,21 +67,19 @@ export const eventEnded = "Ended";
 
 export const eventFuture = "Upcoming";
 
-export const eventLive = "Live";
+export const eventLive = "Live now";
 
 export function eventToday(arg1: string): string {
     return `Today ${arg1}`;
 }
 
+export const eventsLiveAndUpcoming = "Live and upcoming";
+
 export const eventsLoading = "Loading events";
 
-export const expandableTextReadMore = "Read more";
+export const eventsNoneLiveOrUpcoming = "No live or upcoming events right now.";
 
-export const expandableTextShowLess = "Show less";
-
-export const gameKindGame = "Game";
-
-export const heroFactPlatforms = "Platforms";
+export const eventsPast = "Past events";
 
 export const homeEventsTitle = "Gaming events";
 
@@ -169,6 +171,8 @@ export const libraryStatusPlaying = "Playing";
 
 export const libraryStatusWishlist = "Wishlist";
 
+export const listFreeRightNow = "free right now";
+
 export const navigationDiscover = "Discover";
 
 export const navigationHome = "Home";
@@ -188,6 +192,8 @@ export const newsCategorySaved = "Saved";
 export const newsFeedDescription = "Gaming news from the sources you choose will appear here.";
 
 export const newsFeedTitle = "Your news feed";
+
+export const newsKicker = "From your sources";
 
 export const newsSourcesComingSoon = "Customize sources, coming soon";
 
@@ -267,11 +273,17 @@ export const releaseDayToday = "Today";
 
 export const releaseDayTomorrow = "Tomorrow";
 
+export const releasesFilterAll = "All games";
+
 export const releasesFilterComingSoon = "Filter releases, coming soon";
 
 export const releasesFilterEvents = "Events";
 
 export const releasesFilterWishlist = "Wishlist";
+
+export const releasesNextMonth = "Next month";
+
+export const releasesPreviousMonth = "Previous month";
 
 export const releasesUpcomingDescription = "Upcoming games and events will appear here by date.";
 

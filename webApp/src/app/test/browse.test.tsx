@@ -16,8 +16,13 @@ import {
 } from "braindance";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardSizes } from "../components/browse/cards";
+import { cardStrings } from "../components/browse/formatting";
+import { eventsStrings } from "../components/browse/groupEvents";
+import { homeStrings } from "../components/browse/heroModel";
 import { weekOf } from "../components/browse/ReleasingThisWeek";
+import { releasesStrings } from "../components/browse/releaseWeek";
 import { weekStrings } from "../components/browse/releasingThisWeekStrings";
+import { shareStrings } from "../components/browse/share";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
@@ -62,8 +67,8 @@ describe("Home", () => {
         await renderApp("/");
         expect(document.querySelectorAll('[data-shelf-status="Loading"]')).toHaveLength(5);
         expect(document.querySelectorAll(".bd-card-skeleton").length).toBeGreaterThan(0);
-        expect(screen.getByText(strings.home.loading)).toBeTruthy();
-        expect(screen.getByRole("heading", { level: 1, name: strings.home.title })).toBeTruthy();
+        expect(screen.getByText(homeStrings.loading)).toBeTruthy();
+        expect(screen.getByRole("heading", { level: 1, name: homeStrings.title })).toBeTruthy();
     });
 
     it("renders each shelf's cards as links to the Kotlin paths, ranked where the design ranks them", async () => {
@@ -82,17 +87,17 @@ describe("Home", () => {
         const popular = section(strings.popularRightNow);
         const alpha = within(popular).getByRole("link", { name: /Alpha/ });
         expect(alpha.getAttribute("href")).toBe("/games/1");
-        expect(alpha.textContent).toContain(strings.rank(1));
+        expect(alpha.textContent).toContain(cardStrings.rank(1));
         expect(within(popular).getAllByRole("listitem")).toHaveLength(2);
         expect(within(section(strings.mostAnticipated)).getByRole("link", { name: /Gamma/ })).toBeTruthy();
-        const delta = within(section(strings.home.latestGiveaways)).getByRole("link", { name: /Free Delta/ });
+        const delta = within(section(homeStrings.latestGiveaways)).getByRole("link", { name: /Free Delta/ });
         expect(delta.getAttribute("href")).toBe("/giveaway/4");
         expect(delta.textContent).toContain("PC · 3 days");
         const show = within(section(strings.gamingEvents)).getByRole("link", { name: /Show Epsilon/ });
         expect(show.getAttribute("href")).toBe("/events/5");
-        expect(show.textContent).toContain(strings.eventStatus.Live);
-        expect(show.textContent).toContain(strings.eventInDays(2));
-        expect(screen.queryByText(strings.home.loading)).toBeNull();
+        expect(show.textContent).toContain(cardStrings.eventStatus.Live);
+        expect(show.textContent).toContain(cardStrings.eventInDays(2));
+        expect(screen.queryByText(homeStrings.loading)).toBeNull();
     });
 
     describe("a shelf wider than its space", () => {
@@ -188,9 +193,9 @@ describe("Home", () => {
             strings.popularRightNow,
             strings.releasingThisWeek,
             strings.mostAnticipated,
-            strings.home.latestGiveaways,
+            homeStrings.latestGiveaways,
             strings.gamingEvents,
-            strings.home.onTheWay,
+            homeStrings.onTheWay,
         ]);
         expect(screen.queryByRole("heading", { level: 2, name: strings.popularAllTime })).toBeNull();
         expect(screen.queryByRole("heading", { level: 2, name: strings.topGamesOfYear(null) })).toBeNull();
@@ -315,7 +320,7 @@ describe("Home", () => {
             expect(week.querySelectorAll(".bd-this-week__day")).toHaveLength(4);
             expect(week.querySelector('.bd-this-week__row[aria-hidden="true"]')).not.toBeNull();
             expect(within(week).queryByText("Dec 11 – 17 · 4 games")).toBeNull();
-            expect(screen.getByText(strings.home.loading)).toBeTruthy();
+            expect(screen.getByText(homeStrings.loading)).toBeTruthy();
         });
     });
 
@@ -323,9 +328,9 @@ describe("Home", () => {
         const fake = fakeApp();
         await renderApp("/", fake);
         const home = only(fake.homes);
-        expect(screen.getByText(strings.home.loading)).toBeTruthy();
+        expect(screen.getByText(homeStrings.loading)).toBeTruthy();
         act(() => home.state.set({ ...homeView(), events: shelf(LoadStatus.Ready) } as never));
-        expect(screen.queryByText(strings.home.loading)).toBeNull();
+        expect(screen.queryByText(homeStrings.loading)).toBeNull();
     });
 
     it("says an empty shelf is empty and keeps the others", async () => {
@@ -351,7 +356,7 @@ describe("Home", () => {
                 giveaways: shelf(LoadStatus.Failed, [], ErrorKind.Network),
             } as never),
         );
-        const failed = section(strings.home.latestGiveaways);
+        const failed = section(homeStrings.latestGiveaways);
         expect(within(failed).getByRole("alert").textContent).toContain(strings.errors.Network);
         await userEvent.click(within(failed).getByRole("button", { name: strings.tryAgain }));
         expect(home.retry).toHaveBeenCalledTimes(1);
@@ -363,7 +368,7 @@ describe("Home", () => {
         await renderApp("/");
         expect(screen.getByText(strings.soon.recommendedShort)).toBeTruthy();
         expect(screen.queryByText(/release calendar/i)).toBeNull();
-        expect(screen.queryByRole("heading", { level: 2, name: strings.home.onTheWay })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 2, name: homeStrings.onTheWay })).toBeNull();
         expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     });
 
@@ -377,7 +382,7 @@ describe("Home", () => {
         const popped = nextPopState();
         window.history.back();
         await popped;
-        await findPage(strings.home.title);
+        await findPage(homeStrings.title);
         expect(fake.homes).toHaveLength(1);
         expect(home.dispose).not.toHaveBeenCalled();
     });
@@ -398,7 +403,7 @@ describe("Discover", () => {
             } as never),
         );
         const top = section(strings.topGamesOfYear(2026));
-        expect(within(top).getByRole("link", { name: /Eta/ }).textContent).toContain(strings.rank(2));
+        expect(within(top).getByRole("link", { name: /Eta/ }).textContent).toContain(cardStrings.rank(2));
         expect(within(top).queryByRole("link", { name: /^See all/ })).toBeNull();
         const allTime = section(strings.popularAllTime);
         expect(within(allTime).getByRole("link", { name: /Theta/ }).getAttribute("href")).toBe("/games/9");
@@ -642,10 +647,12 @@ describe("Lists", () => {
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal("navigator", { ...navigator, share: undefined, clipboard: { writeText } });
         await renderApp("/popular");
-        await userEvent.click(screen.getByRole("button", { name: strings.shareList(strings.lists.Popular) }));
-        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.shareThis(strings.lists.Popular) }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/popular");
-        await waitFor(() => expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.linkCopied));
+        await waitFor(() =>
+            expect(document.querySelector(".bd-toast")?.textContent).toContain(shareStrings.linkCopied),
+        );
     });
 
     it("hides Share without a link", async () => {
@@ -664,7 +671,7 @@ describe("Lists", () => {
         const popped = nextPopState();
         await userEvent.click(screen.getByRole("link", { name: strings.back }));
         await popped;
-        await findPage(strings.home.title);
+        await findPage(homeStrings.title);
         expect(window.location.pathname).toBe("/");
     });
 });
@@ -679,29 +686,29 @@ describe("Events", () => {
                 eventsView(LoadStatus.Ready, [eventCard(1, EventStatusKey.Live), eventCard(2, EventStatusKey.Ended)]),
             ),
         );
-        const current = section(strings.events.liveAndUpcoming);
+        const current = section(eventsStrings.liveAndUpcoming);
         expect(
             within(current)
                 .getByRole("link", { name: /Event 1/ })
                 .getAttribute("href"),
         ).toBe("/events/1");
-        expect(within(section(strings.events.past)).getByRole("link", { name: /Event 2/ })).toBeTruthy();
+        expect(within(section(eventsStrings.past)).getByRole("link", { name: /Event 2/ })).toBeTruthy();
     });
 
     it("says when nothing is live or upcoming, and leaves Past out when nothing ended", async () => {
         const fake = fakeApp();
         await renderApp("/events", fake);
         act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(2, EventStatusKey.Ended)])));
-        expect(within(section(strings.events.liveAndUpcoming)).getByText(strings.events.noLiveOrUpcoming)).toBeTruthy();
+        expect(within(section(eventsStrings.liveAndUpcoming)).getByText(eventsStrings.noLiveOrUpcoming)).toBeTruthy();
         act(() => only(fake.eventLists).state.set(eventsView(LoadStatus.Ready, [eventCard(1)])));
-        expect(screen.queryByRole("heading", { level: 2, name: strings.events.past })).toBeNull();
+        expect(screen.queryByRole("heading", { level: 2, name: eventsStrings.past })).toBeNull();
     });
 
     it("shows loading, empty, and failed, and retries through Kotlin", async () => {
         const fake = fakeApp();
         await renderApp("/events", fake);
         const events = only(fake.eventLists);
-        expect(screen.getByText(strings.events.loading)).toBeTruthy();
+        expect(screen.getByText(eventsStrings.loading)).toBeTruthy();
         act(() => events.state.set(eventsView(LoadStatus.Empty)));
         expect(screen.getByText(strings.sectionEmpty)).toBeTruthy();
         act(() => events.state.set(eventsView(LoadStatus.Failed, [], ErrorKind.Unknown)));
@@ -725,10 +732,10 @@ describe("Cover pictures", () => {
         await renderApp("/", fake);
         const covers = () => document.querySelectorAll("a.bd-hero__cover").length;
         const plates = () => document.querySelectorAll(".bd-hero__covers[aria-hidden] .bd-hero__art").length;
-        const heading = screen.getByRole("heading", { level: 1, name: strings.home.title });
+        const heading = screen.getByRole("heading", { level: 1, name: homeStrings.title });
         expect(heading.classList.contains("bd-poster")).toBe(true);
-        const banner = screen.getByRole("region", { name: strings.home.heroLabel });
-        expect(within(banner).getByRole("link", { name: strings.home.exploreGames })).toBeTruthy();
+        const banner = screen.getByRole("region", { name: homeStrings.heroLabel });
+        expect(within(banner).getByRole("link", { name: homeStrings.exploreGames })).toBeTruthy();
         const games = [coverGame(1), coverGame(2), coverGame(3)];
         const home = (popular: LoadStatus, anticipated: LoadStatus) =>
             ({
@@ -914,8 +921,8 @@ describe("Planned tabs", () => {
             "12",
             "13",
         ]);
-        await userEvent.click(screen.getByRole("button", { name: strings.releases.wishlist }));
-        expect(document.querySelector(".bd-toast")?.textContent).toContain(strings.releases.filterComingSoon);
+        await userEvent.click(screen.getByRole("button", { name: releasesStrings.wishlist }));
+        expect(document.querySelector(".bd-toast")?.textContent).toContain(releasesStrings.filterComingSoon);
     });
 
     it("says News is coming, with its action enabled", async () => {

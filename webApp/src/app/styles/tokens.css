@@ -60,6 +60,7 @@
     --bd-cyan: #22e4ff;
     --bd-magenta: #ff2e88;
     --bd-yellow: #ffee0a;
+    /* The keyboard's ring: cyan on a dark surface and Ink on a light one. */
     --bd-focus: var(--bd-cyan);
     --bd-trail-sm: 2px 2px 0 var(--bd-cyan), 4px 4px 0 var(--bd-magenta), 6px 6px 0 var(--bd-yellow);
     --bd-trail-md: 3px 3px 0 var(--bd-cyan), 6px 6px 0 var(--bd-magenta), 9px 9px 0 var(--bd-yellow);
@@ -114,9 +115,24 @@
     --bd-scrim: rgb(10 13 20 / 55%);
     --bd-danger: #c42b3a;
     --bd-on-danger: #fff;
+    --bd-focus: var(--bd-ink);
     --bd-google-fill: #fff;
     --bd-google-stroke: #747775;
     --bd-google-text: #1f1f1f;
+}
+
+/* What stays Ink in the light theme, the banners, the media viewer, and what stands on artwork, keeps cyan. */
+:root :is(.bd-hero, .bd-info-hero, .bd-viewer, .bd-game-top, .bd-lib-card:not(.bd-lib-card--row) .bd-lib-card__quick) {
+    --bd-focus: var(--bd-cyan);
+}
+
+/* The toast is the inverse of the page, so its ring is the other one. */
+:root .bd-toast {
+    --bd-focus: var(--bd-ink);
+}
+
+:root[data-theme="light"] .bd-toast {
+    --bd-focus: var(--bd-cyan);
 }
 
 /* Safari on iPhone and iPad enlarges the page when a field with text under 16px is tapped, and never puts it back. So

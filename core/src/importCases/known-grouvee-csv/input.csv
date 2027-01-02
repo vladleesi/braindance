@@ -1,0 +1,8 @@
+id,name,shelves,platforms,rating,review_title,review,review_platform,dates,statuses,genres,franchises,series,developers,publishers,release_date,date_added_to_collection,url,giantbomb_id,igdb_id
+1201,Lantern Deep,"{""Played"": {""date_added"": ""2026-01-02"", ""order"": 0}}","{""PC"": {""url"": ""https://example.test/pc""}}",5,Fine,"Short, and fine.",,"[{""date_started"": ""2025-03-01"", ""date_finished"": ""2025-04-02"", ""seconds_played"": 45000, ""level_of_completion"": ""Main Story"", ""platform"": ""PC""}]",[],{},{},{},{},{},,2026-01-02 10:00:00,,,201
+1202,Orchard Run,"{""Playing"": {""date_added"": ""2026-01-02"", ""order"": 0}}","{""Nintendo Switch"": {}, ""PlayStation 4"": {}}",,,,,"[{""date_started"": ""2025-05-05"", ""date_finished"": ""None"", ""seconds_played"": null, ""level_of_completion"": ""Main Story"", ""platform"": null}]",[],{},{},{},{},{},,2026-01-02 10:00:00,,,202
+1203,Quarry Song,"{""Wish List"": {""date_added"": ""2026-01-02"", ""order"": 0}, ""Collection"": {""date_added"": ""2026-01-02"", ""order"": 1}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,203
+1204,Meadow Tale,"{""Collection"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,204
+1205,Harbor Lights,"{""Backlog"": {""date_added"": ""2026-01-02"", ""order"": 0}}",{},3,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,205
+1206,Summit Road,"{""Playing"": {""date_added"": ""2026-01-02"", ""order"": 0}, ""Played"": {""date_added"": ""2026-01-02"", ""order"": 1}}",{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,206
+1207,Silent Mill,{},{},,,,,[],[],{},{},{},{},{},,2026-01-02 10:00:00,,,207

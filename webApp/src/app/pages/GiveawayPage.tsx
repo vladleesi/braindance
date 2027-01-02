@@ -5,10 +5,11 @@ import type { ReactNode } from "react";
 import { linkKind } from "../analytics/linkOpens";
 import { useApp } from "../bridge/AppContext";
 import { useObservable } from "../bridge/useObservable";
-import { twoDigits } from "../components/browse/formatting";
+import { cardStrings, twoDigits } from "../components/browse/formatting";
 import { usePhoneLayout } from "../components/browse/PageParts";
 import { ShareButton } from "../components/browse/ShareButton";
 import { FailedPage, GoneBlock } from "../components/browse/StatusBlock";
+import { shareStrings } from "../components/browse/share";
 import {
     ArtHero,
     DetailBody,
@@ -70,7 +71,7 @@ function GiveawayContent({ giveaway }: { giveaway: GiveawayDetails }) {
         <ShareButton
             url={giveaway.shareUrl}
             title={giveaway.title}
-            label={strings.detail.shareThis(giveawayStrings.thisGiveaway)}
+            label={shareStrings.shareThis(giveawayStrings.thisGiveaway)}
         />
     ) : undefined;
     const facts: Fact[] = [];
@@ -167,7 +168,7 @@ function giveawayTags(giveaway: GiveawayDetails, ended: boolean): ReactNode {
     if (!endsTomorrow && !ended && !giveaway.type) return null;
     return (
         <>
-            {endsTomorrow && <Tag tone="yellow">{strings.endsTomorrow}</Tag>}
+            {endsTomorrow && <Tag tone="yellow">{cardStrings.endsTomorrow}</Tag>}
             {ended && <Tag tone="outline">{giveawayStrings.ended}</Tag>}
             {giveaway.type && <Tag tone="outline">{giveaway.type}</Tag>}
         </>
@@ -181,7 +182,7 @@ function Price({ worth }: { worth: string | null | undefined }) {
             {giveawayStrings.free}
             {worth && (
                 <s>
-                    <span className="bd-visually-hidden">{strings.worth} </span>
+                    <span className="bd-visually-hidden">{cardStrings.worth} </span>
                     {worth}
                 </s>
             )}

@@ -269,7 +269,7 @@ class SyncDecisionTableTest {
                 "ES R:status_required U",
                 Kind.Set,
                 Answer.Honest,
-                "E=absent S=absent P=none N=Other u=0",
+                "E=absent S=absent P=none N=ChangeNotSaved u=0",
                 "status_required",
             ),
             cell(
@@ -284,7 +284,7 @@ class SyncDecisionTableTest {
                 "ES R:invalid_dates U",
                 Kind.Set,
                 Answer.Honest,
-                "E=absent S=absent P=none N=Other u=0",
+                "E=absent S=absent P=none N=ChangeNotSaved u=0",
                 "invalid_dates",
             ),
             cell(
@@ -429,7 +429,7 @@ class SyncDecisionTableTest {
                 "LC R:invalid_name U",
                 Kind.ListCreate,
                 Answer.Honest,
-                "E=none S=none P=none N=Other u=0",
+                "E=none S=none P=none N=ChangeNotSaved u=0",
                 "invalid_name",
             ),
             cell(

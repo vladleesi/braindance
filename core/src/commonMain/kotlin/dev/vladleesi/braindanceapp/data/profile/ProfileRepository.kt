@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.profile
 
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.library.LibraryContractException
 import dev.vladleesi.braindanceapp.data.library.LibraryPage
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
@@ -22,6 +23,7 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 class ProfileRepository(
     private val remote: ProfileRemote,
+    private val known: KnownGames = KnownGames(),
 ) {
     private val mutableWrites = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -56,7 +58,13 @@ class ProfileRepository(
             remote.update(change).toOwn().also { mutableWrites.tryEmit(Unit) }
         }
 
-    suspend fun overview(handle: String): ProfileResult<ProfileOverview> = call { remote.profile(handle).toOverview() }
+    suspend fun overview(handle: String): ProfileResult<ProfileOverview> =
+        call {
+            remote.profile(handle).toOverview().also { overview ->
+                overview.games?.let { remember(it.playing + it.completed) }
+                overview.wishlist?.let { remember(it.games) }
+            }
+        }
 
     /** [status] narrows the games to one collection status. The wishlist has its own tab. */
     suspend fun games(
@@ -65,14 +73,24 @@ class ProfileRepository(
         sort: LibrarySort,
         cursor: String?,
     ): ProfileResult<LibraryPage<ProfileGame>> =
-        call { remote.games(handle, status?.apiName, sort.apiName(), cursor, PAGE_SIZE).toPage() }
+        call {
+            remote
+                .games(
+                    handle,
+                    status?.apiName,
+                    sort.apiName(),
+                    cursor,
+                    PAGE_SIZE,
+                ).toPage()
+                .also { remember(it.items) }
+        }
 
     suspend fun wishlist(
         handle: String,
         sort: LibrarySort,
         cursor: String?,
     ): ProfileResult<LibraryPage<ProfileGame>> =
-        call { remote.wishlist(handle, sort.apiName(), cursor, PAGE_SIZE).toPage() }
+        call { remote.wishlist(handle, sort.apiName(), cursor, PAGE_SIZE).toPage().also { remember(it.items) } }
 
     suspend fun lists(
         handle: String,
@@ -88,8 +106,13 @@ class ProfileRepository(
     ): ProfileResult<ProfileListResult> =
         call {
             val order = if (sort == LibrarySort.Added) LIST_ORDER else sort.apiName()
-            remote.list(handle, listId, order, cursor, PAGE_SIZE).toResult()
+            remote.list(handle, listId, order, cursor, PAGE_SIZE).toResult().also { remember(it.page.items) }
         }
+
+    /** Keeps the names and covers of a profile's [games], so that their pages open with them. */
+    private fun remember(games: List<ProfileGame>) {
+        games.forEach { known.remember(it.gameId, it.name, it.coverUrl) }
+    }
 
     private suspend fun <T> call(request: suspend () -> T): ProfileResult<T> =
         try {

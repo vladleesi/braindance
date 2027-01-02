@@ -8,26 +8,6 @@
     gap: 40px;
 }
 
-/* The running head, 24px above the row that holds the title. */
-.bd-discover__head {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-}
-
-/* The title, the three filters and their tag in one row that wraps when it is short. Phones draw the filters apart. */
-.bd-discover__row {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-}
-
-.bd-discover__row > .bd-title {
-    margin-inline-end: 8px;
-}
-
 /* The filters' wrappers draw nothing from 600px, so their buttons and the tag are items of the row they sit in. */
 .bd-filters,
 .bd-filters__row {
@@ -38,6 +18,11 @@
     min-height: 40px;
     padding: 0 12px 0 16px;
     gap: 6px;
+}
+
+/* Beside the title the 40px filters stay inside its line, as every control there does. */
+.bd-title-row .bd-filters__row > * {
+    margin-block: -2px;
 }
 
 /* The tag is one line, except at large text in a narrow window, where it wraps inside the row rather than leave it. */
@@ -98,23 +83,26 @@
     color: var(--bd-muted);
 }
 
+/* A phone's head and search field. The bar adds nothing under itself, so the field follows it at the 4px gap. */
 .bd-discover__top {
-    margin: -8px 0 -24px;
+    --bd-page-gap: 8px;
+
+    margin-bottom: -12px;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-.bd-discover__top .bd-page-bar {
-    margin: 0;
-    padding: 0;
-}
-
 .bd-discover__search {
-    min-height: 64px;
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+/* While it searches the field is alone, and stands where a page's 64px bar does. */
+.bd-discover__search:first-child {
+    min-height: 64px;
+    margin-top: -8px;
 }
 
 .bd-search--page {
@@ -176,19 +164,6 @@
 @media (width < 37.5em) {
     .bd-discover {
         gap: 28px;
-    }
-
-    /* The kicker sits 16px from the top of the screen and the 64px bar follows it at once. */
-    .bd-discover__top {
-        margin-bottom: -12px;
-    }
-
-    .bd-discover__top > .bd-running-head {
-        margin: 16px 0 -4px;
-    }
-
-    .bd-discover__top > .bd-page-bar + .bd-discover__search {
-        min-height: 0;
     }
 
     /* The wrappers come back: the filters scroll edge to edge and their tag sits under them. */

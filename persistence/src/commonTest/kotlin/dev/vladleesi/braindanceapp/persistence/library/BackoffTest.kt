@@ -16,9 +16,7 @@ class BackoffTest {
         val runs = ArrayList<Pair<Long, Long>>()
         for (time in backend.requestTimes) {
             val last = runs.lastOrNull()
-            if (last != null &&
-                time - last.second <= 3_200
-            ) {
+            if (last != null && time - last.second <= 3_200) {
                 runs[runs.lastIndex] = last.first to time
             } else {
                 runs += time to time
@@ -110,9 +108,7 @@ class BackoffTest {
             harness.signInAndSync()
             harness.backend.script =
                 { route, _ ->
-                    if (route ==
-                        "GET changes"
-                    ) {
+                    if (route == "GET changes") {
                         Scripted.Status(429, "rate_limited", retryAfter = 600)
                     } else {
                         null

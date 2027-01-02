@@ -42,9 +42,7 @@ internal class IosDatabaseFiles(
 
     override fun exists(): Boolean =
         DATABASE_FILE_SUFFIXES.any {
-            NSFileManager.defaultManager.fileExistsAtPath(
-                path + it,
-            )
+            NSFileManager.defaultManager.fileExistsAtPath(path + it)
         }
 
     override fun deleteAll() {

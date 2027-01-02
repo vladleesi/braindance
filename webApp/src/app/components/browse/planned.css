@@ -6,15 +6,6 @@
     gap: 32px;
 }
 
-/* The title and its "Coming soon" tag, which the shared tag's own margin keeps 3px in so the slant does not touch. */
-.bd-planned__main {
-    min-width: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 14px;
-}
-
 /*
  * Releases' month is the head's strap, and its buttons change it, so it has to be read whole. At larger text it wraps
  * under its own words, and the buttons drop to the next line when the row is too narrow for both. At the normal size
@@ -211,43 +202,12 @@
     color: var(--bd-muted);
 }
 
-/*
- * A phone's page: the running head sits 16px from the top of the screen, the 64px bar follows it at once, and the week
- * starts 8px under the bar. The bar's own margin makes that 8px from the page's gap.
- */
+/* On a phone the week starts 8px under the bar, which the bar's own margin makes from the page's gap. */
 @media (width < 37.5em) {
     .bd-planned {
         --bd-page-gap: 24px;
 
         gap: var(--bd-page-gap);
-    }
-
-    .bd-planned__top > .bd-running-head {
-        margin-top: 8px;
-    }
-
-    .bd-planned__top > .bd-page-bar {
-        margin: 0 0 calc(8px - var(--bd-page-gap));
-    }
-
-    .bd-planned__main {
-        flex: 1;
-        gap: 4px 10px;
-    }
-
-    .bd-planned__main > .bd-page-bar__title {
-        flex: none;
-        max-width: 100%;
-        /* "Releases" is never cut inside: with very large text the buttons drop to a second row instead. */
-        overflow-wrap: normal;
-    }
-
-    .bd-planned__top > .bd-page-bar {
-        flex-wrap: wrap;
-    }
-
-    .bd-planned__top .bd-planned__main {
-        min-width: min-content;
     }
 
     .bd-week {

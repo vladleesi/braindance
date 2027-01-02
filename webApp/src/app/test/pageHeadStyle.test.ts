@@ -18,12 +18,15 @@ const WIDE = [600, 820, 899, 900, 1180, 1279, 1280, 1440, 1920];
 describe("Discover's head", () => {
     it("is one wrapping row, 12 px apart, centred, with the title 8 px further from the filters", () => {
         for (const width of WIDE) {
-            expect(discover(width, ".bd-discover__row", "display"), `${width}`).toBe("flex");
-            expect(discover(width, ".bd-discover__row", "flex-wrap"), `${width}`).toBe("wrap");
-            expect(discover(width, ".bd-discover__row", "align-items"), `${width}`).toBe("center");
-            expect(discover(width, ".bd-discover__row", "gap"), `${width}`).toBe("12px");
-            expect(discover(width, ".bd-discover__row > .bd-title", "margin-inline-end"), `${width}`).toBe("8px");
-            expect(discover(width, ".bd-discover__head", "gap"), `${width}`).toBe("24px");
+            expect(browse(width, ".bd-title-row", "display"), `${width}`).toBe("flex");
+            expect(browse(width, ".bd-title-row", "flex-wrap"), `${width}`).toBe("wrap");
+            expect(browse(width, ".bd-title-row", "align-items"), `${width}`).toBe("center");
+            expect(browse(width, ".bd-title-row--follow", "justify-content"), `${width}`).toBe("flex-start");
+            expect(browse(width, ".bd-title-row--follow", "column-gap"), `${width}`).toBe("12px");
+            expect(browse(width, ".bd-title-row--follow > :first-child", "margin-inline-end"), `${width}`).toBe("8px");
+            expect(browse(width, ".bd-title-block", "gap"), `${width}`).toBe("24px");
+            // The 40px filters take 36px of the row, which is less than the title's line.
+            expect(discover(width, ".bd-title-row .bd-filters__row > *", "margin-block"), `${width}`).toBe("-2px");
         }
     });
 
@@ -74,7 +77,13 @@ describe("Discover's head", () => {
 
     it("puts the phone's kicker 16 px from the top, right above the 64 px bar", () => {
         for (const width of PHONE) {
-            expect(discover(width, ".bd-discover__top > .bd-running-head", "margin"), `${width}`).toBe("16px 0 -4px");
+            expect(browse(width, ".bd-tab-head > .bd-running-head", "margin-top"), `${width}`).toBe("8px");
+            // The search field follows the bar at the 4px gap of the block that holds both.
+            expect(discover(width, ".bd-discover__top", "--bd-page-gap"), `${width}`).toBe("8px");
+            expect(discover(width, ".bd-discover__top", "gap"), `${width}`).toBe("4px");
+            // While it searches the field is alone, and stands where a page's bar does.
+            expect(discover(width, ".bd-discover__search:first-child", "min-height"), `${width}`).toBe("64px");
+            expect(discover(width, ".bd-discover__search:first-child", "margin-top"), `${width}`).toBe("-8px");
         }
     });
 

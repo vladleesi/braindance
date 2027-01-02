@@ -4,7 +4,8 @@ package dev.vladleesi.braindanceapp.web
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
-import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
+import dev.vladleesi.braindanceapp.data.library.ListDraft
+import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.ui.library.CollectionPickerViewModel
 import dev.vladleesi.braindanceapp.ui.library.LibraryListState
 import dev.vladleesi.braindanceapp.ui.library.LibraryListViewModel
@@ -13,13 +14,14 @@ import kotlin.js.JsExport
 /** One list's page: its games, and edit and delete. Its [picker] belongs to this screen. */
 @JsExport
 class LibraryListScreen internal constructor(
-    listId: String,
+    private val listId: String,
     repository: LibraryRepository,
-    profiles: ProfileRepository,
+    private val saver: RemoteLibraryRepository,
     private val origins: WebOrigins,
+    list: () -> LibraryListViewModel,
 ) {
     private val scope = HolderScope()
-    private val viewModel = scope.viewModel("list") { LibraryListViewModel(listId, repository, profiles = profiles) }
+    private val viewModel = scope.viewModel("list") { list() }
     private val view = DerivedView(viewModel.state.value, ::toView)
 
     val state: Observable<LibraryListView> = view.observable
@@ -36,6 +38,11 @@ class LibraryListScreen internal constructor(
 
     fun revalidate() {
         if (!scope.disposed) viewModel.revalidate()
+    }
+
+    /** Says that the page left the screen, so that it reads nothing until [revalidate]. */
+    fun hide() {
+        if (!scope.disposed) viewModel.hide()
     }
 
     /** Makes a list. Returns its address when it is on its way, or what is wrong with the values. */
@@ -66,15 +73,20 @@ class LibraryListScreen internal constructor(
         if (!scope.disposed) viewModel.retry()
     }
 
-    /** Saves a new name and description. Returns what is wrong with them, or null when they are on their way. */
-    fun edit(
-        name: String,
-        description: String,
-    ): ListProblemKey? = if (scope.disposed) ListProblemKey.NotAvailable else viewModel.edit(name, description)?.toKey()
-
-    /** Shows the list on the player's public profile, or hides it. It shows at once and saves in the background. */
-    fun setPublic(isPublic: Boolean) {
-        if (!scope.disposed) viewModel.setPublic(isPublic)
+    /**
+     * Saves the fields the form touched (a null field was left alone) of the list as the form [saved] it, and calls
+     * [done] with how it ended. The save goes on when the form is closed or the page is left, and a change of account
+     * stops it.
+     */
+    fun save(
+        saved: ListHeaderView,
+        name: String?,
+        description: String?,
+        isPublic: Boolean?,
+        done: (ListSaveView) -> Unit,
+    ) {
+        if (scope.disposed) return
+        saver.saveList(listId, saved.header, ListDraft(name, description, isPublic)) { done(ListSaveView(it)) }
     }
 
     /** Deletes the list for good. The page asks first, and goes elsewhere once this is called. */

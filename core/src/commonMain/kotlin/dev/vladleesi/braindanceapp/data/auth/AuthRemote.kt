@@ -146,12 +146,11 @@ class AuthRemote(
     suspend fun emailSignUp(
         email: String,
         password: String,
+        signUpKey: String,
     ): CodeSentResponse =
         call {
             httpClient
-                .post(
-                    AuthEndpoints.EMAIL_SIGN_UP,
-                ) { jsonBody(SignUpRequest(email, password)) }
+                .post(AuthEndpoints.EMAIL_SIGN_UP) { jsonBody(SignUpRequest(email, password, signUpKey = signUpKey)) }
                 .body()
         }
 
@@ -159,10 +158,13 @@ class AuthRemote(
         email: String,
         code: String,
         deviceName: String?,
+        signUpKey: String,
     ): SignInResponse =
         call {
             signInResponse(
-                httpClient.post(AuthEndpoints.EMAIL_VERIFY) { jsonBody(EmailCodeRequest(email, code, deviceName)) },
+                httpClient.post(AuthEndpoints.EMAIL_VERIFY) {
+                    jsonBody(EmailCodeRequest(email, code, deviceName, signUpKey))
+                },
             )
         }
 
@@ -358,7 +360,7 @@ class AuthRemote(
 }
 
 /** A passkey assertion for [requestId]'s ceremony, as the WebAuthn JSON the platform produced. */
-data class PasskeyAssertion(
+class PasskeyAssertion(
     val requestId: String,
     val credential: JsonObject,
 )

@@ -94,6 +94,12 @@
     <string name="profile_statistics">Gaming statistics</string>
     <string name="profile_activity">Activity</string>
     <string name="profile_reviews">Reviews</string>
+    <!-- The words over a page's title: what the page is, or the page above -->
+    <string name="settings_kicker">Your account and the app</string>
+    <string name="auth_kicker">Your Braindance account</string>
+    <string name="user_head_other">Player profile</string>
+    <string name="user_head_own">Your public profile</string>
+    <string name="user_head_own_private">Your profile</string>
     <string name="profile_settings">Settings</string>
     <string name="profile_appearance">Appearance</string>
     <string name="profile_appearance_description">Pick a theme, or let Braindance follow your device.</string>
@@ -162,6 +168,31 @@
     <string name="home_notifications_coming_soon">Notifications, coming soon</string>
     <string name="home_recommendations_title">Recommended for you</string>
     <string name="home_events_title">Gaming events</string>
+    <!-- The banner's headline, broken by hand: the words of desktop_hero_title -->
+    <string-array name="home_headline_lines">
+        <item>Discover</item>
+        <item>your next</item>
+        <item>obsession.</item>
+    </string-array>
+    <string name="home_see_giveaways">See giveaways</string>
+    <string name="home_what_is_braindance">What is Braindance?</string>
+    <string name="home_today">On Braindance today</string>
+    <!-- The words after the banner's three counts. The first word stands on its own line. -->
+    <string name="home_out_this_week">out this week</string>
+    <plurals name="home_free_giveaways">
+        <item quantity="one">free giveaway</item>
+        <item quantity="other">free giveaways</item>
+    </plurals>
+    <plurals name="home_live_events">
+        <item quantity="one">event live now</item>
+        <item quantity="other">events live now</item>
+    </plurals>
+    <!-- Read by screen readers for a cover on the banner: "Grand Theft Auto VI, Popular right now, Number 1" -->
+    <string name="home_cover_description">%1$s, %2$s, %3$s</string>
+    <string name="rank_number">Number %1$d</string>
+    <string name="last_scene_word">Play</string>
+    <string name="last_scene_title">You scrolled all the way down. Respect.</string>
+    <string name="last_scene_text">That is all of it. Go find something to play.</string>
     <string name="home_section_empty">Nothing to show here right now.</string>
     <string name="home_see_all">See all</string>
     <!-- Read by screen readers instead of "See all", naming the section: "See all Popular Right Now" -->
@@ -179,7 +210,16 @@
     <string name="home_recommendations_short">Based on what you play</string>
     <string name="coming_soon_short">Soon</string>
 
+    <!-- The words after a full list's count: "33 games", "46 free right now" -->
+    <plurals name="list_games_unit">
+        <item quantity="one">game</item>
+        <item quantity="other">games</item>
+    </plurals>
+    <string name="list_free_right_now">free right now</string>
+
     <!-- Discover screen -->
+    <string name="discover_kicker">Browse the catalogue</string>
+    <string name="discover_filters_tag">Filters coming soon</string>
     <!-- The title while the year is not known: loading or failed -->
     <string name="discover_top_games">Top games of the year</string>
     <string name="discover_top_games_of_year">Top games of %1$s</string>
@@ -199,16 +239,16 @@
 
     <!-- Releases screen -->
     <string name="releases_filter_coming_soon">Filter releases, coming soon</string>
-    <string name="releases_previous_month_coming_soon">Previous month, coming soon</string>
-    <string name="releases_next_month_coming_soon">Next month, coming soon</string>
-    <string name="releases_this_month">This month</string>
-    <string name="releases_filter_all">All Games</string>
+    <string name="releases_previous_month">Previous month</string>
+    <string name="releases_next_month">Next month</string>
+    <string name="releases_filter_all">All games</string>
     <string name="releases_filter_wishlist">Wishlist</string>
     <string name="releases_filter_events">Events</string>
     <string name="releases_upcoming_title">Upcoming releases</string>
     <string name="releases_upcoming_description">Upcoming games and events will appear here by date.</string>
 
     <!-- News screen -->
+    <string name="news_kicker">From your sources</string>
     <string name="news_sources_coming_soon">Customize sources, coming soon</string>
     <string name="news_category_for_you">For you</string>
     <string name="news_category_latest">Latest</string>
@@ -274,6 +314,7 @@
     <string name="error_screen_title">Oops!</string>
     <string name="error_screen_error_message">Something went wrong. Please try again.</string>
     <string name="error_screen_retry_button_text">Retry</string>
+    <string name="game_details_loading">Loading game details</string>
     <string name="game_details_not_found">This game could not be found.</string>
     <string name="giveaway_details_not_found">This giveaway is no longer available.</string>
     <string name="error_network">Can't reach the server. Check your connection and try again.</string>
@@ -355,7 +396,6 @@
     <string name="game_kind_other">Version</string>
 
     <!-- Giveaway details screen -->
-    <string name="giveaway_details_screen_free">FREE</string>
     <string name="giveaway_details_screen_about">About this giveaway</string>
     <string name="giveaway_details_screen_instruction">How to claim</string>
     <string name="giveaway_details_screen_get_giveaway">Get giveaway</string>
@@ -366,12 +406,16 @@
     <string name="giveaway_details_ends">Ends</string>
     <string name="giveaway_details_ended">Ended</string>
     <string name="giveaway_details_no_end_date">No end date</string>
-    <string name="giveaway_details_ends_today">Ends today</string>
     <string name="giveaway_details_ends_tomorrow">Ends tomorrow</string>
-    <plurals name="giveaway_details_days_left">
-        <item quantity="one">%1$d day left</item>
-        <item quantity="other">%1$d days left</item>
+    <string name="giveaway_details_today">Today</string>
+    <string name="giveaway_details_tomorrow">Tomorrow</string>
+    <plurals name="giveaway_details_in_days">
+        <item quantity="one">In %1$d day</item>
+        <item quantity="other">In %1$d days</item>
     </plurals>
+    <string name="giveaway_details_title">Details</string>
+    <string name="giveaway_details_price">Price</string>
+    <string name="giveaway_details_see_current">See current giveaways</string>
     <string name="giveaway_details_claimed_by">Claimed by</string>
     <string name="giveaway_details_claimed_count">%1$s+ players</string>
     <string name="giveaway_details_added">Added</string>
@@ -426,10 +470,18 @@
     <string name="event_games_title">Featured games</string>
     <string name="event_logo_missing">No event logo</string>
     <string name="event_dates_range">%1$s – %2$s</string>
-    <string name="event_live">Live</string>
+    <string name="events_live_and_upcoming">Live and upcoming</string>
+    <string name="events_past">Past events</string>
+    <string name="events_none_live_or_upcoming">No live or upcoming events right now.</string>
+    <plurals name="events_count">
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
+    </plurals>
+    <string name="event_live">Live now</string>
     <string name="event_future">Upcoming</string>
     <string name="event_ended">Ended</string>
     <string name="event_watch">Watch</string>
+    <string name="event_open_stream">Open stream</string>
     <string name="event_fact_date">Date</string>
     <string name="event_fact_time">Time</string>
     <string name="event_time_your_zone">%1$s, your time</string>
@@ -640,6 +692,7 @@
     <string name="library_tab_lists">Lists</string>
     <string name="library_name_with_count">%1$s, %2$s</string>
     <string name="library_chip_all">All games</string>
+    <string name="library_kicker">Your collection and lists</string>
     <plurals name="library_games_count">
         <item quantity="one">%1$s game</item>
         <item quantity="other">%1$s games</item>
@@ -743,6 +796,87 @@
     <string name="library_picker_close">Close</string>
     <string name="library_picker_loading">Loading</string>
     <string name="library_picker_close_sheet">Close sheet</string>
+    <!-- A game's log, in the web app's words -->
+    <string name="game_log_add">Add verdict, time, platform</string>
+    <string name="game_log_edit">%1$s. Edit your log</string>
+    <string name="game_log_hours_short">%1$s h</string>
+    <string name="game_log_caption">Your log</string>
+    <string name="game_log_saved">Saved</string>
+    <string name="game_log_loading">Loading your log</string>
+    <string name="game_log_load_failed">Couldn't load your log.</string>
+    <string name="game_log_close_editor">Close</string>
+    <string name="game_log_retry">Try again</string>
+    <string name="game_log_not_set">Not set</string>
+    <string name="game_log_done">Done</string>
+    <string name="game_log_verdict">Verdict</string>
+    <string name="game_log_verdict_hint">Tap again to clear</string>
+    <string name="game_log_verdict_not_for_me">Not for me</string>
+    <string name="game_log_verdict_mixed">Mixed</string>
+    <string name="game_log_verdict_liked">Liked</string>
+    <string name="game_log_verdict_loved">Loved it</string>
+    <string name="game_log_edition">Edition</string>
+    <string name="game_log_base_game">Base game</string>
+    <string name="game_log_edition_unlisted">Edition no longer listed</string>
+    <string name="game_log_status">Status</string>
+    <string name="game_log_copy">Your copy</string>
+    <string name="game_log_copy_digital">Digital</string>
+    <string name="game_log_copy_physical">Physical</string>
+    <string name="game_log_copy_subscription">Subscription</string>
+    <string name="game_log_copy_borrowed">Borrowed</string>
+    <string name="game_log_owned_on">Owned on</string>
+    <string name="game_log_included_in">Included in</string>
+    <string name="game_log_place_steam">Steam</string>
+    <string name="game_log_place_gog">GOG</string>
+    <string name="game_log_place_epic">Epic Games</string>
+    <string name="game_log_place_playstation_store">PS Store</string>
+    <string name="game_log_place_microsoft_store">Microsoft Store</string>
+    <string name="game_log_place_eshop">Nintendo eShop</string>
+    <string name="game_log_place_other_store">Another store</string>
+    <string name="game_log_place_playstation_plus">PlayStation Plus</string>
+    <string name="game_log_place_game_pass">Xbox Game Pass</string>
+    <string name="game_log_place_ea_play">EA Play</string>
+    <string name="game_log_place_ubisoft_plus">Ubisoft+</string>
+    <string name="game_log_place_other_service">Another service</string>
+    <string name="game_log_played_on">Played on</string>
+    <string name="game_log_platform_unlisted">Platform no longer listed</string>
+    <string name="game_log_hours">Time played</string>
+    <string name="game_log_hours_unit">hours</string>
+    <string name="game_log_main_story">Main story is about %1$s h</string>
+    <string name="game_log_started">Started</string>
+    <string name="game_log_finished">Finished</string>
+    <string name="game_log_clear">Clear</string>
+    <string name="game_log_clear_started">Clear the start date</string>
+    <string name="game_log_clear_finished">Clear the finish date</string>
+    <string name="game_log_date_cancel">Cancel</string>
+    <string name="game_log_achievements">Achievements</string>
+    <string name="game_log_platinum">Platinum</string>
+    <string name="game_log_platinum_hint">Every trophy earned</string>
+    <string name="game_log_platinum_name">Platinum: every trophy earned</string>
+    <string name="game_log_all_achievements_hint">Every achievement earned</string>
+    <string name="game_log_all_achievements_name">%1$s: every achievement earned</string>
+    <string name="game_log_notes">Notes</string>
+    <string name="game_log_notes_private">Only you can see this</string>
+    <string name="game_log_remove">Remove from collection</string>
+    <string name="game_log_cancel">Cancel</string>
+    <string name="game_log_save">Save</string>
+    <string name="game_log_saving">Saving…</string>
+    <string name="game_log_discard_title">Discard your changes?</string>
+    <string name="game_log_discard_body">What you changed in this log will be lost.</string>
+    <string name="game_log_keep_editing">Keep editing</string>
+    <string name="game_log_discard">Discard</string>
+    <string name="game_log_remove_title">Remove this game from your collection?</string>
+    <string name="game_log_remove_body">Your changes in this log will be lost.</string>
+    <string name="game_log_remove_confirm">Remove</string>
+    <string name="game_log_unsure_title">Close your log?</string>
+    <string name="game_log_unsure_body">We don't know yet whether your changes were saved.</string>
+    <string name="game_log_problem_hours">Enter hours as a number up to 99999.9, such as 12 or 12.5.</string>
+    <string name="game_log_problem_start_range">Choose a start date from 1970 to today.</string>
+    <string name="game_log_problem_finish_range">Choose a finish date from 1970 to today.</string>
+    <string name="game_log_problem_finish_before_start">The finish date is before the start date.</string>
+    <string name="game_log_problem_changed_elsewhere">This game changed on another device. Check the fields and save again.</string>
+    <string name="game_log_problem_gone">This game is no longer in your collection. Copy what you want to keep before you close.</string>
+    <string name="game_log_problem_unavailable">This can't be saved right now. Try again later.</string>
+
     <string name="library_notice_added_to_status">Added to %1$s</string>
     <string name="library_notice_moved_to_status">Moved to %1$s</string>
     <string name="library_notice_moved_from_wishlist">Moved from wishlist to %1$s</string>
@@ -755,6 +889,8 @@
     <string name="library_notice_failed_network">Couldn't save. Check your connection and try again.</string>
     <string name="library_notice_failed_too_many">Too many changes at once. Try again in a moment.</string>
     <string name="library_notice_failed_other">Couldn't save right now. Try again in a moment.</string>
+    <string name="library_notice_change_not_saved">This change couldn't be saved.</string>
+    <string name="library_notice_dates_not_saved">The dates weren't saved, because the finish would be before the start.</string>
     <string name="library_notice_failed_not_addable">This game can't be added.</string>
     <string name="library_notice_failed_list_gone">This list no longer exists.</string>
     <string name="library_notice_failed_library_full">Your library is full (%1$s games). Remove a game to add another.</string>
@@ -772,7 +908,6 @@
     <string name="library_hero_add_to_list">Add to list</string>
     <string name="library_hero_choose_status">Add to collection: choose a status</string>
     <string name="library_hero_in_collection">In your collection: %1$s. Change</string>
-    <string name="library_hero_on_wishlist_change">On your wishlist. Change</string>
     <string name="library_hero_signed_out">Signed out.</string>
     <string name="library_hero_sign_in_tail">to save it.</string>
     <string name="library_hero_failed">Your library could not be loaded. Try again</string>
@@ -788,6 +923,7 @@
         <item quantity="one">%1$d library change on this device hasn't reached your account. If you sign out now, it's lost.</item>
         <item quantity="other">%1$d library changes on this device haven't reached your account. If you sign out now, they're lost.</item>
     </plurals>
+    <string name="sign_out_gate_refused_body">Not all library changes made on this device could be saved to your account.</string>
     <string name="sign_out_gate_unchecked_title">Changes not checked</string>
     <string name="sign_out_gate_unchecked_body">Library changes on this device couldn't be checked. If you sign out now, any that haven't reached your account are lost.</string>
     <string name="sign_out_gate_reason_network">Check your connection and try again.</string>

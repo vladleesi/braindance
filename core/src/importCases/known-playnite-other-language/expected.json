@@ -1,0 +1,179 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "unused",
+                "unused",
+                "status",
+                "unused",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Jugado",
+                    null
+                ],
+                [
+                    "Sin jugar",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": null,
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "Jugado",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Sin jugar",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Nombre",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Desarrolladores",
+                "examples": [
+                    "Made Up Studio",
+                    "Made Up Studio"
+                ]
+            },
+            {
+                "name": "Instalado",
+                "examples": [
+                    "False",
+                    "False"
+                ]
+            },
+            {
+                "name": "Estado",
+                "examples": [
+                    "Jugado",
+                    "Sin jugar"
+                ]
+            },
+            {
+                "name": "Plataformas",
+                "examples": [
+                    "PC (Windows)",
+                    "PC (Windows)"
+                ]
+            },
+            {
+                "name": "Tiempo jugado",
+                "examples": [
+                    "7200",
+                    "0"
+                ]
+            },
+            {
+                "name": "Fuentes",
+                "examples": [
+                    "Steam",
+                    "GOG"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "unused",
+            "unused",
+            "status",
+            "unused",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Jugado",
+                "completed"
+            ],
+            [
+                "Sin jugar",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": null,
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": []
+}

@@ -3,9 +3,11 @@
 package dev.vladleesi.braindanceapp.koin
 
 import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
 import dev.vladleesi.braindanceapp.data.api.apiFixtureEngine
 import dev.vladleesi.braindanceapp.data.api.clients.BackendClient
 import dev.vladleesi.braindanceapp.data.auth.AccountCache
+import dev.vladleesi.braindanceapp.data.auth.AccountLeftListener
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.ClientAttestation
@@ -19,6 +21,7 @@ import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameSearchRepo
 import dev.vladleesi.braindanceapp.data.games.GamesRemote
 import dev.vladleesi.braindanceapp.data.games.HomeRepo
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRemote
 import dev.vladleesi.braindanceapp.data.giveaways.GamerPowerRepo
 import dev.vladleesi.braindanceapp.data.profile.ProfileRemote
@@ -31,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /**
@@ -46,6 +50,7 @@ fun coreModules(
         remoteModule,
         repositoryModule,
         httpClientModule(isDebugBuild),
+        analyticsModule,
         authModule,
         platformAuthModule(),
     )
@@ -71,6 +76,14 @@ private fun httpClientModule(isDebugBuild: Boolean) =
         }
     }
 
+// One gate for the whole app, on every platform. It is closed until the platform opens it, so an app that does not
+// count yet, or whose player said no, sends nothing. What reports asks for Analytics. Only the code that opens and
+// closes the gate asks for AnalyticsGate.
+private val analyticsModule =
+    module {
+        single { AnalyticsGate() } bind Analytics::class
+    }
+
 private val authModule =
     module {
         single { AuthRemote(get()) }
@@ -91,28 +104,28 @@ private val authModule =
                 // The browser's guard joins in by declaring a SessionReplacedListener: a page whose account was
                 // replaced by another tab's hides and loads again as the account the browser now holds.
                 onReplaced = {
-                    koin.getAll<SessionReplacedListener>().forEach(
-                        SessionReplacedListener::accountReplaced,
-                    )
+                    koin.getAll<SessionReplacedListener>().forEach(SessionReplacedListener::accountReplaced)
                 },
                 // A sign-out's revoke lives as long as the app: no screen's end cancels it.
                 revokeScope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
             )
         }
         single {
+            val koin = getKoin()
             AuthRepository(
                 remote = get(),
                 session = get(),
                 deviceName = get(),
                 cache = get(),
-                // Only a host that counts visits registers one, as an App Check provider is. The phones register none.
-                analytics = getOrNull<Analytics>() ?: Analytics.None,
+                analytics = get(),
+                onAccountLeft = { userId -> koin.getAll<AccountLeftListener>().forEach { it.accountLeft(userId) } },
             )
         }
     }
 
 private val remoteModule =
     module {
+        singleOf(::KnownGames)
         singleOf(::GamesRemote)
         singleOf(::GamerPowerRemote)
         singleOf(::ProfileRemote)

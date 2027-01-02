@@ -2,11 +2,14 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.auth.SessionEndListener
 import dev.vladleesi.braindanceapp.data.library.FlushResult
+import dev.vladleesi.braindanceapp.data.library.GameLog
 import dev.vladleesi.braindanceapp.data.library.GameRecord
 import dev.vladleesi.braindanceapp.data.library.GameStanding
+import dev.vladleesi.braindanceapp.data.library.LibraryEntryChange
 import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
 import dev.vladleesi.braindanceapp.data.library.LibraryMemory
@@ -18,13 +21,18 @@ import dev.vladleesi.braindanceapp.data.library.LibraryRead
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryRemote
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LibrarySummary
 import dev.vladleesi.braindanceapp.data.library.ListGameKey
 import dev.vladleesi.braindanceapp.data.library.ListGamesResult
 import dev.vladleesi.braindanceapp.data.library.ListRequest
 import dev.vladleesi.braindanceapp.data.library.ListSummary
+import dev.vladleesi.braindanceapp.data.library.LogProblem
+import dev.vladleesi.braindanceapp.data.library.LogRead
+import dev.vladleesi.braindanceapp.data.library.LogSave
 import dev.vladleesi.braindanceapp.data.library.LostChanges
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
 import dev.vladleesi.braindanceapp.data.library.ShelfRequest
 import dev.vladleesi.braindanceapp.logger.BLogger
@@ -64,6 +72,8 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.coroutines.CoroutineContext
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -104,7 +114,9 @@ internal class OfflineLibraryRepository(
     private val limits: RunLimits = RunLimits(),
     /** Told about every finished run before the people waiting for it are released. Tests read what a run did. */
     private val runObserver: (RunKind, RunReport) -> Unit = { _, _ -> },
-) : LibraryRepository,
+    /** Told what the server confirmed, by the sync. */
+    private val analytics: Analytics,
+) : OfflineLibrary,
     SessionEndListener,
     LibraryOutbox,
     LibrarySync,
@@ -180,15 +192,19 @@ internal class OfflineLibraryRepository(
             val epoch: Int,
             val gameId: Long,
             val status: String,
+            val restoreFields: Boolean,
         ) : Command
     }
 
     private sealed interface UndoPlan {
-        /** Puts a game back on a shelf. [restoreFields] says to bring back the fields a removal dropped. */
+        /** Puts a game on the shelf of [status], or takes it off when that is null. */
         class Entry(
             val gameId: Long,
             val status: LibraryStatus?,
-            val restoreFields: Boolean,
+            /** Takes back a removal. */
+            val ofRemoval: Boolean = false,
+            /** Brings back the fields the removal dropped. */
+            val restoreFields: Boolean = false,
         ) : UndoPlan
 
         class Member(
@@ -206,6 +222,15 @@ internal class OfflineLibraryRepository(
     private val mutableNotice = MutableStateFlow<LibraryNotice?>(null)
     private val undoPlan = MutableStateFlow<Pair<Int, UndoPlan?>>(0 to null)
     private val noticeIds = MutableStateFlow(0)
+
+    /** The notice of the last change a run found dropped, or 0. */
+    private val refusalNoticeId = MutableStateFlow(0)
+
+    /**
+     * Set by the session's first sign-out: the id of the last refusal whose notice was gone by then, or 0. Every
+     * flush says of any other refusal, also after its notice has closed.
+     */
+    private val refusalReadBeforeSignOut = MutableStateFlow<Int?>(null)
     private val committedPending = MutableStateFlow(0)
     private val unreadable = MutableStateFlow(false)
 
@@ -227,8 +252,8 @@ internal class OfflineLibraryRepository(
     private val visible = MutableStateFlow(false)
     private var summaryJob: Job? = null
 
-    /** The fields each removed game had, kept in the actor so that undoing the removal can restore them. */
-    private val removedFields = HashMap<Long, String?>()
+    /** What each removal left behind, kept in the actor so that undoing it can restore the game. */
+    private val removedEntries = HashMap<Long, RemovedEntry>()
 
     private val controller =
         SyncController(
@@ -249,6 +274,7 @@ internal class OfflineLibraryRepository(
     override val pending: StateFlow<Int> = mutablePending.asStateFlow()
     override val lost: StateFlow<LostChanges> = mutableLost.asStateFlow()
     override val accountUnreadable: StateFlow<Boolean> get() = unreadable.asStateFlow()
+    override val summaryTellsOfChanges get() = false
 
     /**
      * The sync's status with the count of what waits now. The controller counts when a run fails, which a change made
@@ -366,6 +392,7 @@ internal class OfflineLibraryRepository(
             )
         }
         mutableNotice.value = null
+        refusalReadBeforeSignOut.value = null
         undoPlan.value = ended to null
         readiness.value = Readiness.Idle
         requestedUser.value = null
@@ -560,6 +587,7 @@ internal class OfflineLibraryRepository(
                     { sessions.endSessionOf(user) },
                     limits,
                     onCancelled = ::afterCancelledRun,
+                    analytics = analytics,
                 )
             return Opened.Ready(Handles(epochNow, user, database, store, reads, engine))
         } catch (error: CancellationException) {
@@ -598,7 +626,7 @@ internal class OfflineLibraryRepository(
         try {
             files.value.deleteAll()
         } finally {
-            removedFields.clear()
+            removedEntries.clear()
             mutableMemory.update { it.copy(datesCurrentFrom = it.datesCurrentFrom.afterReplacedDatabase()) }
             if (lost.any) mutableLost.update { it + lost }
         }
@@ -682,8 +710,26 @@ internal class OfflineLibraryRepository(
 
     private suspend fun restore(command: Command.Restore) {
         val current = handlesForWrite(command.epoch) ?: return
-        val fields = removedFields.remove(command.gameId)
-        val result = current.store.setStatus(command.gameId, command.status, fields, hints[command.gameId])
+        val removed = removedEntries.remove(command.gameId)
+        // Only Undo of a removal comes here.
+        val result =
+            if (removed == null) {
+                current.store.setStatus(
+                    command.gameId,
+                    command.status,
+                    null,
+                    hints[command.gameId],
+                    undoOfRemoval = true,
+                )
+            } else {
+                current.store.takeBackRemoval(
+                    command.gameId,
+                    command.status,
+                    removed,
+                    command.restoreFields,
+                    hints[command.gameId],
+                )
+            }
         committedPending.value = current.store.pendingCount()
         uncommittedWrites.update { (it - 1).coerceAtLeast(0) }
         publishPending()
@@ -762,6 +808,10 @@ internal class OfflineLibraryRepository(
         try {
             val current = handles.value?.takeIf { it.epoch == command.epoch && command.epoch == epoch.value } ?: return
             val report = command.report
+            // First, with no wait before it: nothing may show as pending no more before the refusal does, and a
+            // report that waits can outlive its account.
+            report.rejection?.let(::postRefusal)
+            if (report.listGone) postRefusal(LibraryFailure.ListGone)
             committedPending.value = current.store.pendingCount()
             publishPending()
             val sync = current.store.syncState()
@@ -776,8 +826,6 @@ internal class OfflineLibraryRepository(
             }
             refreshSummaryInMemory()
             updateReadiness(sync?.firstSyncDone == true, report.outcome)
-            report.rejection?.let { post(LibraryNoticeContent.Failed(it), null) }
-            if (report.listGone) post(LibraryNoticeContent.Failed(LibraryFailure.ListGone), null)
         } finally {
             command.done.complete(Unit)
         }
@@ -812,9 +860,7 @@ internal class OfflineLibraryRepository(
     private suspend fun refreshSummaryInMemory() {
         val current = handles.value?.takeIf { it.epoch == epoch.value } ?: return
         val summary = current.reads.summary()
-        if (epoch.value ==
-            current.epoch
-        ) {
+        if (epoch.value == current.epoch) {
             mutableMemory.update { if (it.userId == current.user) it.copy(summary = summary) else it }
         }
     }
@@ -857,9 +903,7 @@ internal class OfflineLibraryRepository(
         val record = current.reads.record(gameId)
         if (epoch.value == current.epoch) {
             mutableMemory.update {
-                if (it.userId ==
-                    current.user
-                ) {
+                if (it.userId == current.user) {
                     it.copy(games = it.games + (gameId to record))
                 } else {
                     it
@@ -991,7 +1035,7 @@ internal class OfflineLibraryRepository(
 
     override suspend fun shelf(request: ShelfRequest): LibraryRead<LibraryPage<ShelfEntry>> =
         read { reads, readSequence ->
-            val page = reads.shelfPage(request, PAGE_SIZE, readSequence)
+            val page = reads.shelfPage(request, LibraryRules.pageSize(request.shown), readSequence)
             LibraryPage(page.items, page.total, page.nextCursor)
         }
 
@@ -1000,7 +1044,8 @@ internal class OfflineLibraryRepository(
         val read =
             read { reads, readSequence ->
                 val header = reads.listHeader(request.listId)
-                val page = if (header == null) null else reads.listPage(request, PAGE_SIZE, readSequence)
+                val size = LibraryRules.pageSize(request.shown)
+                val page = if (header == null) null else reads.listPage(request, size, readSequence)
                 header to page
             }
         return when (read) {
@@ -1021,6 +1066,50 @@ internal class OfflineLibraryRepository(
             LibraryRead.Dropped -> LibraryRead.Dropped
         }
     }
+
+    // A game's log, for [OfflineGameLogs]
+
+    suspend fun readLog(gameId: Long): LogRead =
+        when (val read = read { reads, _ -> reads.log(gameId) }) {
+            is LibraryRead.Value -> read.value?.let(LogRead::Found) ?: LogRead.Gone
+            is LibraryRead.Failed -> LogRead.Failed(read.failure.toLogProblem())
+            LibraryRead.Dropped -> LogRead.Dropped
+        }
+
+    /**
+     * Stores the fields in [change] in their turn among the other writes and queues them for the server. It answers
+     * when they are on the device, so an editor that closes on [LogSave.Saved] has lost nothing.
+     */
+    suspend fun saveLog(
+        gameId: Long,
+        change: LibraryEntryChange,
+        replacesUnseen: (GameLog) -> Boolean,
+    ): LogSave {
+        if (signedInUser() == null) return LogSave.Dropped
+        val started = epoch.value
+        val edits = Json.encodeToJsonElement(LibraryEntryChange.serializer(), change).jsonObject
+        val written = CompletableDeferred<LogSave>()
+        enqueueWrite(gameId) { store ->
+            val (save, changed) = store.saveLog(gameId, edits, replacesUnseen)
+            if (save == LogSave.Saved) endUndoOf(gameId)
+            written.complete(save)
+            WriteResult.Done(changed)
+        }
+        barrier()
+        return when {
+            epoch.value != started -> LogSave.Dropped
+            // The write was refused or failed, and a notice says so: what the player typed stays in the editor.
+            !written.isCompleted -> LogSave.Failed(LogProblem.Unavailable)
+            else -> written.await()
+        }
+    }
+
+    private fun LibraryReadFailure.toLogProblem(): LogProblem =
+        when (this) {
+            LibraryReadFailure.Network -> LogProblem.Network
+            LibraryReadFailure.TooManyRequests -> LogProblem.TooManyRequests
+            else -> LogProblem.Unavailable
+        }
 
     // Changes
 
@@ -1048,7 +1137,7 @@ internal class OfflineLibraryRepository(
             val prior = record.standing as? GameStanding.InCollection ?: return@withRecord
             showStanding(user, gameId, record, GameStanding.NotInLibrary, prior)
             // A status this app does not know cannot be put back, so there is nothing to take back.
-            val undo = prior.status?.let { UndoPlan.Entry(gameId, it, restoreFields = true) }
+            val undo = prior.status?.let { UndoPlan.Entry(gameId, it, ofRemoval = true, restoreFields = true) }
             post(LibraryNoticeContent.RemovedFromCollection, undo)
             enqueueRemoval(gameId)
         }
@@ -1059,7 +1148,7 @@ internal class OfflineLibraryRepository(
             showStanding(user, gameId, record, GameStanding.NotInLibrary, record.standing)
             post(
                 LibraryNoticeContent.RemovedFromWishlist,
-                UndoPlan.Entry(gameId, LibraryStatus.Wishlist, restoreFields = false),
+                UndoPlan.Entry(gameId, LibraryStatus.Wishlist, ofRemoval = true),
             )
             enqueueRemoval(gameId)
         }
@@ -1069,9 +1158,9 @@ internal class OfflineLibraryRepository(
         prior: GameStanding,
     ): UndoPlan? =
         when (prior) {
-            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, null, restoreFields = false)
-            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, LibraryStatus.Wishlist, restoreFields = false)
-            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, it, restoreFields = false) }
+            GameStanding.NotInLibrary -> UndoPlan.Entry(gameId, null)
+            GameStanding.OnWishlist -> UndoPlan.Entry(gameId, LibraryStatus.Wishlist)
+            is GameStanding.InCollection -> prior.status?.let { UndoPlan.Entry(gameId, it) }
         }
 
     override fun setOnList(
@@ -1108,6 +1197,7 @@ internal class OfflineLibraryRepository(
     override fun createList(
         name: String,
         description: String?,
+        isPublic: Boolean,
     ): String {
         val id = Uuid.random().toString()
         val user = signedInUser() ?: return id
@@ -1120,13 +1210,15 @@ internal class OfflineLibraryRepository(
                         memory.summary?.let {
                             it.copy(
                                 lists =
-                                    it.lists + ListSummary(id, name, description, 0, emptyList()),
+                                    it.lists + ListSummary(id, name, description, 0, emptyList(), isPublic),
                             )
                         },
                 )
             }
         }
         enqueueWrite(null) { it.createList(id, name, description) }
+        // A change of its own behind the creation, as a choice made later is.
+        if (isPublic) enqueueWrite(null) { it.setListPublic(id, true) }
         return id
     }
 
@@ -1152,9 +1244,7 @@ internal class OfflineLibraryRepository(
                             summary.copy(
                                 lists =
                                     summary.lists.map {
-                                        if (it.id ==
-                                            listId
-                                        ) {
+                                        if (it.id == listId) {
                                             it.copy(name = name, description = description)
                                         } else {
                                             it
@@ -1252,9 +1342,7 @@ internal class OfflineLibraryRepository(
         scope.launch {
             when (val result = readGame(gameId)) {
                 is LibraryRead.Value ->
-                    if (epoch.value == started &&
-                        signedInUser() == user
-                    ) {
+                    if (epoch.value == started && signedInUser() == user) {
                         command(user, result.value)
                     }
                 is LibraryRead.Failed -> post(LibraryNoticeContent.Failed(result.failure.toFailure()), null)
@@ -1329,7 +1417,7 @@ internal class OfflineLibraryRepository(
                 gameId,
                 block = { store ->
                     val removed = store.removeEntry(gameId)
-                    removedFields[gameId] = removed.fields
+                    removedEntries[gameId] = removed
                     WriteResult.Done(removed.changed)
                 },
             ),
@@ -1375,11 +1463,12 @@ internal class OfflineLibraryRepository(
         forEpoch: Int,
         gameId: Long,
         status: LibraryStatus,
+        restoreFields: Boolean = true,
     ) {
         noteLocalChange()
         uncommittedWrites.update { it + 1 }
         publishPending()
-        commands.trySend(Command.Restore(forEpoch, gameId, status.apiName))
+        commands.trySend(Command.Restore(forEpoch, gameId, status.apiName, restoreFields))
     }
 
     private fun planGame(plan: UndoPlan): Long =
@@ -1398,8 +1487,14 @@ internal class OfflineLibraryRepository(
         val status = plan.status
         when {
             status == null -> enqueueRemoval(plan.gameId)
-            plan.restoreFields -> restoreAt(epoch.value, plan.gameId, status)
-            else -> enqueueWrite(plan.gameId) { it.setStatus(plan.gameId, status.apiName, null, hints[plan.gameId]) }
+            plan.ofRemoval -> restoreAt(epoch.value, plan.gameId, status, plan.restoreFields)
+            else -> {
+                // The server makes a game that is off the shelf anew, and visit counting must know it was put back.
+                val putBack = record.standing == GameStanding.NotInLibrary
+                enqueueWrite(plan.gameId) {
+                    it.setStatus(plan.gameId, status.apiName, null, hints[plan.gameId], undoOfRemoval = putBack)
+                }
+            }
         }
     }
 
@@ -1409,13 +1504,25 @@ internal class OfflineLibraryRepository(
         mutableNotice.value = null
     }
 
+    /** A saved log ends the Undo that waits for its game, which would take the game and the log away with it. */
+    private fun endUndoOf(gameId: Long) {
+        val (noticeId, plan) = undoPlan.value
+        if (plan is UndoPlan.Entry && plan.gameId == gameId) dismiss(noticeId)
+    }
+
     private fun post(
         content: LibraryNoticeContent,
         undo: UndoPlan?,
-    ) {
+    ): Int {
         val id = noticeIds.updateAndGet { it + 1 }
         undoPlan.value = id to undo
         mutableNotice.value = LibraryNotice(id, content, canUndo = undo != null)
+        return id
+    }
+
+    /** Says that a change waiting to be sent was dropped, and keeps which notice says it, for a sign-out. */
+    private fun postRefusal(failure: LibraryFailure) {
+        refusalNoticeId.value = post(LibraryNoticeContent.Failed(failure), null)
     }
 
     // Outbox
@@ -1423,6 +1530,8 @@ internal class OfflineLibraryRepository(
     override suspend fun flush(timeout: Duration): FlushResult {
         val started = epoch.value
         val deadline = clock.now() + timeout
+        val isRefusalUp = mutableNotice.value?.id == refusalNoticeId.value
+        refusalReadBeforeSignOut.compareAndSet(null, if (isRefusalUp) 0 else refusalNoticeId.value)
         val outcome =
             withTimeoutOrNull(timeout) {
                 coroutineScope {
@@ -1453,8 +1562,20 @@ internal class OfflineLibraryRepository(
         }
     }
 
-    /** [FlushResult.NotSaved] for what is pending, or [FlushResult.Saved] when nothing is: it never counts zero. */
-    private fun notSaved(failure: LibraryFailure): FlushResult = flushResultFor(mutablePending.value, failure)
+    /**
+     * [FlushResult.NotSaved] for what is pending, or [nothingPending] when nothing is: it never counts zero. After a
+     * refusal its reason is that, because the dialog has to say that a change is already gone.
+     */
+    private fun notSaved(failure: LibraryFailure): FlushResult {
+        val reason = if (hasRefusalToSay()) LibraryFailure.ChangeNotSaved else failure
+        return flushResultFor(mutablePending.value, reason).takeUnless { it == FlushResult.Saved } ?: nothingPending()
+    }
+
+    private fun nothingPending(): FlushResult = if (hasRefusalToSay()) FlushResult.Refused else FlushResult.Saved
+
+    /** A session's end clears the notices, so a sign-out says of a refusal before it does. */
+    private fun hasRefusalToSay(): Boolean =
+        refusalReadBeforeSignOut.value.let { it != null && it != refusalNoticeId.value }
 
     /**
      * Opens the account's copy if it is not open, and waits until that has been tried: the pending count of a copy
@@ -1488,13 +1609,16 @@ internal class OfflineLibraryRepository(
             return if (epoch.value != started) FlushResult.SessionEnded else FlushResult.Unchecked
         }
         while (true) {
-            if (mutablePending.value == 0) return FlushResult.Saved
+            if (mutablePending.value == 0) {
+                // A run still going may have dropped a change it has not reported, and a write counted the queue.
+                controller.stopRun()
+                barrier()
+                return if (epoch.value != started) FlushResult.SessionEnded else nothingPending()
+            }
             val wait = controller.retryAfterRemaining()
             if (wait != null) {
                 // A wait the server asked for that does not fit in the time left is not worth waiting for.
-                if (wait >
-                    deadline - clock.now()
-                ) {
+                if (wait > deadline - clock.now()) {
                     return notSaved(LibraryFailure.TooManyRequests)
                 }
                 delay(wait)
@@ -1511,11 +1635,9 @@ internal class OfflineLibraryRepository(
                 is RunOutcome.Failed -> return notSaved(ended.failure)
                 else -> Unit
             }
-            if (mutablePending.value == 0) return FlushResult.Saved
+            if (mutablePending.value == 0) return nothingPending()
             // Changes the server put off wait for their own time, which this sign-out cannot.
-            if (report.deferredLeft &&
-                !report.moreWork
-            ) {
+            if (report.deferredLeft && !report.moreWork) {
                 return notSaved(LibraryFailure.Unavailable)
             }
         }
@@ -1556,9 +1678,7 @@ internal class OfflineLibraryRepository(
         requestAdopt(signedInUser() ?: return SyncResult.SignedOut)
         barrier()
         controller.retryAfterRemaining()?.let {
-            return SyncResult.Failed(
-                controller.lastFailure ?: LibraryFailure.TooManyRequests,
-            )
+            return SyncResult.Failed(controller.lastFailure ?: LibraryFailure.TooManyRequests)
         }
         val report = controller.request(RunKind.User)
         if (epoch.value != started) return SyncResult.SignedOut
@@ -1594,7 +1714,6 @@ internal class OfflineLibraryRepository(
     }
 
     private companion object {
-        const val PAGE_SIZE = 48
         const val KNOWN_REFRESH_LIMIT = 200
         const val HINT_LIMIT = 32
         val SUMMARY_DEBOUNCE = 50.milliseconds
@@ -1631,9 +1750,7 @@ private fun LibrarySummary.withListCount(
     copy(
         lists =
             lists.map {
-                if (it.id ==
-                    listId
-                ) {
+                if (it.id == listId) {
                     it.copy(gameCount = (it.gameCount + delta).coerceAtLeast(0))
                 } else {
                     it

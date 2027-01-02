@@ -1,0 +1,377 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "startedOn",
+                "finishedOn",
+                "hours",
+                "platform",
+                "notes",
+                "unused",
+                "unused",
+                "title",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "gameId"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+                    null
+                ],
+                [
+                    "{broken",
+                    null
+                ],
+                [
+                    "__proto__",
+                    null
+                ],
+                [
+                    "Backlog",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+                "rows": 1,
+                "examples": [
+                    "Lantern Deep"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "{broken",
+                "rows": 1,
+                "examples": [
+                    "Orchard Run"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "__proto__",
+                "rows": 1,
+                "examples": [
+                    "Quarry Song"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 4,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+                    "{broken",
+                    "__proto__"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": []
+            },
+            {
+                "name": "Started",
+                "examples": []
+            },
+            {
+                "name": "Finished",
+                "examples": []
+            },
+            {
+                "name": "Playtime",
+                "examples": []
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+                    "{broken"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "level_of_completion",
+                "examples": []
+            },
+            {
+                "name": "id",
+                "examples": [
+                    "1201",
+                    "1202",
+                    "1203"
+                ]
+            },
+            {
+                "name": "name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "review_platform",
+                "examples": []
+            },
+            {
+                "name": "statuses",
+                "examples": [
+                    "[]",
+                    "[]",
+                    "[]"
+                ]
+            },
+            {
+                "name": "genres",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "franchises",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "series",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "developers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "publishers",
+                "examples": [
+                    "{}",
+                    "{}",
+                    "{}"
+                ]
+            },
+            {
+                "name": "release_date",
+                "examples": []
+            },
+            {
+                "name": "date_added_to_collection",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "url",
+                "examples": []
+            },
+            {
+                "name": "giantbomb_id",
+                "examples": []
+            },
+            {
+                "name": "igdb_id",
+                "examples": [
+                    "201",
+                    "202",
+                    "203"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "grouvee",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "startedOn",
+            "finishedOn",
+            "hours",
+            "platform",
+            "notes",
+            "unused",
+            "unused",
+            "title",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "gameId"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[",
+                "paused"
+            ],
+            [
+                "{broken",
+                "paused"
+            ],
+            [
+                "__proto__",
+                "paused"
+            ],
+            [
+                "Backlog",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 201,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": 202,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Quarry Song",
+            "gameId": 203,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Meadow Tale",
+            "gameId": 204,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "dateDropped",
+            "rows": [
+                2,
+                3,
+                4,
+                5
+            ],
+            "example": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
+        },
+        {
+            "kind": "platformUnknown",
+            "rows": [
+                2,
+                3
+            ],
+            "example": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
+        }
+    ]
+}

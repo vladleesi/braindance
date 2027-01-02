@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -42,6 +43,7 @@ import dev.vladleesi.braindanceapp.navigation.routes.CompilationRoute
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
 import dev.vladleesi.braindanceapp.ui.common.SectionState
+import dev.vladleesi.braindanceapp.ui.components.PreviewProjectLinks
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.datetime.LocalDate
@@ -121,7 +123,11 @@ class HomeScreenTest {
                 LocalDensity provides Density(density.density, fontScale),
             ) {
                 BraindanceTheme {
-                    HomeScreen(Modifier.requiredSize(width = PHONE_WIDTH.dp, height = TALL_WINDOW.dp), viewModel)
+                    HomeScreen(
+                        Modifier.requiredSize(width = PHONE_WIDTH.dp, height = TALL_WINDOW.dp),
+                        viewModel,
+                        PreviewProjectLinks,
+                    )
                 }
             }
         }
@@ -252,9 +258,11 @@ class HomeScreenTest {
         runComposeUiTest {
             showHome(viewModel(fullWeekJson()))
 
-            // Popular has one game, so "1" shows once, and nothing else on Home is numbered.
-            assertEquals(1, onAllNodesWithText("1").fetchSemanticsNodes().size)
-            assertFalse(onAllNodesWithText("2").fetchSemanticsNodes().isNotEmpty())
+            // Popular has one game, so one shelf card says its place. The banner's covers name theirs themselves.
+            assertEquals(
+                1,
+                onAllNodesWithContentDescription("Number 1", useUnmergedTree = true).fetchSemanticsNodes().size,
+            )
         }
 
     @Test

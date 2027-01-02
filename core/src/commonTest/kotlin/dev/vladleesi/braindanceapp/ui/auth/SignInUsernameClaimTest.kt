@@ -4,6 +4,8 @@ package dev.vladleesi.braindanceapp.ui.auth
 
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.auth.MemoryTokenStore
+import dev.vladleesi.braindanceapp.data.auth.StoredSession
 import dev.vladleesi.braindanceapp.data.auth.TokenResponse
 import dev.vladleesi.braindanceapp.ui.profile.ProfileFormProblem
 import io.ktor.http.HttpStatusCode
@@ -99,7 +101,12 @@ class SignInUsernameClaimTest : SignUpTestBase() {
                 viewModel.signUp(PASSWORD)
                 advanceUntilIdle()
                 afterStart +=
-                    Triple(viewModel.state.value.stage, viewModel.state.value.notice, viewModel.state.value.problem)
+                    Triple(
+                        viewModel.state.value.stage
+                            .withoutKey(),
+                        viewModel.state.value.notice,
+                        viewModel.state.value.problem,
+                    )
 
                 backend.verifyAnswer = { HttpStatusCode.Unauthorized to SignUpBackend.error("invalid_code") }
                 viewModel.confirmEmail("999999")
@@ -290,6 +297,42 @@ class SignInUsernameClaimTest : SignUpTestBase() {
             assertEquals(before, backend.requests.size)
         }
 
+    /** The form passed the name and the code was asked for, so only the claim can still refuse what was typed since. */
+    @Test
+    fun aNameChangedToABadOneWhileTheCodeWasOnItsWayIsRefusedOnTheUsernameStep() =
+        runTest(dispatcher) {
+            for ((typed, problem) in listOf(
+                "" to ProfileFormProblem.UsernameRequired,
+                "ab" to ProfileFormProblem.UsernameInvalid,
+                // Too long, though what is kept of it would pass once its spaces are trimmed.
+                "ann_plays".padEnd(300) to ProfileFormProblem.UsernameInvalid,
+            )) {
+                val case = typed.take(10)
+                val backend = SignUpBackend(dispatcher)
+                val viewModel = signUpForm(backend, "ann_plays")
+                assertTrue(viewModel.signUp(PASSWORD))
+                viewModel.onUsernameChanged(typed)
+                advanceUntilIdle()
+
+                viewModel.confirmEmail(CODE)
+                advanceUntilIdle()
+
+                assertEquals(SignInStage.ChooseUsername, viewModel.state.value.stage, case)
+                assertEquals(problem, viewModel.state.value.usernameProblem, case)
+                assertNull(viewModel.state.value.problem, case)
+                assertFalse(viewModel.state.value.busy, case)
+                assertEquals(0, backend.profileRequests.size, "nothing was claimed: $case")
+                assertIs<AuthState.SignedIn>(backend.repository.state.value, "the account stays: $case")
+
+                viewModel.onUsernameChanged("ann_plays_2")
+                viewModel.saveUsername()
+                advanceUntilIdle()
+
+                assertEquals(SignInStage.Done(newUser = true), viewModel.state.value.stage, case)
+                assertEquals("ann_plays_2", backend.handle, case)
+            }
+        }
+
     @Test
     fun aClaimStoredWhoseAnswerWasLostIsNotSentAgainAndAnotherNameTypedSinceIs() =
         runTest(dispatcher) {
@@ -428,6 +471,52 @@ class SignInUsernameClaimTest : SignUpTestBase() {
         }
 
     @Test
+    fun anotherAccountSigningInDuringTheReadIsNotShownAsTheNewOneWhenTheNameIsAlreadySaved() =
+        runTest(dispatcher) {
+            val backend = SignUpBackend(dispatcher).apply { lostPatchAnswers = LOST }
+            val viewModel = codeStep(backend, "ann_plays")
+            viewModel.confirmEmail(CODE)
+            advanceUntilIdle()
+            assertEquals("ann_plays", backend.handle, "the claim was stored, and its answer lost")
+            backend.getGate = CompletableDeferred()
+            viewModel.saveUsername()
+            runCurrent()
+
+            backend.session.signedIn(TokenResponse("tok-u2", 900, null, "s2", "u2"))
+            backend.getGate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = false), viewModel.state.value.stage)
+            assertEquals(AuthState.SignedIn("u2", null), backend.repository.state.value)
+        }
+
+    @Test
+    fun aDeviceThatCannotKeepTheNameDoesNotUndoTheClaim() =
+        runTest(dispatcher) {
+            val store =
+                object : MemoryTokenStore() {
+                    var isLocked = false
+
+                    override suspend fun write(session: StoredSession) {
+                        if (isLocked) error("The keychain is locked")
+                        super.write(session)
+                    }
+                }
+            val backend = SignUpBackend(dispatcher, store).apply { patchGate = CompletableDeferred() }
+            val viewModel = codeStep(backend, "ann_plays")
+            viewModel.confirmEmail(CODE)
+            runCurrent()
+
+            store.isLocked = true
+            backend.patchGate?.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(SignInStage.Done(newUser = true), viewModel.state.value.stage)
+            assertNull(viewModel.state.value.problem)
+            assertEquals("ann_plays", backend.handle)
+        }
+
+    @Test
     fun theSessionEndingDuringTheClaimGoesBackToTheOptionsAndKeepsNothing() =
         runTest(dispatcher) {
             val backend = SignUpBackend(dispatcher).apply { patchGate = CompletableDeferred() }
@@ -466,6 +555,24 @@ class SignInUsernameClaimTest : SignUpTestBase() {
                 "${backend.requests.drop(before)}",
             )
             assertTrue(backend.requests.all { it.path != "/v1/me/profile" || it.authorization != null })
+        }
+
+    @Test
+    fun aSignOutInTheMomentOfSaveSendsNothing() =
+        runTest(dispatcher) {
+            val backend = SignUpBackend(dispatcher).apply { taken += "ann_plays" }
+            val viewModel = codeStep(backend, "ann_plays")
+            viewModel.confirmEmail(CODE)
+            advanceUntilIdle()
+            val before = backend.profileRequests.size
+
+            viewModel.saveUsername()
+            backend.session.signedOut()
+            advanceUntilIdle()
+
+            assertEquals(before, backend.profileRequests.size, "${backend.requests}")
+            assertEquals(SignInStage.Options, viewModel.state.value.stage)
+            assertEquals(AuthProblem.SessionEnded, viewModel.state.value.problem)
         }
 
     @Test

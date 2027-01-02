@@ -273,6 +273,19 @@ export function ResultsBody({
     }
     if (!results.reloading && results.cards.length === 0 && loadedFor !== asked) setLoadedFor(asked);
     const resorting = results.reloading && loadedFor !== asked;
+    // The games shown, or none, may be old: the page says so whether or not any of them are left to show.
+    const stale = results.reloadFailed && (
+        <SectionNotice
+            kind="failed"
+            action={
+                <Button variant="secondary" onClick={onRetry}>
+                    {words.retry}
+                </Button>
+            }
+        >
+            {words.reloadFailed}
+        </SectionNotice>
+    );
     switch (results.phase.name) {
         case "Loading":
             return (
@@ -299,7 +312,12 @@ export function ResultsBody({
         case "Failed":
             return <FailedSection error={results.error} onRetry={onRetry} />;
         case "Empty":
-            return <EmptyBlock>{results.query == null ? empty : words.noMatches(results.query)}</EmptyBlock>;
+            return (
+                <>
+                    {stale}
+                    <EmptyBlock>{results.query == null ? empty : words.noMatches(results.query)}</EmptyBlock>
+                </>
+            );
         default:
             return (
                 <div
@@ -313,18 +331,7 @@ export function ResultsBody({
                             <ProgressBar />
                         </>
                     )}
-                    {results.reloadFailed && (
-                        <SectionNotice
-                            kind="failed"
-                            action={
-                                <Button variant="secondary" onClick={onRetry}>
-                                    {words.retry}
-                                </Button>
-                            }
-                        >
-                            {words.reloadFailed}
-                        </SectionNotice>
-                    )}
+                    {stale}
                     {table ? (
                         <LibraryTable
                             cards={results.cards}

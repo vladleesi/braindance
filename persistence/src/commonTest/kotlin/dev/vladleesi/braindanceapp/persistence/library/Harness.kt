@@ -2,6 +2,8 @@
 
 package dev.vladleesi.braindanceapp.persistence.library
 
+import dev.vladleesi.braindanceapp.analytics.Analytics
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.AuthState
@@ -49,6 +51,8 @@ internal class Harness(
     private val limits: RunLimits = RunLimits(),
     val journey: Boolean = false,
     val tokenStore: MemoryTokenStore = MemoryTokenStore(),
+    /** What visit counting is told, as the registered one would be. */
+    private val analytics: Analytics = noAnalytics,
 ) {
     val clock = TestClock(tests.testScheduler)
     val backend = FakeSyncBackend { clock.now().toEpochMilliseconds() }
@@ -142,6 +146,7 @@ internal class Harness(
                 queryContext = dispatcher,
                 limits = limits,
                 runObserver = { kind, report -> reports += kind to report },
+                analytics = analytics,
             )
     }
 
@@ -174,7 +179,7 @@ internal class Harness(
     fun accountViewModel(outbox: (LibraryOutbox) -> LibraryOutbox = { it }): AccountViewModel {
         check(journey) { "Only a journey has a session manager" }
         return AccountViewModel(
-            AuthRepository(AuthRemote(client), manager, DeviceName { null }),
+            AuthRepository(AuthRemote(client), manager, DeviceName { null }, analytics = noAnalytics),
             outbox = outbox(repository),
         )
     }

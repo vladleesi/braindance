@@ -19,9 +19,6 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.placeholder
 
@@ -36,7 +33,6 @@ fun GenreTags(
     onGenreClick: ((GenreTag) -> Unit)?,
     modifier: Modifier = Modifier,
     placeholder: Boolean = false,
-    onHero: Boolean = false,
 ) {
     FlowRow(
         modifier = modifier,
@@ -49,8 +45,7 @@ fun GenreTags(
                 if (onGenreClick == null) {
                     Tag(
                         text = genre.name,
-                        color = if (onHero) heroText else textMuted,
-                        borderColor = if (onHero) heroLine else line,
+                        color = textMuted,
                         modifier = Modifier.placeholder(visible = placeholder, shape = CornerShapes.pill),
                     )
                 } else {

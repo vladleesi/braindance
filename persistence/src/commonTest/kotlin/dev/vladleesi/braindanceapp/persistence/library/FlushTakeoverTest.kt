@@ -169,7 +169,7 @@ class FlushTakeoverTest {
             listOf(5L, 6L, 7L).forEach { harness.repository.setStatus(it, LibraryStatus.Playing) }
             harness.pass(3.seconds)
             harness.backend.refuseBatch = { batch ->
-                if (batch.any { it.igdbGameId == 5L }) Scripted.Status(400, "unknown_field") else null
+                if (batch.any { it.igdbGameId == 5L }) Scripted.Status(400, "invalid_status") else null
             }
             val posts = harness.backend.count("POST sync")
             val held = harness.hold("POST sync", posts + 3)
@@ -185,8 +185,9 @@ class FlushTakeoverTest {
             held.complete(Unit)
             harness.pass(1.minutes)
 
-            assertEquals(FlushResult.Saved, flushed)
-            assertEquals(LibraryFailure.Other, harness.failure(), "the player was told the change was refused")
+            // Not Saved: a sign-out would clear the notice, so the flush says that a change was refused.
+            assertEquals(FlushResult.Refused, flushed)
+            assertEquals(LibraryFailure.ChangeNotSaved, harness.failure(), "the player was told the change was refused")
             assertEquals(
                 GameStanding.NotInLibrary,
                 harness.repository.memory.value.games[5]

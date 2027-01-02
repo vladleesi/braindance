@@ -14,10 +14,17 @@ import {
     ImageSize,
     LoadStatus,
 } from "braindance";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { cardSizes, eventDate } from "../components/browse/cards";
-import { eventStrings, gameStrings, giveawayStrings, mediaStrings } from "../components/detail/detailStrings";
+import { shareStrings } from "../components/browse/share";
+import {
+    detailStrings,
+    eventStrings,
+    gameStrings,
+    giveawayStrings,
+    mediaStrings,
+} from "../components/detail/detailStrings";
 import { libraryStrings } from "../components/library/libraryStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -67,7 +74,7 @@ async function renderLoading(path: string, fake: FakeApp) {
     window.history.replaceState(null, "", path);
     const router = new Router(fake.app.routes, window, "/", null);
     render(<App app={fake.app} router={router} />);
-    await screen.findByText(strings.detail.loading);
+    await screen.findByText(detailStrings.loading);
     return router;
 }
 
@@ -114,7 +121,7 @@ describe("Game page", () => {
         await userEvent.click(share);
         expect(share.getAttribute("aria-expanded")).toBe("true");
         const menu = document.getElementById(share.getAttribute("aria-controls") ?? "") as HTMLElement;
-        const message = encodeURIComponent(strings.shareMessage("Phantom Blade Zero")).replaceAll("'", "%27");
+        const message = encodeURIComponent(shareStrings.message("Phantom Blade Zero")).replaceAll("'", "%27");
         expect(within(menu).getByRole("link", { name: /Email/ }).getAttribute("href")).toBe(
             `mailto:?subject=${message}&body=https%3A%2F%2Fapp.test%2Fgames%2F42`,
         );
@@ -124,7 +131,7 @@ describe("Game page", () => {
         expect(document.activeElement).toBe(share);
 
         await userEvent.click(share);
-        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/games/42");
         expect(share.getAttribute("aria-expanded")).toBe("false");
         vi.unstubAllEnvs();
@@ -140,7 +147,7 @@ describe("Game page", () => {
         const share = screen.getByRole("button", { name: "Share Phantom Blade Zero" });
         await userEvent.click(share);
         expect(sheet).toHaveBeenCalledWith({
-            title: strings.shareMessage("Phantom Blade Zero"),
+            title: shareStrings.message("Phantom Blade Zero"),
             url: "https://app.test/games/42",
         });
         expect(share.getAttribute("aria-expanded")).toBe("false");
@@ -161,7 +168,7 @@ describe("Game page", () => {
         expect(sheet).toHaveBeenCalled();
         expect(share.getAttribute("aria-expanded")).toBe("false");
         expect(writeText).not.toHaveBeenCalled();
-        expect(screen.queryByRole("status", { name: strings.linkCopied })).toBeNull();
+        expect(screen.queryByRole("status", { name: shareStrings.linkCopied })).toBeNull();
         vi.unstubAllEnvs();
     });
 
@@ -381,7 +388,7 @@ describe("Game page", () => {
         expect(shimmer()).toBeFalsy();
         act(() => vi.advanceTimersByTime(150));
         expect(busy()).toBeTruthy();
-        expect(screen.getByText(strings.detail.updating)).toBeTruthy();
+        expect(screen.getByText(detailStrings.updating)).toBeTruthy();
         expect(shimmer()).toBeTruthy();
 
         // Once it shows, the shimmer stays long enough to be seen, even if the version arrives right after.
@@ -405,7 +412,7 @@ describe("Game page", () => {
         act(() => vi.advanceTimersByTime(1000));
         expect(document.querySelector('.bd-detail-body[aria-busy="true"]')).toBeFalsy();
         expect(document.querySelector(".bd-detail-page--switching")).toBeFalsy();
-        expect(screen.queryByText(strings.detail.updating)).toBeNull();
+        expect(screen.queryByText(detailStrings.updating)).toBeNull();
         vi.useRealTimers();
     });
 
@@ -710,6 +717,9 @@ describe("Game page", () => {
 });
 
 describe("Media viewer", () => {
+    // The page loads the viewer on first use, which can take longer than a test waits for the dialog.
+    beforeAll(() => import("../components/media/MediaViewer"));
+
     async function openGame(page = gamePage()) {
         const fake = fakeApp();
         startWith(fake, "openGame", gameView(DetailPhase.Ready, page));
@@ -820,6 +830,9 @@ describe("Media viewer", () => {
         size(frame, { clientWidth: 400, clientHeight: 800 });
         frame.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 }) as DOMRect;
         size(picture.querySelector("img") as Element, { naturalWidth: 1280, naturalHeight: 720 });
+        // A browser accepts a finger that is down. jsdom knows only its own mouse, and refuses every other pointer.
+        const capture = vi.fn<(pointerId: number) => void>();
+        frame.setPointerCapture = capture;
         /** A finger's event at a time in milliseconds. jsdom's own pointer events carry neither place nor time. */
         const finger = (type: string, id: number, x: number, y: number, at: number) => {
             const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
@@ -830,7 +843,7 @@ describe("Media viewer", () => {
             finger("pointerdown", 1, x, y, at);
             finger("pointerup", 1, x, y, at + 60);
         };
-        return { dialog, frame, picture, finger, tap };
+        return { dialog, frame, picture, finger, tap, capture };
     }
 
     it("has no Fit and Fill, and its Zoom button enlarges the picture and then shows all of it", async () => {
@@ -846,7 +859,7 @@ describe("Media viewer", () => {
     });
 
     it("follows two fingers that spread, and one finger once it is enlarged, up to the picture's edge", async () => {
-        const { picture, finger } = await openScreenshot();
+        const { picture, finger, capture } = await openScreenshot();
         finger("pointerdown", 1, 200, 400, 0);
         finger("pointermove", 1, 260, 400, 10);
         expect(picture.style.transform, "one finger leaves the whole picture alone").toBe("");
@@ -855,6 +868,7 @@ describe("Media viewer", () => {
         finger("pointermove", 2, 350, 400, 40);
         // The fingers are twice as far apart, and the middle between them moved 50 to the right.
         expect(picture.style.transform).toBe("translate(50px) scale(2)");
+        expect(capture.mock.calls, "the frame keeps hearing both fingers").toEqual([[1], [2]]);
         finger("pointerup", 2, 350, 400, 50);
         finger("pointermove", 1, 900, 400, 60);
         expect(picture.style.transform).toBe("translate(200px) scale(2)");
@@ -1022,7 +1036,7 @@ describe("Giveaway page", () => {
         startWith(fake, "openGiveaway", giveawayView(DetailPhase.Ready, giveawayPage()));
         await renderApp("/giveaway/7", fake);
         await userEvent.click(screen.getByRole("button", { name: "Share this giveaway" }));
-        await userEvent.click(screen.getByRole("button", { name: strings.copyLink }));
+        await userEvent.click(screen.getByRole("button", { name: shareStrings.copyLink }));
         expect(writeText).toHaveBeenCalledWith("https://app.test/giveaway/7");
     });
 

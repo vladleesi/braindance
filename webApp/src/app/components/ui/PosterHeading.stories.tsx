@@ -2,8 +2,8 @@
 
 import preview from "#storybook/preview";
 import { StoryApp } from "../../design/storyApp";
-import { strings } from "../../strings";
 import { aboutStrings } from "../about/aboutStrings";
+import { homeStrings } from "../browse/heroModel";
 import { PosterHeading } from "./PosterHeading";
 
 const meta = preview.meta({
@@ -22,7 +22,7 @@ const meta = preview.meta({
 });
 
 /** Home's headline: three lines broken by hand, the last with the echo, as the page's one h1. */
-export const Home = meta.story({ args: { lines: strings.home.titleLines } });
+export const Home = meta.story({ args: { lines: homeStrings.titleLines } });
 
 /** About's headline has the longest line, "Your backlog", which the container caps so it never wraps. */
 export const About = meta.story({

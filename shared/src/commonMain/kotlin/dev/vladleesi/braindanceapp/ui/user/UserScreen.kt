@@ -90,6 +90,9 @@ import dev.vladleesi.braindanceapp.resources.user_error_network
 import dev.vladleesi.braindanceapp.resources.user_error_rate_limited
 import dev.vladleesi.braindanceapp.resources.user_error_unavailable
 import dev.vladleesi.braindanceapp.resources.user_go_home
+import dev.vladleesi.braindanceapp.resources.user_head_other
+import dev.vladleesi.braindanceapp.resources.user_head_own
+import dev.vladleesi.braindanceapp.resources.user_head_own_private
 import dev.vladleesi.braindanceapp.resources.user_joined
 import dev.vladleesi.braindanceapp.resources.user_list_byline
 import dev.vladleesi.braindanceapp.resources.user_list_not_available
@@ -123,10 +126,14 @@ import dev.vladleesi.braindanceapp.ui.common.ProjectUrls
 import dev.vladleesi.braindanceapp.ui.components.COVER_ASPECT_RATIO
 import dev.vladleesi.braindanceapp.ui.components.CardCover
 import dev.vladleesi.braindanceapp.ui.components.Chip
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
+import dev.vladleesi.braindanceapp.ui.components.PageHead
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
+import dev.vladleesi.braindanceapp.ui.components.RunningHead
 import dev.vladleesi.braindanceapp.ui.components.SeeAllButton
 import dev.vladleesi.braindanceapp.ui.components.ShareButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerStatusBarInsets
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.cardClickable
@@ -260,9 +267,10 @@ internal fun UserContent(
             is PublicProfileState.Failed -> FailureBlock(state.failure, onRetry)
             is PublicProfileState.OwnPrivate ->
                 Column(
-                    modifier = Modifier.pageColumn(pageGutter()).padding(top = Dimens.space2),
-                    verticalArrangement = Arrangement.spacedBy(PROFILE_BLOCK_GAP),
+                    modifier = Modifier.pageColumn(pageGutter()).padding(top = Dimens.space1),
+                    verticalArrangement = Arrangement.spacedBy(Dimens.space5),
                 ) {
+                    RunningHead(text = stringResource(Res.string.user_head_own_private))
                     Header(
                         model =
                             HeaderModel(
@@ -313,13 +321,9 @@ private fun UserTopBar(
 ) {
     TopAppBar(
         title = title,
-        titleStyle = productType.pageTitleMobile,
+        titleStyle = productType.h2Mobile,
         showBackButton = true,
-        backButtonBackgroundColor = control,
         onBackButtonPressed = onBack,
-        // Round buttons of 44 dp inside their 48 dp targets, as the game page draws them, in the boards' 64 dp bar.
-        circleButtons = true,
-        barHeight = Dimens.mobileAppBarHeight,
         actions =
             if (shareTarget == null && onEdit == null) {
                 null
@@ -330,7 +334,7 @@ private fun UserTopBar(
                         EditProfileButton(onEdit)
                         Spacer(Modifier.width(Dimens.space1))
                     }
-                    if (shareTarget != null) ShareButton(backgroundColor = control, target = shareTarget, circle = true)
+                    if (shareTarget != null) ShareButton(target = shareTarget)
                     if (reportOn != null && shareTarget != null) {
                         Spacer(Modifier.width(Dimens.space1))
                         ReportMenu(handle = handle, route = reportOn)
@@ -377,8 +381,8 @@ private fun ReadyContent(
     LazyColumn(
         state = rememberLazyListState(),
         modifier = Modifier.fillMaxSize(),
-        // WebMUser: 8 dp under the bar, and its blocks 28 dp apart. A list's page keeps its own rhythm.
-        contentPadding = PaddingValues(top = Dimens.space2),
+        // Its blocks are 28 dp apart, and a list's page keeps its own rhythm.
+        contentPadding = PaddingValues(top = Dimens.space1),
         verticalArrangement = Arrangement.spacedBy(if (route.listId == null) PROFILE_BLOCK_GAP else Dimens.space5),
     ) {
         if (route.listId == null) {
@@ -387,6 +391,9 @@ private fun ReadyContent(
                     modifier = Modifier.pageColumn(pageGutter()),
                     verticalArrangement = Arrangement.spacedBy(Dimens.space5),
                 ) {
+                    RunningHead(
+                        text = stringResource(if (isOwn) Res.string.user_head_own else Res.string.user_head_other),
+                    )
                     Header(
                         model =
                             HeaderModel(
@@ -448,13 +455,13 @@ private fun Header(model: HeaderModel) {
                 ) {
                     Text(
                         text = name,
-                        style = productType.h2.copy(fontSize = 24.sp),
+                        style = productType.titleMobile,
                         color = foreground,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                     )
-                    if (tag != null) Chip(text = tag)
+                    if (tag != null) Tag(text = tag)
                 }
                 val meta =
                     buildString {
@@ -480,17 +487,14 @@ private fun Tabs(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .horizontalScroll(
-                    rememberScrollState(),
-                ).padding(horizontal = pageGutter())
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = pageGutter())
                 .semantics { contentDescription = "" },
         horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         Chip(
             text =
-                stringResource(
-                    Res.string.overview_title,
-                ),
+                stringResource(Res.string.overview_title),
             selected = current == UserSection.Overview,
             minHeight = TAB_HEIGHT,
             onClick = {
@@ -519,9 +523,7 @@ private fun Tabs(
         }
         Chip(
             text =
-                stringResource(
-                    Res.string.user_tab_lists,
-                ),
+                stringResource(Res.string.user_tab_lists),
             count = lists,
             selected = current == UserSection.Lists,
             minHeight = TAB_HEIGHT,
@@ -681,6 +683,7 @@ private const val PLACEHOLDER_KEY = "placeholder"
 private const val FAILURE_KEY = "failure"
 private const val EMPTY_KEY = "empty"
 private const val ROW_KEY = "row"
+private const val LIST_HEAD_KEY = "list-head"
 private const val LIST_ABOUT_KEY = "list-about"
 private const val READ_ONLY_KEY = "read-only"
 private const val FOOTER_KEY = "footer"
@@ -712,6 +715,9 @@ private fun LazyListScope.listPageItems(
     val owner = state.overview.header.name
     when (val list = state.list) {
         is OpenList.Shown -> {
+            item(key = LIST_HEAD_KEY, contentType = LIST_HEAD_KEY) {
+                PageHead(above = PageAbove(owner, open = onOwner), modifier = Modifier.pageColumn(pageGutter()))
+            }
             item(key = LIST_ABOUT_KEY, contentType = LIST_ABOUT_KEY) {
                 ListAbout(list.list, owner, onOwner, Modifier.pageColumn(pageGutter()))
             }
@@ -822,9 +828,8 @@ private fun LazyListScope.statusChipsItem(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(
-                        rememberScrollState(),
-                    ).padding(horizontal = pageGutter()),
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = pageGutter()),
             horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
         ) {
             val counts = state.overview.games?.counts

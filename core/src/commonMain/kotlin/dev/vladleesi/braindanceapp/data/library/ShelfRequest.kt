@@ -9,4 +9,6 @@ data class ShelfRequest(
     val sort: LibrarySort,
     val query: String?,
     val cursor: String?,
+    /** How many games of this shelf show already, so that a read of the first page can bring all of them again. */
+    val shown: Int = 0,
 )

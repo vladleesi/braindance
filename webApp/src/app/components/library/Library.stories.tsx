@@ -182,13 +182,13 @@ function screenOf(view: unknown) {
         picker: storyPicker(),
         dispose: nothing,
         revalidate: nothing,
+        hide: nothing,
         setSort: nothing,
         setSearch: nothing,
         loadMore: nothing,
         retry: nothing,
         createList: () => ({ id: LIST_ID, problem: null, path: LIST_PATH(LIST_ID) }),
-        edit: () => null,
-        setPublic: nothing,
+        save: nothing,
         delete: nothing,
     };
 }

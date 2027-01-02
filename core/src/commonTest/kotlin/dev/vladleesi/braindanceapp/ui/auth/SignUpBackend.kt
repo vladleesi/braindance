@@ -32,6 +32,8 @@ internal class SeenRequest(
     val path: String,
     val body: String?,
     val authorization: String?,
+    /** The whole address, query included. */
+    val address: String = "",
 ) {
     override fun toString() = "$method $path"
 }
@@ -44,10 +46,10 @@ internal class SeenRequest(
  */
 internal class SignUpBackend(
     dispatcher: TestDispatcher,
+    val store: MemoryTokenStore = MemoryTokenStore(),
 ) {
     val requests = mutableListOf<SeenRequest>()
     val analytics = RecordingAnalytics()
-    val store = MemoryTokenStore()
 
     var startStatus = HttpStatusCode.OK
     var startFails = false
@@ -96,7 +98,7 @@ internal class SignUpBackend(
     }
 
     private fun HttpRequestData.seen(): SeenRequest =
-        SeenRequest(method.value, url.encodedPath, text(), headers[HttpHeaders.Authorization])
+        SeenRequest(method.value, url.encodedPath, text(), headers[HttpHeaders.Authorization], url.toString())
 
     private suspend fun MockRequestHandleScope.answer(request: HttpRequestData): HttpResponseData {
         val path = request.url.encodedPath

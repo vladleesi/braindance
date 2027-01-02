@@ -2,8 +2,8 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Braindance API (client contract)",
-        "version": "1.5.0",
-        "x-min-backend-version": "0.27.0",
+        "version": "1.10.0",
+        "x-min-backend-version": "0.28.0",
         "description": "JSON API that serves game data from IGDB, giveaways from GamerPower, the newest video of the Braindance YouTube channel, the sign-in and account routes, and the library and lists the clients use. Sign-in requests are never retried, except a refresh, up to twice, with its retry key. Responses may contain fields not listed here, which clients ignore. Clients retry 502, 503, and 504 and treat 429 as rate limiting. A 429 or 503 may carry Retry-After in seconds, which browsers can read on the sign-in, account, and public profile routes. A request body may hold at most x-max-body-bytes bytes: 16,384 (16 KiB) as the document sets it, or what its operation's requestBody sets. A longer one is refused with 413 payload_too_large, and nothing in it applies. Text lengths (minLength, maxLength) count UTF-16 code units, as Kotlin and JavaScript strings do, so a character outside the Basic Multilingual Plane, such as most emoji, counts as two.",
         "license": {
             "name": "All rights reserved"
@@ -187,6 +187,57 @@
                     },
                     "400": {
                         "description": "A query parameter was sent; the route takes none.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/games/popular": {
+            "get": {
+                "summary": "Popular games of one platform, as cards with id, name, cover, and first release date.",
+                "operationId": "popularByPlatform",
+                "parameters": [
+                    {
+                        "name": "platform",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "playstation",
+                                "xbox",
+                                "switch",
+                                "pc"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Up to 24 games with a cover, most rated first, without editions or adult games. It may be empty.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "maxItems": 24,
+                                    "items": {
+                                        "$ref": "#/components/schemas/GameItem"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "The platform is missing, empty, sent twice, or not one of the four.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2009,6 +2060,345 @@
                 }
             }
         },
+        "/v1/me/library/imports": {
+            "get": {
+                "summary": "What an import needs: the server's time, whether imports are open, limits, and sources.",
+                "operationId": "libraryImports",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "A client reads this before every run and sends now back unchanged as started_at.",
+                "responses": {
+                    "200": {
+                        "description": "Success.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportsInfo"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/imports/games": {
+            "post": {
+                "summary": "Saves up to 100 games of one import. It adds games and moves them off the wishlist. In mode replace it also changes games that are there.",
+                "operationId": "saveImportedGames",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "import_id names the import, so sending a batch again adds nothing twice: a game this import already has a result for gets that result and is not written. The server may take 25 seconds. Clients send each attempt once, with 30 seconds of patience, and choose themselves when to send it again. The counts in import are the server's totals for the import, not for the request.",
+                "requestBody": {
+                    "required": true,
+                    "x-max-body-bytes": 262144,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Every row has a result.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportAnswer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_request: the body breaks a rule of ImportRequest. Nothing is saved.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "import_closed: the import is more than 24 hours old, or its game records were dropped. import_mismatch: the id was used with another source or mode. import_full: one import records at most 5,000 games. import_undone: an undo of this import has started, and it takes no more saves. Nothing is saved.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
+                    },
+                    "415": {
+                        "description": "unsupported_media_type: the body is not JSON.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: too many requests. import_daily_limit: the day's rows or imports are used up. Both carry Retry-After. Nothing is saved.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "imports_off: imports are switched off. library_busy: send the request again.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/imports/match": {
+            "post": {
+                "summary": "Finds the games of imported rows by IGDB ID or title.",
+                "operationId": "matchImportRows",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Saves nothing in the library. The server never picks between games that fit equally well. It may take 25 seconds. Clients send one request at a time, once, with 30 seconds of patience. Titles go to IGDB and are neither stored nor logged.",
+                "requestBody": {
+                    "required": true,
+                    "x-max-body-bytes": 65536,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportMatchRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "One result for each row, in the order of the request.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportMatchAnswer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_request: the body breaks a rule of ImportMatchRequest.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
+                    },
+                    "415": {
+                        "description": "unsupported_media_type: the body is not JSON.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: the account looked up as much as it can for now. Carries Retry-After.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "imports_off: imports are switched off. import_busy: other imports are looking up games. Carries Retry-After, and asking again in time keeps the place in the queue.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/imports/undo": {
+            "post": {
+                "summary": "Takes back what one import did, up to 500 games a call.",
+                "operationId": "undoImport",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Send the same body again until done is true. Games the import added are removed, and games it moved or updated get back what they had. A game changed since the import is left as it is and counted in kept. So is a game while it is on a list that the player put it on after the import: taken off again, or its list deleted, it counts as untouched. The counts are the server's totals for the import, not for the request, so a lost answer is made up by asking again. It may take 25 seconds. Clients send one request at a time, with 30 seconds of patience. It works while imports are switched off. A kept game whose status is null is no longer in the library, so it did not stay. A change a device made and has not sent cannot be seen here. When it arrives, it is dropped for a game the undo removed, as after any removal. For a game that got earlier values back, it is dropped for those values and can still apply to the fields the undo did not restore. So an app with offline changes sends them before it offers undo.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ImportUndoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "What the undo has done so far.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportUndo"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_request: the body breaks a rule of ImportUndoRequest.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "undo_unavailable: there is nothing to undo under this id. The import began more than 7 days ago, also when it was undone before, it saved no game, its game records were dropped, or the account has no such import. Nothing is changed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
+                    },
+                    "415": {
+                        "description": "unsupported_media_type: the body is not JSON.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "rate_limited: too many requests. Carries Retry-After.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "library_busy: send the request again. It also answers a second call of an account while one works.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
+        "/v1/me/library/standings": {
+            "post": {
+                "summary": "Which of up to 100 games are in the library, and with which status.",
+                "operationId": "gameStandings",
+                "security": [
+                    {
+                        "bearer": []
+                    }
+                ],
+                "description": "Reads only. It is a POST so that the game IDs stay out of address logs.",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StandingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Only the games that are in the library.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StandingsAnswer"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "invalid_request: more than 100 IDs, or an ID that is not a whole number.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/PayloadTooLarge"
+                    },
+                    "default": {
+                        "$ref": "#/components/responses/Error"
+                    }
+                }
+            }
+        },
         "/v1/me/library/{gameId}": {
             "get": {
                 "summary": "One entry.",
@@ -3570,6 +3960,14 @@
                     "platform": {
                         "type": "string",
                         "description": "Short platform name, sent only with new_platform."
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },
@@ -3673,6 +4071,10 @@
                         "$ref": "#/components/schemas/Cover",
                         "description": "Game details only. The image for the top of the game's page: its key art when one fits a wide header, otherwise its first still screenshot, or the canonical game's when it has neither. Absent when there is none."
                     },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
                     "developers": {
                         "type": "array",
                         "items": {
@@ -3718,7 +4120,7 @@
                         "$ref": "#/components/schemas/GameRating"
                     },
                     "status": {
-                        "description": "Game details only. Unreleased or inactive status. Ignore unknown values.",
+                        "description": "In game details, and since 1.10.0 on the cards of the public game lists. Unreleased or inactive status. A card of an edition or update without one carries that of its game. Absent for a released game, and on a card also when unknown. Ignore unknown values.",
                         "type": "string"
                     },
                     "time_to_beat": {
@@ -3924,6 +4326,14 @@
                     "first_release_date": {
                         "type": "integer",
                         "description": "Unix time in seconds."
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details, or, for an edition or update without one, that of its game. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },
@@ -3938,6 +4348,14 @@
                     },
                     "cover": {
                         "$ref": "#/components/schemas/Cover"
+                    },
+                    "has_backdrop": {
+                        "type": "boolean",
+                        "description": "Since 1.10.0, on the cards of the public game lists, recommendations, and a game's family. Whether the game's details have a `backdrop`. Absent means unknown, not false, and it is always absent for an adult game."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Since 1.10.0. The `status` of the game's details. Absent for a released game, and when unknown. Ignore unknown values."
                     }
                 }
             },
@@ -4141,7 +4559,15 @@
                                     "handle_required",
                                     "handle_taken",
                                     "identity_in_use",
+                                    "import_busy",
+                                    "import_closed",
+                                    "import_daily_limit",
+                                    "import_full",
+                                    "import_mismatch",
+                                    "import_undone",
+                                    "imports_off",
                                     "internal",
+                                    "invalid_all_achievements",
                                     "invalid_bio",
                                     "invalid_change",
                                     "invalid_code",
@@ -4150,6 +4576,7 @@
                                     "invalid_dates",
                                     "invalid_description",
                                     "invalid_display_name",
+                                    "invalid_edition_id",
                                     "invalid_email",
                                     "invalid_email_code",
                                     "invalid_finished_on",
@@ -4162,6 +4589,7 @@
                                     "invalid_modified_at",
                                     "invalid_name",
                                     "invalid_notes",
+                                    "invalid_owned_copy",
                                     "invalid_platform_id",
                                     "invalid_public",
                                     "invalid_public_profile",
@@ -4205,6 +4633,7 @@
                                     "turnstile_failed",
                                     "unauthorized",
                                     "unavailable",
+                                    "undo_unavailable",
                                     "unknown_field",
                                     "unsupported_media_type",
                                     "upstream_unavailable"
@@ -4314,6 +4743,11 @@
                     },
                     "display_name": {
                         "type": "string"
+                    },
+                    "sign_up_key": {
+                        "type": "string",
+                        "description": "Optional. A key the client makes once for each sign-up flow: 32 bytes from a secure random source, as base64url without padding. Send it with the start, every resend, and the verify, and keep it in memory only. A code is then accepted only with the key of the start it was mailed for. Any other value is 400. API versions before 0.28.0 ignore it.",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
                     }
                 }
             },
@@ -4333,6 +4767,11 @@
                     "device_name": {
                         "type": "string",
                         "description": "A name for this device in the account's list of devices."
+                    },
+                    "sign_up_key": {
+                        "type": "string",
+                        "description": "Optional. The key the sign-up started with. Send it whenever the start sent one. A code is accepted only with the key of the start it was mailed for, and any other key is a wrong code (401 invalid_email_code).",
+                        "pattern": "^[A-Za-z0-9_-]{43}$"
                     }
                 }
             },
@@ -4609,6 +5048,23 @@
                     },
                     "updated_at": {
                         "type": "string"
+                    },
+                    "owned_copy": {
+                        "$ref": "#/components/schemas/OwnedCopy"
+                    },
+                    "edition_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "IGDB ID of the edition the player has. Private."
+                    },
+                    "all_achievements": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "True when the player earned every achievement or trophy, else null. Private."
                     }
                 }
             },
@@ -4671,6 +5127,23 @@
                         ],
                         "description": "Line breaks and tabs are the only control characters it may hold.",
                         "maxLength": 2000
+                    },
+                    "owned_copy": {
+                        "$ref": "#/components/schemas/OwnedCopy"
+                    },
+                    "edition_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "IGDB ID of the edition the player has. Private."
+                    },
+                    "all_achievements": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "True when the player earned every achievement or trophy, else null. Private."
                     }
                 }
             },
@@ -5101,6 +5574,30 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "rating": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "not_for_me",
+                            "mixed",
+                            "like",
+                            "love"
+                        ]
+                    },
+                    "hours": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "platform_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 }
             },
@@ -5329,6 +5826,21 @@
                                     "null"
                                 ],
                                 "maxLength": 2000
+                            },
+                            "owned_copy": {
+                                "$ref": "#/components/schemas/OwnedCopy"
+                            },
+                            "edition_id": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "all_achievements": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
                             },
                             "name": {
                                 "type": "string",
@@ -5830,6 +6342,614 @@
                             "null"
                         ],
                         "description": "Null on the last page. Opaque: it works only with the same handle, route, status, sort, and limit (400 invalid_cursor otherwise)."
+                    }
+                }
+            },
+            "ImportsInfo": {
+                "type": "object",
+                "required": [
+                    "now",
+                    "open",
+                    "limits",
+                    "sources",
+                    "recent"
+                ],
+                "properties": {
+                    "now": {
+                        "type": "string",
+                        "description": "The server's time, UTC, ISO 8601."
+                    },
+                    "open": {
+                        "type": "boolean",
+                        "description": "False while imports are switched off."
+                    },
+                    "limits": {
+                        "$ref": "#/components/schemas/ImportLimits"
+                    },
+                    "sources": {
+                        "$ref": "#/components/schemas/ImportSources"
+                    },
+                    "recent": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                            "$ref": "#/components/schemas/RecentImport"
+                        },
+                        "description": "The newest imports that added, moved or updated a game, newest first. Also the ones that were undone or can no longer be, which have no undo_until."
+                    }
+                }
+            },
+            "ImportLimits": {
+                "type": "object",
+                "required": [
+                    "rows_per_request",
+                    "rows_per_day",
+                    "imports_per_day"
+                ],
+                "properties": {
+                    "rows_per_request": {
+                        "type": "integer"
+                    },
+                    "rows_per_day": {
+                        "type": "integer"
+                    },
+                    "imports_per_day": {
+                        "type": "integer"
+                    },
+                    "match_ids_per_request": {
+                        "type": "integer",
+                        "description": "Absent on a server that cannot match."
+                    },
+                    "match_titles_per_request": {
+                        "type": "integer",
+                        "description": "Absent on a server that cannot match."
+                    }
+                }
+            },
+            "ImportSources": {
+                "type": "object",
+                "required": [
+                    "steam"
+                ],
+                "properties": {
+                    "steam": {
+                        "$ref": "#/components/schemas/ImportSourceState"
+                    }
+                }
+            },
+            "ImportSourceState": {
+                "type": "object",
+                "required": [
+                    "available",
+                    "connected"
+                ],
+                "properties": {
+                    "available": {
+                        "type": "boolean"
+                    },
+                    "connected": {
+                        "type": "boolean"
+                    }
+                }
+            },
+            "ImportRecord": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "source",
+                    "created_at",
+                    "added",
+                    "moved",
+                    "updated"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "picks",
+                            "file",
+                            "paste",
+                            "playnite",
+                            "steam"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "added": {
+                        "type": "integer"
+                    },
+                    "moved": {
+                        "type": "integer",
+                        "description": "Games that left the wishlist for the collection."
+                    },
+                    "updated": {
+                        "type": "integer"
+                    }
+                }
+            },
+            "RecentImport": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "source",
+                    "created_at",
+                    "added",
+                    "moved",
+                    "updated",
+                    "undo_until",
+                    "undo_started"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "picks",
+                            "file",
+                            "paste",
+                            "playnite",
+                            "steam"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "added": {
+                        "type": "integer"
+                    },
+                    "moved": {
+                        "type": "integer",
+                        "description": "Games that left the wishlist for the collection."
+                    },
+                    "updated": {
+                        "type": "integer"
+                    },
+                    "undo_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Until when the import can be undone, or null when it cannot. Read it, do not work it out from created_at. A very large later import can end the undo sooner."
+                    },
+                    "undo_started": {
+                        "type": "boolean",
+                        "description": "True while an undo of the import has begun and not finished. With undo_until set, sending the undo again finishes it."
+                    }
+                }
+            },
+            "ImportRequest": {
+                "type": "object",
+                "required": [
+                    "import_id",
+                    "started_at",
+                    "source",
+                    "mode",
+                    "games"
+                ],
+                "properties": {
+                    "import_id": {
+                        "type": "string",
+                        "description": "A UUID the client made, lowercase, not all zeros. Unique per user."
+                    },
+                    "started_at": {
+                        "type": "string",
+                        "description": "The now of the imports answer read when the import started. More than 5 minutes ahead of the server is refused."
+                    },
+                    "source": {
+                        "type": "string",
+                        "enum": [
+                            "picks",
+                            "file",
+                            "paste"
+                        ]
+                    },
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "fill",
+                            "replace"
+                        ],
+                        "description": "fill keeps what the library has. replace writes the fields a row has over the ones of a game that is there."
+                    },
+                    "games": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "description": "1 to 100 games, each once.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportRow"
+                        }
+                    }
+                }
+            },
+            "ImportRow": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "status"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9999999999
+                    },
+                    "status": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ]
+                    },
+                    "from_wishlist": {
+                        "type": "boolean",
+                        "description": "True when the player saw that the game leaves the wishlist. Without it a game on the wishlist stays there. Left out means false."
+                    },
+                    "rating": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "not_for_me",
+                            "mixed",
+                            "like",
+                            "love"
+                        ]
+                    },
+                    "hours": {
+                        "type": "number",
+                        "description": "0 to 99999.9, one decimal at most."
+                    },
+                    "platform_id": {
+                        "type": "integer"
+                    },
+                    "started_on": {
+                        "type": "string"
+                    },
+                    "finished_on": {
+                        "type": "string"
+                    },
+                    "notes": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "Line breaks and tabs are the only control characters it may hold."
+                    },
+                    "owned_copy": {
+                        "$ref": "#/components/schemas/OwnedCopy"
+                    },
+                    "all_achievements": {
+                        "type": "boolean",
+                        "description": "Only true is accepted."
+                    },
+                    "keep_status": {
+                        "type": "boolean",
+                        "description": "True when the player's list said nothing about the status. In mode replace a game in the collection then keeps its own. Left out means false."
+                    }
+                }
+            },
+            "ImportAnswer": {
+                "type": "object",
+                "required": [
+                    "import",
+                    "results"
+                ],
+                "properties": {
+                    "import": {
+                        "$ref": "#/components/schemas/ImportRecord"
+                    },
+                    "results": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/ImportRowResult"
+                        }
+                    }
+                }
+            },
+            "ImportUndoRequest": {
+                "type": "object",
+                "required": [
+                    "import_id"
+                ],
+                "properties": {
+                    "import_id": {
+                        "type": "string",
+                        "description": "The id the import was saved under."
+                    }
+                }
+            },
+            "ImportUndo": {
+                "type": "object",
+                "required": [
+                    "done",
+                    "undone",
+                    "kept",
+                    "remaining",
+                    "kept_games"
+                ],
+                "properties": {
+                    "done": {
+                        "type": "boolean",
+                        "description": "True when nothing remains."
+                    },
+                    "undone": {
+                        "type": "integer",
+                        "description": "Games taken back so far."
+                    },
+                    "kept": {
+                        "type": "integer",
+                        "description": "Games left as they are, because they changed since."
+                    },
+                    "remaining": {
+                        "type": "integer",
+                        "description": "Games still to take back."
+                    },
+                    "kept_games": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "description": "The kept games that are still in the library come first.",
+                        "items": {
+                            "$ref": "#/components/schemas/KeptGame"
+                        }
+                    }
+                }
+            },
+            "KeptGame": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "status"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ],
+                        "description": "The game's status now, or null when it is no longer in the library."
+                    },
+                    "game": {
+                        "$ref": "#/components/schemas/LibraryGame",
+                        "description": "Left out when IGDB no longer knows the game."
+                    }
+                }
+            },
+            "ImportRowResult": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "result",
+                    "status"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "result": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "added",
+                            "moved",
+                            "updated",
+                            "unchanged",
+                            "rejected",
+                            "deferred"
+                        ],
+                        "description": "rejected and deferred are not stored, so the same import can try the game again."
+                    },
+                    "code": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "library_full",
+                            "game_not_found",
+                            "invalid_dates"
+                        ]
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ],
+                        "description": "The game's status now, or null when it is not in the library."
+                    }
+                }
+            },
+            "ImportMatchRequest": {
+                "type": "object",
+                "required": [
+                    "rows"
+                ],
+                "properties": {
+                    "rows": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "description": "1 to 100 rows, of which at most 50 without igdb_game_id.",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportMatchRow"
+                        }
+                    }
+                }
+            },
+            "ImportMatchRow": {
+                "type": "object",
+                "description": "Has igdb_game_id, title or both.",
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9999999999
+                    },
+                    "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200,
+                        "description": "No control characters. With igdb_game_id it only checks that the ID is the game the row means."
+                    }
+                }
+            },
+            "ImportMatchAnswer": {
+                "type": "object",
+                "required": [
+                    "results"
+                ],
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/ImportMatch"
+                        }
+                    }
+                }
+            },
+            "ImportMatch": {
+                "type": "object",
+                "required": [
+                    "result",
+                    "games"
+                ],
+                "properties": {
+                    "result": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "matched",
+                            "choose",
+                            "not_found",
+                            "unavailable"
+                        ],
+                        "description": "matched: one game, the only one that fits. choose: 1 to 5 games for the player to pick from. not_found: IGDB has no such game. unavailable: IGDB did not answer, so ask again. A client treats a value it does not know as unavailable."
+                    },
+                    "games": {
+                        "type": "array",
+                        "maxItems": 5,
+                        "description": "id, name, cover, first_release_date and platforms. A game found by its ID has no platforms.",
+                        "items": {
+                            "$ref": "#/components/schemas/GameItem"
+                        }
+                    }
+                }
+            },
+            "StandingsRequest": {
+                "type": "object",
+                "required": [
+                    "ids"
+                ],
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9999999999
+                        }
+                    }
+                }
+            },
+            "StandingsAnswer": {
+                "type": "object",
+                "required": [
+                    "games"
+                ],
+                "properties": {
+                    "games": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                            "$ref": "#/components/schemas/LibraryStanding"
+                        }
+                    }
+                }
+            },
+            "LibraryStanding": {
+                "type": "object",
+                "required": [
+                    "igdb_game_id",
+                    "status"
+                ],
+                "properties": {
+                    "igdb_game_id": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "backlog",
+                            "playing",
+                            "paused",
+                            "completed",
+                            "dropped",
+                            "wishlist"
+                        ]
+                    }
+                }
+            },
+            "OwnedCopy": {
+                "type": [
+                    "object",
+                    "null"
+                ],
+                "description": "How the player has the game. Private.",
+                "required": [
+                    "kind",
+                    "places"
+                ],
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "x-extensible-enum": [
+                            "digital",
+                            "physical",
+                            "subscription",
+                            "borrowed"
+                        ]
+                    },
+                    "places": {
+                        "type": "array",
+                        "maxItems": 7,
+                        "description": "Stores for digital, services for subscription, none for the other kinds.",
+                        "items": {
+                            "type": "string",
+                            "x-extensible-enum": [
+                                "steam",
+                                "gog",
+                                "epic",
+                                "playstation",
+                                "microsoft",
+                                "nintendo",
+                                "ps_plus",
+                                "game_pass",
+                                "ea_play",
+                                "ubisoft_plus",
+                                "other"
+                            ]
+                        }
                     }
                 }
             }

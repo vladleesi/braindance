@@ -20,7 +20,7 @@ object AnalyticsChoice {
      * The version of the text that explains what counting collects. Raise it when that text changes in a way that
      * needs a new answer, and every answer given under an earlier version asks again.
      */
-    const val TEXT_VERSION = 1
+    const val TEXT_VERSION = 2
 
     /** How many months a No thanks holds before the question comes again. */
     const val DENY_LASTS_MONTHS = 6

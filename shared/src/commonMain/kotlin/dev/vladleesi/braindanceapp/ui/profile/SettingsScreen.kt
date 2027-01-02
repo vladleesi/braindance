@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +70,7 @@ import dev.vladleesi.braindanceapp.resources.profile_version_staging
 import dev.vladleesi.braindanceapp.resources.profile_whats_new
 import dev.vladleesi.braindanceapp.resources.settings_github
 import dev.vladleesi.braindanceapp.resources.settings_guest_description
+import dev.vladleesi.braindanceapp.resources.settings_kicker
 import dev.vladleesi.braindanceapp.resources.settings_public_profile
 import dev.vladleesi.braindanceapp.resources.settings_public_profile_detail
 import dev.vladleesi.braindanceapp.resources.settings_security
@@ -86,10 +88,12 @@ import dev.vladleesi.braindanceapp.ui.account.SignOutGateDialog
 import dev.vladleesi.braindanceapp.ui.auth.AuthPage
 import dev.vladleesi.braindanceapp.ui.components.ButtonSize
 import dev.vladleesi.braindanceapp.ui.components.CommunityLinks
-import dev.vladleesi.braindanceapp.ui.components.NewTag
 import dev.vladleesi.braindanceapp.ui.components.PreviewProjectLinks
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.ProjectLinks
+import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagSize
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.ThemeSegments
 import dev.vladleesi.braindanceapp.ui.components.TonalButton
 import dev.vladleesi.braindanceapp.ui.components.rememberCommunityLinks
@@ -201,10 +205,10 @@ internal fun SettingsContent(
     val signedIn = account as? ProfileAccount.SignedIn
     AuthPage(
         title = stringResource(Res.string.profile_settings),
+        kicker = stringResource(Res.string.settings_kicker),
         onBackButtonPressed = onBackButtonPressed,
         modifier = modifier,
         spacing = Dimens.space6,
-        compactTop = true,
     ) {
         if (signedIn != null) {
             AccountCard(account = signedIn, onClick = onOpenOwnProfile)
@@ -242,9 +246,7 @@ internal fun SettingsContent(
                     contentDescription = null,
                     tint = text,
                     modifier =
-                        Modifier.size(
-                            Dimens.space5 - Dimens.micro,
-                        ),
+                        Modifier.size(Dimens.space5 - Dimens.micro),
                 )
                 Text(
                     text = stringResource(Res.string.account_sign_out),
@@ -389,8 +391,10 @@ private fun AboutSection(
                 )
                 // WebMSettings pads the tag 4 dp on its right, before the chevron.
                 if (changelogIsNew) {
-                    NewTag(
+                    Tag(
                         text = stringResource(Res.string.profile_new_tag),
+                        tone = TagTone.Yellow,
+                        size = TagSize.Small,
                         description = stringResource(Res.string.profile_new_release),
                         modifier = Modifier.padding(end = Dimens.space1),
                     )

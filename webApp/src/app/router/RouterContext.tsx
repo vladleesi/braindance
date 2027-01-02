@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
-import { createContext, type ReactNode, useContext, useSyncExternalStore } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import type { Disposable, Router, RouterLocation } from "./router";
 
 const RouterContext = createContext<Router | null>(null);
@@ -48,4 +48,12 @@ export function useOverlay(): { overlay: string | null; open: (name: string) => 
     const router = useRouter();
     const { overlay } = useLocation();
     return { overlay, open: (name) => router.openOverlay(name), close: () => router.closeOverlay() };
+}
+
+/** Makes the browser's Back call [onClose] while the calling dialog or sheet is on screen, in place of leaving the page. */
+export function useCloseOnBack(onClose: () => void): void {
+    const router = useRouter();
+    const close = useRef(onClose);
+    close.current = onClose;
+    useEffect(() => router.holdDialog(() => close.current()), [router]);
 }

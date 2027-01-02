@@ -23,7 +23,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.vladleesi.braindanceapp.data.library.LibraryRepository
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import kotlinx.datetime.TimeZone
 
 /** A phone's width, so a row is as wide as it is on the device the design was drawn for. */
@@ -42,7 +42,7 @@ internal const val FRAME_TAG = "frame"
 
 /** The parts of a Library over [repository], with every day read in UTC so a test's dates do not move with the host. */
 internal fun utcParts(
-    repository: LibraryRepository,
+    repository: OfflineLibrary,
     sync: FakeLibrarySync = FakeLibrarySync(),
 ): LibraryParts = libraryParts(repository, sync, zone = { TimeZone.UTC })
 

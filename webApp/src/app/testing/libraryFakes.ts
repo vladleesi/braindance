@@ -24,6 +24,7 @@ import {
 import { vi } from "vitest";
 import { LibraryViewKind } from "../bridge/preferences";
 import { LIST_ID, libraryListView, libraryView, pickerView } from "./libraryViews";
+import { fakeGameLog } from "./logFakes";
 import { FakeObservable } from "./observable";
 
 export {
@@ -73,6 +74,7 @@ export interface FakeLibrary {
     picker: FakePicker;
     dispose: ReturnType<typeof vi.fn>;
     revalidate: ReturnType<typeof vi.fn>;
+    hide: ReturnType<typeof vi.fn>;
     setSort: ReturnType<typeof vi.fn>;
     setSearch: ReturnType<typeof vi.fn>;
     loadMore: ReturnType<typeof vi.fn>;
@@ -87,6 +89,7 @@ export function fakeLibrary(section: LibrarySection): FakeLibrary {
         picker: fakePicker(),
         dispose: vi.fn(),
         revalidate: vi.fn(),
+        hide: vi.fn(),
         setSort: vi.fn(),
         setSearch: vi.fn(),
         loadMore: vi.fn(),
@@ -101,13 +104,13 @@ export interface FakeLibraryList {
     picker: FakePicker;
     dispose: ReturnType<typeof vi.fn>;
     revalidate: ReturnType<typeof vi.fn>;
+    hide: ReturnType<typeof vi.fn>;
     setSort: ReturnType<typeof vi.fn>;
     setSearch: ReturnType<typeof vi.fn>;
     loadMore: ReturnType<typeof vi.fn>;
     retry: ReturnType<typeof vi.fn>;
     createList: ReturnType<typeof vi.fn>;
-    edit: ReturnType<typeof vi.fn>;
-    setPublic: ReturnType<typeof vi.fn>;
+    save: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
 }
 
@@ -118,13 +121,13 @@ export function fakeLibraryList(listId: string): FakeLibraryList {
         picker: fakePicker(),
         dispose: vi.fn(),
         revalidate: vi.fn(),
+        hide: vi.fn(),
         setSort: vi.fn(),
         setSearch: vi.fn(),
         loadMore: vi.fn(),
         retry: vi.fn(),
         createList: vi.fn(() => ({ id: LIST_ID, problem: null, path: `/lists/${LIST_ID}` })),
-        edit: vi.fn(() => null),
-        setPublic: vi.fn(),
+        save: vi.fn(),
         delete: vi.fn(),
     };
 }
@@ -181,6 +184,7 @@ export function fakeLibraryParts() {
     const parts = {
         libraryNotices: notices,
         libraryRules: { maxName: 60, maxDescription: 300, maxSearch: 100 },
+        toastRules: { shownMillis: 4000, shownWithActionMillis: 6000 },
         openLibrary: vi.fn((section: LibrarySection): LibraryScreen => {
             const screen = fakeLibrary(section);
             libraries.push(screen);
@@ -204,5 +208,6 @@ export function fakeGameLibrary(gameId: number) {
         toggleWishlist: vi.fn(),
         retryLibrary: vi.fn(),
         libraryGameId: gameId,
+        log: fakeGameLog(),
     };
 }

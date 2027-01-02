@@ -29,9 +29,7 @@ class SessionEndWipeTest {
             // SQLite may keep any of these next to the database, so each one must go.
             DATABASE_FILE_SUFFIXES.forEach { suffix ->
                 if (!fileExists(harness.files.path + suffix)) {
-                    createEmptyFile(
-                        harness.files.path + suffix,
-                    )
+                    createEmptyFile(harness.files.path + suffix)
                 }
             }
 

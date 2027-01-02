@@ -1,7 +1,6 @@
 # Git operations
 
-- Write concise, descriptive subjects in project style. Check instructions,
-  tooling or history if unclear.
+- Write concise, descriptive subjects.
 - For large changes reviewed per commit or PR, propose splits by dependency,
   never by size alone. Explain impractical splits. Each commit must build and
   pass its required checks.

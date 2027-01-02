@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
@@ -49,6 +50,7 @@ class RemoteLibraryRepositoryTest {
             endSession = { sessionEndedCalls += 1 },
             scope = scope,
             timeSource = time,
+            analytics = noAnalytics,
         )
 
     private fun test(block: suspend TestScope.() -> Unit) =
@@ -281,9 +283,7 @@ class RemoteLibraryRepositoryTest {
         test {
             known()
             backend.intercept = { call ->
-                if (call.method == "PATCH" ||
-                    call.path == "v1/me/games/7"
-                ) {
+                if (call.method == "PATCH" || call.path == "v1/me/games/7") {
                     throw FakeLibraryBackend.LostAnswer()
                 } else {
                     null
@@ -409,7 +409,15 @@ class RemoteLibraryRepositoryTest {
         test {
             // The session flow never tells the repository about a change, so only the check before sending can stop it.
             val silent = SilentSession(AuthState.SignedIn("ann"))
-            val own = RemoteLibraryRepository(backend.remote, silent, endSession = {}, scope = scope, timeSource = time)
+            val own =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    silent,
+                    endSession = {},
+                    scope = scope,
+                    timeSource = time,
+                    analytics = noAnalytics,
+                )
             own.readGame(GAME)
             settle()
             own.setStatus(GAME, LibraryStatus.Playing)
@@ -441,9 +449,7 @@ class RemoteLibraryRepositoryTest {
             repository.refreshSummary()
             backend.intercept =
                 { call ->
-                    if (call.path ==
-                        "v1/me/library/overview"
-                    ) {
+                    if (call.path == "v1/me/library/overview") {
                         Reply(HttpStatusCode.NotModified, "", mapOf("ETag" to "\"s1\""))
                     } else {
                         null

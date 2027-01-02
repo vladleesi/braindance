@@ -1,0 +1,365 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "notes",
+                "title",
+                "platform",
+                "startedOn",
+                "finishedOn",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "store",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Playing and Completed",
+                    null
+                ],
+                [
+                    "Retired",
+                    "dropped"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "word",
+                "word": "Playing and Completed",
+                "rows": 2,
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 6,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Playing and Completed",
+                    "Playing and Completed",
+                    "Playing and Completed"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "0/100",
+                    "80/100",
+                    "0/100"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "11:00:00"
+                ]
+            },
+            {
+                "name": "Notes",
+                "examples": []
+            },
+            {
+                "name": "Title",
+                "examples": [
+                    "Lantern Deep",
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Platform",
+                "examples": [
+                    "PC",
+                    "PC",
+                    "PlayStation 4"
+                ]
+            },
+            {
+                "name": "Start Date",
+                "examples": []
+            },
+            {
+                "name": "Completion Date",
+                "examples": [
+                    "2025-04-02"
+                ]
+            },
+            {
+                "name": "Playthrough",
+                "examples": []
+            },
+            {
+                "name": "Main Story Notes",
+                "examples": []
+            },
+            {
+                "name": "Main + Sides Notes",
+                "examples": []
+            },
+            {
+                "name": "Completionist Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed Any%",
+                "examples": [
+                    "--",
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed Any% Notes",
+                "examples": []
+            },
+            {
+                "name": "Speed 100%",
+                "examples": [
+                    "--",
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Speed 100% Notes",
+                "examples": []
+            },
+            {
+                "name": "Co-Op",
+                "examples": [
+                    "--",
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Multi-Player",
+                "examples": [
+                    "--",
+                    "--",
+                    "--"
+                ]
+            },
+            {
+                "name": "Storefront",
+                "examples": []
+            },
+            {
+                "name": "Added",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            },
+            {
+                "name": "Updated",
+                "examples": [
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00",
+                    "2026-01-02 10:00:00"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "hltb",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "notes",
+            "title",
+            "platform",
+            "startedOn",
+            "finishedOn",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "store",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Playing and Completed",
+                "paused"
+            ],
+            [
+                "Retired",
+                "dropped"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Lantern Deep",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": "like",
+            "hours": 11,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": "2025-04-02",
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Orchard Run",
+            "gameId": null,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 48,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Quarry Song",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Quarry Song",
+            "gameId": null,
+            "status": "dropped",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": 6,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "statusPicked",
+            "rows": [
+                6
+            ],
+            "example": "Backlog"
+        },
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                3
+            ],
+            "example": "80/100"
+        }
+    ]
+}

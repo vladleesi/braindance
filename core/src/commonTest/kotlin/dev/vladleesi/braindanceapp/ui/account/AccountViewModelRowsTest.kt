@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.account
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthProblem
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
@@ -32,7 +33,11 @@ class AccountViewModelRowsTest : ViewModelTest() {
         val client = mockBackendClient(dispatcher) { respondJson("{}", HttpStatusCode.NotFound) }
         val remote = AuthRemote(client)
         val session = SessionManager(remote, MemoryTokenStore(), clock = clock)
-        return AccountViewModel(AuthRepository(remote, session, DeviceName { null }), clock = clock, zone = zone)
+        return AccountViewModel(
+            AuthRepository(remote, session, DeviceName { null }, analytics = noAnalytics),
+            clock = clock,
+            zone = zone,
+        )
     }
 
     @Test

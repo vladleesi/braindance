@@ -24,8 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,29 +36,30 @@ import dev.vladleesi.braindanceapp.resources.Res
 import dev.vladleesi.braindanceapp.resources.event_dates_range
 import dev.vladleesi.braindanceapp.resources.event_fact_date
 import dev.vladleesi.braindanceapp.resources.event_fact_time
+import dev.vladleesi.braindanceapp.resources.event_open_stream
 import dev.vladleesi.braindanceapp.resources.event_time_your_zone
 import dev.vladleesi.braindanceapp.resources.event_watch
-import dev.vladleesi.braindanceapp.ui.components.ButtonPalette
 import dev.vladleesi.braindanceapp.ui.components.PrimaryButton
 import dev.vladleesi.braindanceapp.ui.components.SpacerTopBarWithStatusBarInsets
 import dev.vladleesi.braindanceapp.ui.components.Tag
+import dev.vladleesi.braindanceapp.ui.components.TagTone
 import dev.vladleesi.braindanceapp.ui.components.label
 import dev.vladleesi.braindanceapp.ui.components.pageColumn
 import dev.vladleesi.braindanceapp.ui.components.pageContentWidth
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.game.Fact
 import dev.vladleesi.braindanceapp.ui.game.FactValue
+import dev.vladleesi.braindanceapp.ui.game.bottomLine
 import dev.vladleesi.braindanceapp.ui.game.hairlines
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroControl
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.control
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.icons.ArrowUpRight
+import dev.vladleesi.braindanceapp.ui.style.line
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.eventTimeRange
 import dev.vladleesi.braindanceapp.utils.rememberCachedImageRequest
 import org.jetbrains.compose.resources.stringResource
@@ -77,10 +80,11 @@ private const val SKELETON_TITLE_FRACTION = 0.7f
 private const val SKELETON_FACTS_FRACTION = 0.5f
 
 /**
- * The top of the event screen. It is Ink in both themes: the logo, the status, the name, the date and time, and the
- * action that opens the stream. It starts under the top bar and the status bar, so the back and share controls sit on
- * it. [BesideLogoMinWidth] of page width puts the text beside the logo; below it the logo spans the width and the
- * facts become a row between hairlines. The time says "your time" only beside the logo, where there is room.
+ * The top of the event screen, in the theme's own colors with a 1 dp line at its end: the logo, or the date plate of an
+ * event without one, the status, the name, the date and time, and the action that opens the stream. It starts under the
+ * top bar and the status bar. From [BesideLogoMinWidth] of page width the text is beside the logo. Under it the logo
+ * spans the width and the facts become a row between hairlines. The time says "your time" only beside the logo, where
+ * there is room.
  */
 @Composable
 internal fun EventHero(
@@ -88,12 +92,12 @@ internal fun EventHero(
     onWatch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    EventHeroLayout(modifier = modifier, logo = { EventHeroLogo(event.logoUrl, it) }) { textModifier, expanded ->
+    EventHeroLayout(modifier = modifier, logo = { EventHeroArt(event, it) }) { textModifier, expanded ->
         EventHeroText(event, onWatch, textModifier, expanded)
     }
 }
 
-/** The hero's shape before the event arrives, in the hero's own neutral, so nothing moves when it does. */
+/** The hero's shape before the event arrives, in the theme's neutral, so nothing moves when it does. */
 @Composable
 internal fun EventHeroSkeleton(modifier: Modifier = Modifier) {
     EventHeroLayout(modifier = modifier, logo = {
@@ -104,8 +108,7 @@ internal fun EventHeroSkeleton(modifier: Modifier = Modifier) {
 }
 
 /**
- * The event's logo in a 16:9 frame in the hero's own neutral, so it looks the same in both themes, as the event cards
- * have it. A logo of another shape shows whole inside it.
+ * The event's logo in a 16:9 frame, as the event cards have it. A logo of another shape shows whole inside it.
  */
 @Composable
 internal fun EventHeroLogo(
@@ -116,8 +119,22 @@ internal fun EventHeroLogo(
         model = rememberCachedImageRequest(data = url, memoryCacheKey = "event-hero-$url"),
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        modifier = modifier.aspectRatio(LOGO_ASPECT_RATIO).clip(CornerShapes.small).background(heroControl),
+        modifier = modifier.aspectRatio(LOGO_ASPECT_RATIO).clip(CornerShapes.small).background(control),
     )
+}
+
+/** The event's logo, or a plate with its date when it has none. */
+@Composable
+private fun EventHeroArt(
+    event: EventCardModel,
+    modifier: Modifier,
+) {
+    val date = plateDate(event.startDateIso)
+    if (event.logoUrl.isBlank() && date != null) {
+        DatePlate(day = date, modifier = modifier.aspectRatio(LOGO_ASPECT_RATIO).clip(CornerShapes.small))
+    } else {
+        EventHeroLogo(event.logoUrl, modifier)
+    }
 }
 
 @Composable
@@ -127,7 +144,7 @@ private fun EventHeroLayout(
     text: @Composable (Modifier, expanded: Boolean) -> Unit,
 ) {
     val gutter = pageGutter()
-    BoxWithConstraints(modifier.fillMaxWidth().background(hero)) {
+    BoxWithConstraints(modifier.fillMaxWidth().bottomLine(line)) {
         val expanded = pageContentWidth(maxWidth, gutter) >= BesideLogoMinWidth
         Column(Modifier.pageColumn(gutter).fillMaxWidth()) {
             SpacerTopBarWithStatusBarInsets()
@@ -142,11 +159,11 @@ private fun EventHeroLayout(
                 }
                 Spacer(Modifier.height(Dimens.space12))
             } else {
-                Spacer(Modifier.height(Dimens.space4))
+                Spacer(Modifier.height(Dimens.space1))
                 logo(Modifier.fillMaxWidth())
                 Spacer(Modifier.height(Dimens.space4))
                 text(Modifier.fillMaxWidth(), false)
-                Spacer(Modifier.height(Dimens.space4))
+                Spacer(Modifier.height(Dimens.space6))
             }
         }
     }
@@ -162,17 +179,19 @@ private fun EventHeroText(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Dimens.space4)) {
         Tag(
             text = stringResource(event.status.label),
-            color = if (event.status == EventStatus.LIVE) heroText else heroTextMuted,
-            borderColor = heroLine,
+            tone = if (event.status == EventStatus.LIVE) TagTone.Yellow else TagTone.Outline,
+            color = textMuted,
         )
         Text(
             text = event.name,
-            style = if (expanded) productType.display else productType.titleMobile,
-            color = heroText,
+            style =
+                (if (expanded) productType.display else productType.titleMobile)
+                    .copy(lineBreak = LineBreak.Heading),
+            color = foreground,
             modifier = Modifier.semantics { heading() },
         )
         EventFacts(event, expanded)
-        event.watchUrl?.let { url -> EventWatchButton(fullWidth = !expanded, onClick = { onWatch(url) }) }
+        event.watchUrl?.let { url -> EventWatchButton(event.status, fullWidth = !expanded, onClick = { onWatch(url) }) }
     }
 }
 
@@ -199,7 +218,7 @@ private fun EventFacts(
         }
     } else {
         Row(
-            modifier = Modifier.fillMaxWidth().hairlines().padding(vertical = Dimens.space3 + Dimens.micro),
+            modifier = Modifier.fillMaxWidth().hairlines(line).padding(vertical = Dimens.space3 + Dimens.micro),
             horizontalArrangement = Arrangement.spacedBy(Dimens.space4),
         ) {
             Box(Modifier.weight(1f)) { dateFact() }
@@ -210,13 +229,20 @@ private fun EventFacts(
 
 @Composable
 private fun EventWatchButton(
+    status: EventStatus,
     fullWidth: Boolean,
     onClick: () -> Unit,
 ) {
     PrimaryButton(
-        text = stringResource(Res.string.event_watch),
+        text =
+            stringResource(
+                if (status == EventStatus.UPCOMING) {
+                    Res.string.event_open_stream
+                } else {
+                    Res.string.event_watch
+                },
+            ),
         onClick = onClick,
-        palette = ButtonPalette.OnDarkBackground,
         trailingIcon = ArrowUpRight,
         modifier =
             Modifier
@@ -253,7 +279,7 @@ private fun HeroBlock(
     modifier: Modifier,
     shape: androidx.compose.ui.graphics.Shape = CornerShapes.small,
 ) {
-    Box(modifier.background(heroControl, shape))
+    Box(modifier.background(control, shape))
 }
 
 private val PreviewWidthCompact: Dp = 390.dp

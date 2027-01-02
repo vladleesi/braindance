@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 /** The answer of `/v1/games/top-of-year`: the best rated games and the [year] they were released in. */
 @Serializable
-data class TopGamesResponse(
+class TopGamesResponse(
     val year: Int,
     val games: List<GameItem>,
 )

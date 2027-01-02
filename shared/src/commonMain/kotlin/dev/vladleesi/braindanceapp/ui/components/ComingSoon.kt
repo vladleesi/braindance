@@ -4,15 +4,16 @@ package dev.vladleesi.braindanceapp.ui.components
 
 import Bell
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.material.SnackbarDuration
@@ -24,8 +25,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -40,8 +43,10 @@ import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
-import dev.vladleesi.braindanceapp.ui.style.disabledText
+import dev.vladleesi.braindanceapp.ui.style.control
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.icons.ChevronDown
 import dev.vladleesi.braindanceapp.ui.style.icons.Clock
 import dev.vladleesi.braindanceapp.ui.style.inverse
 import dev.vladleesi.braindanceapp.ui.style.inverseText
@@ -52,7 +57,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /*
- * Placeholders for planned features. They are visibly marked or disabled, never clickable without an effect, and
+ * Placeholders for planned features. They are visibly marked, a press always says they are on their way, and they
  * hold no state, so they can be replaced one by one as the features arrive.
  */
 
@@ -62,7 +67,7 @@ val ComingSoonCardMaxWidth = 560.dp
 /** The "Coming soon" [Tag]. */
 @Composable
 fun ComingSoonLabel(modifier: Modifier = Modifier) {
-    StatusBadge(text = stringResource(Res.string.coming_soon), modifier = modifier)
+    Tag(text = stringResource(Res.string.coming_soon), modifier = modifier)
 }
 
 /**
@@ -100,7 +105,7 @@ fun ComingSoonCard(
                 Text(text = description, style = productType.caption, color = secondaryText)
             }
             action?.invoke()
-            StatusBadge(text = stringResource(Res.string.coming_soon_short), small = true)
+            Tag(text = stringResource(Res.string.coming_soon_short), size = TagSize.Small)
         }
     }
 }
@@ -116,35 +121,46 @@ private fun PlaceholderIcon(
     ) { Icon(icon, contentDescription = null, tint = secondaryText) }
 }
 
-/** A disabled icon button for a planned feature; [label] names it for accessibility and says it is coming soon. */
+/** An icon button for a planned feature. [label] names it and says it is coming soon, which a press
+ * shows too. [filled] draws it as a round button, as beside a search field. */
 @Composable
 fun ComingSoonAction(
     imageVector: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
+    filled: Boolean = false,
 ) {
-    IconButton(onClick = {}, modifier = modifier, enabled = false) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = label,
-            tint = disabledText,
-        )
+    IconButton(onClick = rememberComingSoonAction(label), modifier = modifier) {
+        Box(
+            modifier =
+                Modifier
+                    .size(Dimens.touchMin)
+                    .background(if (filled) control else Color.Transparent, CornerShapes.pill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = label,
+                tint = if (filled) foreground else secondaryText,
+            )
+        }
     }
 }
 
-/** Non-interactive chips showing the filters or categories a planned feature will offer. */
+/** The filters a planned feature will offer, as round controls that open later. A press says so with [note]. */
 @Composable
-fun PlaceholderChips(
+internal fun PlaceholderChips(
     labels: List<String>,
+    note: String,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
+    val sayComingSoon = rememberComingSoonAction(note)
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()).padding(horizontal = pageGutter()),
         horizontalArrangement = Arrangement.spacedBy(Dimens.space2),
-        verticalArrangement = Arrangement.spacedBy(Dimens.space2),
     ) {
         labels.forEach { label ->
-            Tag(text = label)
+            Chip(text = label, onClick = sayComingSoon, trailingIcon = ChevronDown, minHeight = PlannedChipHeight)
         }
     }
 }
@@ -214,7 +230,7 @@ internal fun ComingSoonPreview() {
         ) {
             ComingSoonNote(text = "Accounts are coming soon")
             ComingSoonAction(imageVector = Bell, label = "Notifications")
-            PlaceholderChips(labels = listOf("Platform", "Genre", "Release date"))
+            PlaceholderChips(labels = listOf("Platform", "Genre", "Release date"), note = "Filters are coming soon")
             ComingSoonCard(title = "Find your next game", description = "Recommendations based on what you play.")
         }
     }

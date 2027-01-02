@@ -29,6 +29,7 @@ class GiveawayHeroTest {
                         details = details(GiveawayEnding.EndsOn(date = LocalDate(2026, 11, 18), daysLeft = 1)),
                         expanded = false,
                         onGetGiveaway = { opened++ },
+                        onSeeCurrent = {},
                     )
                 }
             }
@@ -39,14 +40,21 @@ class GiveawayHeroTest {
         }
 
     @Test
-    fun anEndedGiveawayDisablesItsActionAndSaysSo() =
+    fun anEndedGiveawaySaysSoAndLeadsToTheCurrentOnesInstead() =
         runComposeUiTest {
             var opened = 0
+            var current = 0
             setContent {
                 BraindanceTheme {
                     val ended = GiveawayEnding.Ended(date = LocalDate(2026, 11, 10))
                     Column {
-                        GiveawayHero(id = 1, details = details(ended), expanded = true, onGetGiveaway = { opened++ })
+                        GiveawayHero(
+                            id = 1,
+                            details = details(ended),
+                            expanded = true,
+                            onGetGiveaway = { opened++ },
+                            onSeeCurrent = { current++ },
+                        )
                         GiveawayFactsCard(
                             ending = ended,
                             claimedCount = 12_500,
@@ -57,11 +65,13 @@ class GiveawayHeroTest {
                 }
             }
 
+            onNodeWithText("Get giveaway").assertDoesNotExist()
             onNodeWithText("Giveaway ended").assertIsNotEnabled().performClick()
-            assertEquals(0, opened)
-            // The hero's tag and the facts both say it is over; the facts also keep the day it ended.
-            onAllNodesWithText("Ended", useUnmergedTree = true).assertCountEquals(2)
-            onNodeWithText("Nov 10, 2026", useUnmergedTree = true).assertExists()
+            onNodeWithText("See current giveaways").performClick()
+            assertEquals(0 to 1, opened to current)
+            // The tag says it is over, and the hero's facts and the card's both name the day it ended.
+            onAllNodesWithText("Ended", useUnmergedTree = true).assertCountEquals(3)
+            onAllNodesWithText("Nov 10, 2026", useUnmergedTree = true).assertCountEquals(2)
             onNodeWithText("12,500+ players", useUnmergedTree = true).assertExists()
             onNodeWithText("PC, Epic Games Store", useUnmergedTree = true).assertExists()
         }
@@ -76,6 +86,7 @@ class GiveawayHeroTest {
                         details = details(GiveawayEnding.OpenEnded),
                         expanded = false,
                         onGetGiveaway = null,
+                        onSeeCurrent = {},
                     )
                 }
             }

@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.get
 import kotlinx.coroutines.CompletableDeferred
@@ -245,7 +246,11 @@ class SessionGuardTest {
 
             assertFollows(one, one.repository.passwordSignIn("ann@example.test", "pw"), "v1/auth/password")
             one.events.clear()
-            assertFollows(one, one.repository.emailVerify("ann@example.test", "123456"), "v1/auth/email/verify")
+            assertFollows(
+                one,
+                one.repository.emailVerify("ann@example.test", "123456", TEST_SIGN_UP_KEY),
+                "v1/auth/email/verify",
+            )
             one.events.clear()
             assertFollows(one, one.repository.verifyAuthenticatorCode(null, "123456"), "v1/auth/mfa/verify")
             one.events.clear()

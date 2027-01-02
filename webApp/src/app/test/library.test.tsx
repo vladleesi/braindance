@@ -2,17 +2,22 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { LibrarySection, LibrarySortKey, ListProblemKey, LoadStatus, MoreKind } from "braindance";
-import { describe, expect, it, vi } from "vitest";
+import { LibrarySection, LibrarySortKey, LoadStatus, MoreKind } from "braindance";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { App } from "../App";
 import { LibraryViewKind } from "../bridge/preferences";
+import { shareStrings } from "../components/browse/share";
 import { libraryStrings } from "../components/library/libraryStrings";
+import { preloadPage } from "../router/pages";
+import { Router } from "../router/router";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
 import { type FakeApp, fakeApp } from "../testing/fakes";
 import {
     ErrorKind,
+    type FakeLibrary,
     type fakeLibrary,
     LIST_ID,
     LibraryAccountKind,
@@ -23,7 +28,7 @@ import {
     overviewView,
 } from "../testing/libraryFakes";
 import { media } from "../testing/media";
-import { renderApp } from "../testing/render";
+import { nextPopState, renderApp } from "../testing/render";
 
 const words = libraryStrings;
 
@@ -39,6 +44,50 @@ function appWith(view: ReturnType<typeof libraryView>, _section: LibrarySection 
     return fake;
 }
 
+/** Whether the last thing Kotlin heard about the page is that it shows, not that it left the screen. */
+function toldItIsShown(page: Pick<FakeLibrary, "revalidate" | "hide"> | undefined): boolean {
+    const last = (call: FakeLibrary["hide"] | undefined) => Math.max(0, ...(call?.mock.invocationCallOrder ?? []));
+    return last(page?.revalidate) > last(page?.hide);
+}
+
+/** Renders a page that shows only its name in the tab bar, as it does in a tab that was never seen. */
+async function renderUnseen(path: string, fake: FakeApp) {
+    window.history.replaceState(null, "", path);
+    const router = new Router(fake.app.routes, window, "/", null);
+    await preloadPage(router.pageAt(path));
+    document.title = "";
+    render(<App app={fake.app} router={router} preferences={fake.preferences} counting={null} />);
+    await waitFor(() => expect(document.title).toBe(`${words.title}${strings.titleSuffix}`));
+}
+
+function setVisibility(state: DocumentVisibilityState) {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+}
+
+/**
+ * Fakes the timers and both clocks of the return check until the test ends. The faked page clock starts at 0, so it is
+ * moved up to where the real one was.
+ */
+function fakeReturnClocks() {
+    const reached = Math.ceil(performance.now());
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date", "performance"] });
+    onTestFinished(() => void vi.useRealTimers());
+    vi.advanceTimersByTime(reached);
+}
+
+/** Another tab in front of this one. A window that loses the front loses focus too. */
+function leaveTheTab() {
+    act(() => void window.dispatchEvent(new Event("blur")));
+    setVisibility("hidden");
+}
+
+/** The return, which a browser reports twice. */
+function comeBackToTheTab() {
+    setVisibility("visible");
+    act(() => void window.dispatchEvent(new Event("focus")));
+}
+
 describe("Library pages", () => {
     it("shows the guest block at a library address, with sign-in and Discover, and asks for nothing", async () => {
         const fake = appWith(libraryView({ account: LibraryAccountKind.SignedOut, overview: null, results: null }));
@@ -49,6 +98,170 @@ describe("Library pages", () => {
         expect(screen.getByRole("link", { name: words.discover }).getAttribute("href")).toBe("/discover");
         expect(screen.queryByRole("navigation", { name: words.sectionsNav })).toBeNull();
         expect(screen.queryByRole("button", { name: words.newList })).toBeNull();
+    });
+
+    it("tells Kotlin when its page leaves the screen, so that it reads again only once shown", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        expect(toldItIsShown(fake.libraries[0])).toBe(true);
+        const discover = screen.getAllByRole("link", { name: strings.navigation.discover })[0];
+        await userEvent.click(discover as HTMLElement);
+        await waitFor(() => expect(toldItIsShown(fake.libraries[0])).toBe(false));
+    });
+
+    it("checks an open page once when the player comes back to it, and at most once in 15 seconds", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        fakeReturnClocks();
+        // Less the checks that a cleanup took back: in development React mounts a page twice at times.
+        const library = vi.mocked(fake.libraries[0] as FakeLibrary);
+        const takenBack = library.hide.mock.calls.length;
+        const checks = () => library.revalidate.mock.calls.length - takenBack;
+        expect(checks()).toBe(1);
+
+        // A window that regains focus, without the page ever leaving, is not a return.
+        act(() => void window.dispatchEvent(new Event("focus")));
+        expect(checks()).toBe(1);
+
+        vi.advanceTimersByTime(15_000);
+        leaveTheTab();
+        expect(checks()).toBe(1);
+        comeBackToTheTab();
+        expect(checks()).toBe(2);
+
+        // Back again sooner than 15 seconds: checked once, when that time is over.
+        vi.advanceTimersByTime(4_000);
+        leaveTheTab();
+        comeBackToTheTab();
+        leaveTheTab();
+        comeBackToTheTab();
+        expect(checks()).toBe(2);
+        vi.advanceTimersByTime(10_999);
+        expect(checks()).toBe(2);
+        vi.advanceTimersByTime(1);
+        expect(checks()).toBe(3);
+
+        // Gone again before that time is over: nothing is asked for a hidden page, then or later.
+        leaveTheTab();
+        comeBackToTheTab();
+        leaveTheTab();
+        vi.advanceTimersByTime(60_000);
+        expect(checks()).toBe(3);
+        comeBackToTheTab();
+        expect(checks()).toBe(4);
+
+        // Another window in front, with the page still visible, and back.
+        vi.advanceTimersByTime(15_000);
+        act(() => void window.dispatchEvent(new Event("blur")));
+        act(() => void window.dispatchEvent(new Event("focus")));
+        expect(checks()).toBe(5);
+
+        // The computer's clock is set back an hour. The 15 seconds are counted by a clock that no setting moves.
+        vi.setSystemTime(Date.now() - 3_600_000);
+        vi.advanceTimersByTime(15_000);
+        leaveTheTab();
+        comeBackToTheTab();
+        expect(checks()).toBe(6);
+    });
+
+    it.each([
+        ["the library", "/library"],
+        ["a list", `/lists/${LIST_ID}`],
+    ])("makes no screen for %s in a tab opened in the background, until it is seen", async (_, path) => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        const fake = appWith(libraryView());
+        const made = () => fake.libraries.length + fake.libraryLists.length;
+        await renderUnseen(path, fake);
+        // A screen reads as it is made.
+        expect(made()).toBe(0);
+        setVisibility("hidden");
+        expect(made()).toBe(0);
+        comeBackToTheTab();
+        expect(made()).toBe(1);
+    });
+
+    it("checks nothing for a page that left the screen, not even a check that waited", async () => {
+        const fake = appWith(libraryView());
+        const view = await renderApp("/library", fake);
+        fakeReturnClocks();
+        const checks = () => vi.mocked(fake.libraries[0] as FakeLibrary).revalidate.mock.calls.length;
+        const first = checks();
+        vi.advanceTimersByTime(15_000);
+        leaveTheTab();
+        comeBackToTheTab();
+        const opened = checks();
+        expect(opened).toBe(first + 1);
+
+        leaveTheTab();
+        comeBackToTheTab();
+        view.unmount();
+        vi.advanceTimersByTime(60_000);
+        leaveTheTab();
+        comeBackToTheTab();
+        expect(checks()).toBe(opened);
+    });
+
+    it("makes the screen of a tab that is shown again with no word of its visibility", async () => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        const fake = appWith(libraryView());
+        await renderUnseen("/library", fake);
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+        act(() => void window.dispatchEvent(new Event("pageshow")));
+        expect(fake.libraries.length).toBe(1);
+    });
+
+    it.each([
+        ["while the tab was hidden", true],
+        ["just after the return", false],
+    ])("checks at once for counts that came %s, which came with no games", async (_, whileHidden) => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        fakeReturnClocks();
+        const library = fake.libraries[0] as FakeLibrary;
+        const checks = () => vi.mocked(library.revalidate).mock.calls.length;
+        const counts = (wishlistCount: number) =>
+            act(() => library.state.set(libraryView({ overview: overviewView({ wishlistCount }) })));
+
+        // The same counts again bring nothing to read, so the return waits for its time.
+        vi.advanceTimersByTime(4_000);
+        leaveTheTab();
+        counts(2);
+        comeBackToTheTab();
+        const opened = checks();
+        if (whileHidden) {
+            leaveTheTab();
+            counts(3);
+            expect(checks()).toBe(opened);
+            comeBackToTheTab();
+        } else {
+            counts(3);
+        }
+        expect(checks()).toBe(opened + 1);
+
+        // That was the check that waited, not one more.
+        counts(4);
+        vi.advanceTimersByTime(60_000);
+        expect(checks()).toBe(opened + 1);
+    });
+
+    it("tells Kotlin when a tab with a library on it is hidden, so that its answers bring no games", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        const library = fake.libraries[0];
+
+        // A window behind another one is still seen.
+        act(() => void window.dispatchEvent(new Event("blur")));
+        expect(toldItIsShown(library)).toBe(true);
+        setVisibility("hidden");
+        expect(toldItIsShown(library)).toBe(false);
+    });
+
+    it("leaves the first read alone when its tab is hidden before anything came", async () => {
+        const fake = appWith(libraryView({ overview: null, results: null }));
+        await renderApp("/library", fake);
+        leaveTheTab();
+        // Told that it left, Kotlin would not start a read that still waits for the session, until the next check.
+        expect(toldItIsShown(fake.libraries[0])).toBe(true);
     });
 
     it("marks the Library tab and the current section in the side column, with counts in the link names", async () => {
@@ -140,6 +353,68 @@ describe("Library pages", () => {
         await renderApp("/library", nothing);
         expect(screen.getByRole("heading", { level: 2, name: words.emptyTitle })).toBeTruthy();
         expect(screen.getByText(words.emptyBody)).toBeTruthy();
+    });
+
+    it("shows the games that loaded, not an empty library, when the overview is from before they came", async () => {
+        const fake = appWith(
+            libraryView({
+                overview: overviewView({ isEmpty: true }),
+                results: libraryResults({}, [libraryCard(1)]),
+            }),
+        );
+        await renderApp("/library", fake);
+        expect(screen.queryByRole("heading", { level: 2, name: words.emptyTitle })).toBeNull();
+        expect(screen.getByRole("link", { name: /Game 1/ })).toBeTruthy();
+    });
+
+    it("says once, with a Try again, that the library could not be refreshed, and keeps the games", async () => {
+        const stale = { overviewFailed: true, overview: overviewView({ isEmpty: true }) };
+        const fake = appWith(libraryView({ ...stale, results: libraryResults({}, [libraryCard(1)]) }));
+        await renderApp("/library", fake);
+        expect(screen.getAllByText(words.reloadFailed)).toHaveLength(1);
+        expect(screen.getByRole("link", { name: /Game 1/ })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: strings.tryAgain }));
+        expect(fake.libraries[0]?.retry).toHaveBeenCalledOnce();
+
+        // The page failed to read as well: the outage is said by the page alone.
+        act(() => {
+            fake.libraries[0]?.state.set(
+                libraryView({ ...stale, results: libraryResults({ reloadFailed: true }, [libraryCard(1)]) }),
+            );
+        });
+        expect(screen.getAllByRole("button", { name: strings.tryAgain })).toHaveLength(1);
+    });
+
+    const overviews = {
+        read: { overviewFailed: false, overview: overviewView() },
+        failed: { overviewFailed: true, overview: null },
+        "kept from before, and failed": { overviewFailed: true, overview: overviewView() },
+        "of an empty library": { overviewFailed: false, overview: overviewView({ isEmpty: true }) },
+    };
+    const shelves = {
+        ready: { results: libraryResults({}, [libraryCard(1)]), failed: false },
+        empty: { results: libraryResults({ phase: LoadStatus.Empty }), failed: false },
+        failed: { results: libraryResults({ phase: LoadStatus.Failed, error: ErrorKind.Network }), failed: true },
+        "ready, reload failed": { results: libraryResults({ reloadFailed: true }, [libraryCard(1)]), failed: true },
+        "empty, reload failed": {
+            results: libraryResults({ phase: LoadStatus.Empty, reloadFailed: true }),
+            failed: true,
+        },
+    };
+    const cases = Object.entries(overviews).flatMap(([counts, overview]) =>
+        Object.entries(shelves).map(([games, shelf]) => ({ counts, games, overview, shelf })),
+    );
+
+    it.each(cases)("offers one Try again when a read failed, counts $counts, games $games", async (read) => {
+        const fake = appWith(libraryView({ ...read.overview, results: read.shelf.results }));
+        await renderApp("/library", fake);
+        const failed = read.overview.overviewFailed || read.shelf.failed;
+        const retries = screen.queryAllByRole("button", { name: strings.tryAgain });
+        expect(retries).toHaveLength(failed ? 1 : 0);
+        if (failed) {
+            await userEvent.click(retries[0] as HTMLElement);
+            expect(fake.libraries[0]?.retry).toHaveBeenCalledOnce();
+        }
     });
 
     it("says what is empty on the wishlist and on the lists overview", async () => {
@@ -636,6 +911,14 @@ describe("A list's page", () => {
         return fake;
     }
 
+    it("tells Kotlin when it leaves the screen", async () => {
+        const fake = listApp(libraryListView());
+        const view = await renderApp(`/lists/${LIST_ID}`, fake);
+        expect(toldItIsShown(fake.libraryLists[0])).toBe(true);
+        view.unmount();
+        expect(toldItIsShown(fake.libraryLists[0])).toBe(false);
+    });
+
     it("shows the name, the count, the description with its line breaks, and Edit", async () => {
         await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
         expect(screen.getByRole("heading", { level: 1, name: "Co-op nights" })).toBeTruthy();
@@ -666,7 +949,7 @@ describe("A list's page", () => {
         const view = await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
         const row = screen.getByRole("heading", { level: 1, name: "Co-op nights" }).closest(".bd-lib-content-title");
         if (!(row instanceof HTMLElement)) throw new Error("the title row");
-        const share = within(row).getByRole("button", { name: strings.shareList("Co-op nights") });
+        const share = within(row).getByRole("button", { name: shareStrings.shareThis("Co-op nights") });
         const edit = within(row).getByRole("button", { name: words.editList });
         expect(share.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         // Lists are private: the page has no "Public" badge.
@@ -675,7 +958,7 @@ describe("A list's page", () => {
         // A phone has both in its top bar.
         media.desktop = false;
         await renderApp(`/lists/${LIST_ID}`, listApp(libraryListView()));
-        expect(screen.getByRole("button", { name: strings.shareList("Co-op nights") })).toBeTruthy();
+        expect(screen.getByRole("button", { name: shareStrings.shareThis("Co-op nights") })).toBeTruthy();
         expect(screen.getByRole("button", { name: words.editList })).toBeTruthy();
     });
 
@@ -728,27 +1011,45 @@ describe("A list's page", () => {
         await waitFor(() => expect(window.location.pathname).toBe("/library/lists"));
     });
 
-    it("Cancel and Escape leave the list alone", async () => {
+    it("closes each dialog with the browser's Back, and never goes back to a deleted list", async () => {
+        const { router } = await renderApp("/library/lists", listApp(libraryListView()));
+        act(() => router.navigate(`/lists/${LIST_ID}`));
+        const back = async () => {
+            const popped = nextPopState();
+            act(() => window.history.back());
+            await act(() => popped);
+        };
+        await userEvent.click(await screen.findByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await back();
+        expect(
+            screen.getByRole("dialog", { name: words.form.editTitle }),
+            "Back from the question: the form",
+        ).toBeTruthy();
+        await back();
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(window.location.pathname, "a second Back closed the form only").toBe(`/lists/${LIST_ID}`);
+
+        await userEvent.click(screen.getByRole("button", { name: words.editList }));
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await userEvent.click(screen.getByRole("button", { name: words.confirmDelete.confirm }));
+        await waitFor(() => expect(window.location.pathname).toBe("/library/lists"));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        await back();
+        expect(window.location.pathname).toBe("/library/lists");
+    });
+
+    it("Cancel and Escape on the question go back to the form and leave the list alone", async () => {
         const fake = listApp(libraryListView());
         await renderApp(`/lists/${LIST_ID}`, fake);
         await userEvent.click(screen.getByRole("button", { name: words.editList }));
         await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
         await userEvent.keyboard("{Escape}");
-        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("dialog", { name: words.form.editTitle })).toBeTruthy();
+        await userEvent.click(screen.getByRole("button", { name: words.form.delete }));
+        await userEvent.click(screen.getByRole("button", { name: words.confirmDelete.cancel }));
+        expect(screen.getByRole("dialog", { name: words.form.editTitle })).toBeTruthy();
         expect(fake.libraryLists[0]?.delete).not.toHaveBeenCalled();
-    });
-
-    it("saves an edit through Kotlin and shows what Kotlin says is wrong", async () => {
-        const fake = listApp(libraryListView());
-        await renderApp(`/lists/${LIST_ID}`, fake);
-        await userEvent.click(screen.getByRole("button", { name: words.editList }));
-        const dialog = screen.getByRole("dialog", { name: words.form.editTitle });
-        const name = within(dialog).getByRole("textbox", { name: words.form.name });
-        await userEvent.clear(name);
-        await userEvent.type(name, "Friday");
-        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
-        expect(fake.libraryLists[0]?.edit).toHaveBeenCalledWith("Friday", "Games for Friday");
-        expect(screen.queryByRole("dialog")).toBeNull();
     });
 
     it("shows Private or Public on the list, and says which in the edit dialog's switch", async () => {
@@ -768,35 +1069,5 @@ describe("A list's page", () => {
                 .getByRole("switch", { name: words.form.visibility })
                 .getAttribute("aria-checked"),
         ).toBe("true");
-    });
-
-    it("saves the visibility through Kotlin only when the switch changed, and not before Save", async () => {
-        const fake = listApp(libraryListView());
-        await renderApp(`/lists/${LIST_ID}`, fake);
-        await userEvent.click(screen.getByRole("button", { name: words.editList }));
-        const dialog = screen.getByRole("dialog", { name: words.form.editTitle });
-        await userEvent.click(within(dialog).getByRole("switch", { name: words.form.visibility }));
-        expect(fake.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
-        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
-        expect(fake.libraryLists[0]?.setPublic).toHaveBeenCalledWith(true);
-
-        cleanup();
-        const same = listApp(libraryListView());
-        await renderApp(`/lists/${LIST_ID}`, same);
-        await userEvent.click(screen.getByRole("button", { name: words.editList }));
-        await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: words.form.save }));
-        expect(same.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
-    });
-
-    it("keeps a list private when the edit is refused, and sends no visibility change", async () => {
-        const fake = listApp(libraryListView());
-        await renderApp(`/lists/${LIST_ID}`, fake);
-        fake.libraryLists[0]?.edit.mockReturnValueOnce(ListProblemKey.Name);
-        await userEvent.click(screen.getByRole("button", { name: words.editList }));
-        const dialog = screen.getByRole("dialog");
-        await userEvent.click(within(dialog).getByRole("switch", { name: words.form.visibility }));
-        await userEvent.click(within(dialog).getByRole("button", { name: words.form.save }));
-        expect(fake.libraryLists[0]?.setPublic).not.toHaveBeenCalled();
-        expect(screen.getByRole("dialog")).toBeTruthy();
     });
 });

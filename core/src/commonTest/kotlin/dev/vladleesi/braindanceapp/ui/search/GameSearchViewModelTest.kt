@@ -3,6 +3,8 @@
 package dev.vladleesi.braindanceapp.ui.search
 
 import dev.vladleesi.braindanceapp.analytics.RecordingAnalytics
+import dev.vladleesi.braindanceapp.analytics.failingAnalytics
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.DataError
 import dev.vladleesi.braindanceapp.data.api.MAX_RETRIES
 import dev.vladleesi.braindanceapp.data.api.REQUEST_TIMEOUT
@@ -468,9 +470,7 @@ class GameSearchViewModelTest : ViewModelTest() {
             val viewModel =
                 viewModel { query, page ->
                     if (available) {
-                        respondJson(
-                            page(query, page, count = 3),
-                        )
+                        respondJson(page(query, page, count = 3))
                     } else {
                         respondJson("{}", HttpStatusCode.BadGateway)
                     }
@@ -519,10 +519,36 @@ class GameSearchViewModelTest : ViewModelTest() {
         }
 
     @Test
+    fun aSearchStillShowsItsResultsWhenCountingFails() =
+        runTest(dispatcher) {
+            val client = mockBackendClient(dispatcher) { respondJson(page("q", 1, count = 2)) }
+            val viewModel =
+                GameSearchViewModel(
+                    GameSearchRepo(GamesRemote(client)),
+                    dispatcher.scheduler.timeSource,
+                    failingAnalytics(),
+                )
+
+            typeAndWait(viewModel, "doom")
+
+            assertEquals(
+                2,
+                viewModel.state.value
+                    .titles()
+                    .size,
+            )
+        }
+
+    @Test
     fun aSearchWithoutAnyAnalyticsBehavesAsBefore() =
         runTest(dispatcher) {
             val client = mockBackendClient(dispatcher) { respondJson(page("q", 1, count = 2)) }
-            val viewModel = GameSearchViewModel(GameSearchRepo(GamesRemote(client)), dispatcher.scheduler.timeSource)
+            val viewModel =
+                GameSearchViewModel(
+                    GameSearchRepo(GamesRemote(client)),
+                    dispatcher.scheduler.timeSource,
+                    analytics = noAnalytics,
+                )
 
             typeAndWait(viewModel, "doom")
 

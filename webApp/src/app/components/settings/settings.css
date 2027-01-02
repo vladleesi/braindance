@@ -209,17 +209,6 @@
     color: var(--bd-muted);
 }
 
-/* The link under the username has no space to break at, and a long address must not widen the page. */
-.bd-settings .bd-field__hint {
-    overflow-wrap: anywhere;
-}
-
-.bd-settings__counter {
-    font-size: 0.75rem;
-    color: var(--bd-muted);
-    font-variant-numeric: tabular-nums;
-}
-
 /* With the field's own class, so it wins over it in whichever order the two sheets load. */
 .bd-field__input.bd-settings__textarea {
     min-height: 96px;
@@ -908,6 +897,8 @@
 .bd-settings__version {
     text-align: center;
     font-size: 0.8125rem;
+    /* A whole number of pixels. Half a pixel at the page's end would leave a gap under the phone's bottom bar. */
+    line-height: 1.25rem;
     color: var(--bd-muted);
 }
 

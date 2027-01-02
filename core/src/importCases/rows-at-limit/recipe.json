@@ -1,0 +1,13 @@
+{
+    "input": "input.csv",
+    "parts": [
+        [
+            "title\n",
+            1
+        ],
+        [
+            "Game {n}\n",
+            5000
+        ]
+    ]
+}

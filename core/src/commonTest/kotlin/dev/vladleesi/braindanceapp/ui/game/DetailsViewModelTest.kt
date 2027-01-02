@@ -155,6 +155,30 @@ class DetailsViewModelTest : ViewModelTest() {
     }
 
     @Test
+    fun theReleaseDateIsTheFirstReleaseAsExactlyAsItIsKnown() =
+        runTest(dispatcher) {
+            suspend fun shown(
+                firstReleaseDate: Long?,
+                vararg written: String,
+            ): String? {
+                val dates = written.joinToString(",") { "{\"id\":1,\"human\":\"$it\"}" }
+                return loadDetails(""""first_release_date":$firstReleaseDate,"release_dates":[$dates]""").releaseDate
+            }
+
+            // Hollow Knight: a later platform comes first in the list, and a bare year stands before the day.
+            assertEquals("Feb 24, 2017", shown(1487894400, "Jun 12, 2018", "2017", "Feb 24, 2017"))
+            // Baldur's Gate III: early access is older than the first release.
+            assertEquals("Aug 03, 2023", shown(1691020800, "Sep 06, 2023", "Oct 06, 2020", "TBD", "Aug 03, 2023"))
+            // A rough date is stored as the last day of its month, quarter or year, and never shown as one.
+            assertEquals("Feb 2027", shown(1803772800, "Q3 2027", "Feb 2027"))
+            assertEquals("Q1 2027", shown(1806451200, "Q3 2027", "Q1 2027"))
+            assertEquals("2027", shown(1830211200, "2028", "2027"))
+            assertEquals("Q3 2027", shown(null, "Q3 2027"), "without a first date, what is written")
+            assertEquals("Feb 24, 2017", shown(1487894400), "without written dates, the first date")
+            assertNull(shown(null))
+        }
+
+    @Test
     fun theBackdropIsTheImageTheApiChoseAtBothSizes() =
         runTest(dispatcher) {
             val thumbs = "//images.igdb.com/igdb/image/upload/t_thumb"

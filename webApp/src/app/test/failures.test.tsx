@@ -3,8 +3,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { DetailPhase } from "braindance";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
+import { homeStrings } from "../components/browse/heroModel";
 import { gameStrings, mediaStrings } from "../components/detail/detailStrings";
 import { Router } from "../router/router";
 import { strings } from "../strings";
@@ -91,7 +92,7 @@ describe("A page whose code cannot load", () => {
         expect(window.location.pathname).toBe("/news");
 
         await userEvent.click(within(navigation).getByRole("link", { name: strings.navigation.home }));
-        expect(await findPage(strings.home.title)).toBeTruthy();
+        expect(await findPage(homeStrings.title)).toBeTruthy();
 
         let popped = nextPopState();
         act(() => window.history.back());
@@ -102,7 +103,7 @@ describe("A page whose code cannot load", () => {
         popped = nextPopState();
         act(() => window.history.forward());
         await popped;
-        expect(await findPage(strings.home.title)).toBeTruthy();
+        expect(await findPage(homeStrings.title)).toBeTruthy();
     });
 });
 
@@ -118,6 +119,10 @@ function loadedGame(fake: FakeApp) {
 }
 
 describe("A media viewer whose code cannot load", () => {
+    // Loads the real viewer ahead, because its first load can take longer than a test waits for the dialog. The page's
+    // own load still goes through the mock above and fails as often as the test says.
+    beforeAll(() => vi.importActual("../components/media/MediaViewer"));
+
     it("closes through history and says so, keeps the page, and opens on the next try", async () => {
         const fake = fakeApp();
         loadedGame(fake);

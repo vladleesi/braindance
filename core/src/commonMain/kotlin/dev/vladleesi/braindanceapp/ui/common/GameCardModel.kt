@@ -6,6 +6,7 @@ import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.TrendingGameItem
 import dev.vladleesi.braindanceapp.utils.CoverSize
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
+import dev.vladleesi.braindanceapp.utils.utcYearOrNull
 
 data class GameCardModel(
     val id: Int,
@@ -35,6 +36,12 @@ sealed interface GameCardLabel {
 
 // Lazy lists need unique keys.
 internal fun List<GameItem>.toGameCardModels() = mapNotNull { it.toGameCardModel() }.distinctBy { it.id }
+
+// A game shows its release year, which tells apart games that share a title. Cards without an ID are dropped.
+internal fun List<GameItem>.toYearCards(): List<GameCardModel> =
+    mapNotNull { game ->
+        game.toGameCardModel(label = game.firstReleaseDate?.utcYearOrNull()?.let(GameCardLabel::ReleaseYear))
+    }.distinctBy { it.id }
 
 /** Maps a game to its card with an optional [label], or null without an ID, since such a card cannot be opened. */
 internal fun GameItem.toGameCardModel(label: GameCardLabel? = null): GameCardModel? {

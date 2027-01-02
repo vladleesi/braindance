@@ -33,9 +33,9 @@ import androidx.compose.ui.unit.sp
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroLine
-import dev.vladleesi.braindanceapp.ui.style.heroText
+import dev.vladleesi.braindanceapp.ui.style.canvas
+import dev.vladleesi.braindanceapp.ui.style.divider
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
 
 private val PillHeight = 24.dp
@@ -54,7 +54,7 @@ private val PillSidePadding = 9.dp
  * The outlined pill a game hero's lists line and editions use when they outgrow their line. It reads "+N more" and,
  * once it has opened the rest, "Show less". The lists line's is 24 dp tall, and the editions' ([edition]) takes its
  * pills' height, 40 dp on a phone and 36 dp from a tablet up. Platforms draw their own inline pill in `PlatformFact`.
- * It is for the Ink hero, so it uses its colors in both themes. [actionLabel] is what a screen reader says it does,
+ * [actionLabel] is what a screen reader says it does,
  * such as "Show 3 more lists". Its frame stays 44 dp tall for a finger without making the line taller.
  */
 @Composable
@@ -102,7 +102,7 @@ internal fun MorePill(
                     .defaultMinSize(minWidth = Dimens.space8)
                     .clip(CornerShapes.pill)
                     .indication(interactionSource, LocalIndication.current)
-                    .border(Dimens.one, heroLine, CornerShapes.pill)
+                    .border(Dimens.one, divider, CornerShapes.pill)
                     .padding(horizontal = if (edition != null) Dimens.space3 + Dimens.micro else PillSidePadding),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
@@ -114,7 +114,7 @@ internal fun MorePill(
                         fontSize = edition?.text ?: TextUnit.Unspecified,
                         fontWeight = if (edition != null) FontWeight.Medium else FontWeight.SemiBold,
                     ),
-                color = heroText,
+                color = foreground,
                 maxLines = 1,
             )
         }
@@ -126,7 +126,7 @@ internal fun MorePill(
 internal fun MorePillPreview() {
     BraindanceTheme {
         Row(
-            modifier = Modifier.background(hero).padding(Dimens.space4),
+            modifier = Modifier.background(canvas).padding(Dimens.space4),
             horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
         ) {
             MorePill(text = "+2 more", actionLabel = "Show 2 more lists", expanded = false, onClick = {})

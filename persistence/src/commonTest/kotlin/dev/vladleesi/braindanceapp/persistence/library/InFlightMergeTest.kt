@@ -215,9 +215,7 @@ class InFlightMergeTest {
             val first = harness.hold("POST sync", 1)
             harness.backend.script =
                 { route, index ->
-                    if (route == "POST sync" &&
-                        index == 1
-                    ) {
+                    if (route == "POST sync" && index == 1) {
                         Scripted.Status(400, "invalid_modified_at")
                     } else {
                         null

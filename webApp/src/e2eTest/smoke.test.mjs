@@ -21,12 +21,13 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { findProblems, readContract } from "./analyticsCheck.mjs";
 import { launchChrome, sleep } from "./cdp.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -96,6 +97,10 @@ let policyHosts = [];
 let reporting = { id: null, sentryHost: null };
 // Read when the journeys are registered, since which of them exist depends on it.
 if (!live && (mode === "fixtures" || mode === "offline")) reporting = readReporting();
+// Every event the running journey would have sent to Google, from all its tabs, and what docs/analytics.md allows.
+let sentEvents = [];
+let tabs = 0;
+const analyticsContract = readContract();
 let liveOrigins = [];
 let redactedOrigins = [];
 
@@ -263,6 +268,13 @@ describe(`web app in ${mode} mode`, () => {
         }
     });
 
+    it("serves the import's reader with a policy that lets it load and send nothing", { skip: live }, async () => {
+        const worker = readdirSync(join(dist, "assets")).find((name) => /^reader\.worker-.*\.js$/.test(name));
+        const response = await fetch(`${base}/assets/${worker}`);
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+    });
+
     it("gives every page one inline script that its policy allows by hash, and no separate theme file", async () => {
         for (const path of [...pageFiles, ...Object.keys(vectors.ids)]) {
             const { text } = await get(path);
@@ -322,7 +334,10 @@ describe(`web app in ${mode} mode`, () => {
     readyMadeBannerJourney();
     developmentNoteJourney();
     pictureJourney();
+    trustedTypesJourney();
     libraryGuestJourney();
+    tabHeadJourney();
+    backBarHeadJourney();
     libraryGuestHeadJourney();
     if (mode === "fixtures") {
         fixtureJourneys();
@@ -1284,12 +1299,31 @@ function pictureJourney() {
         async (page) => {
             await page.open("/");
             const [plain, wrapped] = await page.evaluate(`(() => {
-                const image = '<img class="bd-picture-box" alt="" width="40" height="40">';
-                const source = '<source media="not all" srcset="unused.png 1w" sizes="40px">';
-                const rows = [image, '<picture class="bd-picture">' + source + image + '</picture>'].map((html) => {
+                // Built with DOM calls: the page may refuse markup text under Trusted Types.
+                const image = () => {
+                    const img = document.createElement('img');
+                    img.className = 'bd-picture-box';
+                    img.alt = '';
+                    img.width = 40;
+                    img.height = 40;
+                    return img;
+                };
+                const picture = () => {
+                    const wrapper = document.createElement('picture');
+                    wrapper.className = 'bd-picture';
+                    const source = document.createElement('source');
+                    source.media = 'not all';
+                    source.srcset = 'unused.png 1w';
+                    source.sizes = '40px';
+                    wrapper.append(source, image());
+                    return wrapper;
+                };
+                const rows = [image, picture].map((make) => {
                     const row = document.createElement('div');
                     row.style.cssText = 'display: flex; gap: 16px; position: absolute; top: 0; left: 0';
-                    row.innerHTML = html + '<span>text</span>';
+                    const label = document.createElement('span');
+                    label.textContent = 'text';
+                    row.append(make(), label);
                     document.body.append(row);
                     const rect = row.querySelector('img').getBoundingClientRect();
                     const text = row.querySelector('span').getBoundingClientRect();
@@ -1299,6 +1333,32 @@ function pictureJourney() {
                 return rows;
             })()`);
             assert.deepEqual(wrapped, plain, "the wrapped image and its neighbour sit where the plain ones do");
+        },
+        { allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
+/**
+ * Trusted Types are reported and not enforced. The page is served with the report-only header, and a place that hands
+ * text to `innerHTML` is recorded as a violation and still works. Every other journey fails on a violation, so this one
+ * is what shows that a missing header cannot pass as clean.
+ */
+function trustedTypesJourney() {
+    journey(
+        "T. Trusted Types are reported, so a violation is recorded, and nothing is blocked",
+        async (page) => {
+            await page.open("/");
+            const served = await fetch(base + "/");
+            assert.equal(served.headers.get("content-security-policy-report-only"), "require-trusted-types-for 'script'");
+            const text = await page.evaluate(`(() => {
+                const probe = document.createElement('div');
+                probe.innerHTML = '<b>shown anyway</b>';
+                return probe.textContent;
+            })()`);
+            assert.equal(text, "shown anyway", "the assignment is not blocked");
+            await page.waitFor("window.__violations.some((violation) => violation.startsWith('require-trusted-types-for'))");
+            // The violation was the point of this journey, so the invariants that follow must not count it.
+            await page.evaluate("window.__violations = []");
         },
         { allowedErrors: mode === "offline" ? API_FAILURE : null },
     );
@@ -1587,6 +1647,223 @@ function signUpJourneys() {
         journey(name, async (page) => (apiHost() ? body(page) : undefined), settings);
     const menuText = "document.querySelector('.bd-menu')?.textContent ?? ''";
 
+    // Only a browser lays the sheet out, and its message once came to lie behind the buttons under it.
+    signUpJourney("GL1. On a phone the message of a refused save of a game's log shows with the buttons", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.resize(390, 664);
+        // In the app, without a load: the stubbed session would not outlive one.
+        await page.evaluate(
+            `history.pushState(null, "", "/games/${LOGGED_GAME}"); dispatchEvent(new PopStateEvent("popstate"))`,
+        );
+        await page.settle("!!document.querySelector('.bd-log-line')");
+        await page.evaluate("document.querySelector('.bd-log-line').click()");
+        await page.settle("!!document.querySelector('.bd-log__verdict')");
+        await page.evaluate("document.querySelector('.bd-log__verdict').click()");
+        await page.clickButton("Save");
+        await page.waitFor("!!document.querySelector('.bd-log__problem')", 30_000);
+        const inSight = `(() => {
+            const message = document.querySelector(".bd-log__problem");
+            const box = message.getBoundingClientRect();
+            const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return box.top >= 0 && box.bottom <= innerHeight && message.contains(at);
+        })()`;
+        for (const scrolled of ["0", "99999"]) {
+            await page.evaluate(`document.querySelector(".bd-log").scrollTo(0, ${scrolled})`);
+            assert.equal(await page.evaluate(inSight), true, `scrolled to ${scrolled}`);
+        }
+    }, options);
+
+    // Only a browser starts the worker, under the policies the files are served with.
+    signUpJourney("IM1. A pasted list is read by its worker, and the page's policy refuses nothing", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        const picked = "[...document.querySelectorAll('.bd-import-way')].find((w) => w.textContent.startsWith('Discs'))";
+        await page.evaluate(`${picked}.click()`);
+        const paste = "[...document.querySelectorAll('main button')].find((b) => b.textContent.startsWith('Paste a list'))";
+        await page.settle(`!!${paste}`);
+        await page.evaluate(`${paste}.click()`);
+        await page.settle("!!document.querySelector('.bd-import-titles')");
+        await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+        await page.send("Input.insertText", { text: "Crimson Citadel\nSilent Orbit" });
+        await page.clickButton("Continue");
+        await page.waitFor("!!document.querySelector('.bd-import-choice')", 30_000);
+        const seen = await page.evaluate(`({
+            heading: document.querySelector("main h1, main h2").textContent,
+            violations: window.__violations,
+        })`);
+        assert.equal(seen.heading, "Where do these 2 games go?");
+        assert.deepEqual(seen.violations, []);
+    }, options);
+
+    // The same for a file, which the worker reads from the file itself and not from text the page holds.
+    signUpJourney("IM2. A chosen file is read by its worker, and the page's policy refuses nothing", async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        await page.evaluate("[...document.querySelectorAll('.bd-import-way')].at(-1).click()");
+        await page.settle("!!document.querySelector('input[type=file]')");
+        await page.evaluate(`(() => {
+            const input = document.querySelector('input[type=file]');
+            const chosen = new DataTransfer();
+            chosen.items.add(new File(['title,rating\\nCrimson Citadel,4\\nSilent Orbit,5\\n'], 'games.csv'));
+            input.files = chosen.files;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        })()`);
+        await page.waitFor("!!document.querySelector('.bd-import-read')", 30_000);
+        const seen = await page.evaluate(`({
+            questions: [...document.querySelectorAll('main legend')].length,
+            file: document.querySelector('.bd-import-summary__title').textContent,
+            violations: window.__violations,
+        })`);
+        assert.equal(seen.file, "games.csv");
+        assert.equal(seen.questions, 2, "where the games go, and what a score of 5 is out of");
+        assert.deepEqual(seen.violations, []);
+    }, options);
+
+    // The page and the shared code together: what was looked at before must not be what is saved.
+    signUpJourney("IM3. Picked games are saved as picked, after a look at a pasted list", async (page) => {
+        await stubSignUpApi(page, { library: true, picking: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+        await page.settle("!!document.querySelector('.bd-import-way')");
+        const named = (selector, start) =>
+            `[...document.querySelectorAll('${selector}')].find((e) => e.textContent.trim().startsWith('${start}'))`;
+        const press = async (selector, start) => {
+            await page.settle(`!!${named(selector, start)}`);
+            await page.evaluate(`${named(selector, start)}.click()`);
+        };
+        const answer = async () => {
+            await press("main label", "Backlog");
+            await press("main button", "Continue");
+        };
+        const review = "document.querySelector('main h1, main h2')?.textContent.startsWith('Ready to import')";
+
+        await press(".bd-import-way", "Discs");
+        await press("main label", "Crimson Citadel");
+        await press("main button", "Continue");
+        await press("main button", "Back");
+        await press("main button", "Paste a list");
+        await page.settle("!!document.querySelector('.bd-import-titles')");
+        await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+        await page.send("Input.insertText", { text: "Silent Orbit\nGhost Harbor" });
+        await press("main button", "Continue");
+        await answer();
+        await page.settle(review, 30_000);
+        // Back through the questions and the text to the picker.
+        const picker = named("main label", "Crimson Citadel");
+        for (let step = 0; step < 4 && !(await page.evaluate(`!!${picker}`)); step += 1) {
+            await press("main button", "Back");
+        }
+        await press("main button", "Continue");
+        await answer();
+        await page.settle(review);
+        await press("main button", "Import ");
+        await page.settle("!!document.querySelector('.bd-import-card')");
+
+        const saves = page.api.filter((call) => call.path === "/v1/me/library/imports/games" && call.body);
+        const sent = JSON.parse(saves[0].body);
+        assert.equal(sent.source, "picks");
+        assert.equal(sent.mode, "fill");
+        assert.deepEqual(sent.games, [{ igdb_game_id: 1, status: "backlog" }]);
+    }, options);
+
+    // Writing over is a file's choice: what comes after the file neither shows it nor sends it.
+    for (const [number, later, failCheck] of [
+        ["IM4", "a pasted list", false],
+        ["IM5", "a pasted list", true],
+        ["IM6", "picked games", true],
+    ]) {
+        const unchecked = failCheck ? " that the library could not check" : "";
+        const name = `${number}. After a file set to write over, ${later}${unchecked} writes over nothing`;
+        signUpJourney(name, async (page) => {
+            await stubSignUpApi(page, { library: true, picking: true });
+            // The first title of a file or list is this game, and it is in the collection.
+            page.owned = [8];
+            await fillSignUp(page, "ann_plays");
+            await page.clickButton("Create account");
+            await confirmCode(page);
+            await page.waitFor("location.pathname === '/'", 15_000);
+            await page.evaluate(`history.pushState(null, "", "/library/import"); dispatchEvent(new PopStateEvent("popstate"))`);
+            await page.settle("!!document.querySelector('.bd-import-way')");
+            const named = (selector, start) =>
+                `[...document.querySelectorAll('${selector}')].find((e) => e.textContent.trim().startsWith('${start}'))`;
+            const press = async (selector, start) => {
+                await page.settle(`!!${named(selector, start)}`, 30_000);
+                await page.evaluate(`${named(selector, start)}.click()`);
+            };
+            const answer = async () => {
+                await press("main label", "Backlog");
+                await press("main button", "Continue");
+            };
+            const said = "document.querySelector('main').textContent";
+            const review = "document.querySelector('main h1, main h2')?.textContent.startsWith('Ready to import')";
+
+            await page.evaluate("[...document.querySelectorAll('.bd-import-way')].at(-1).click()");
+            await page.settle("!!document.querySelector('input[type=file]')");
+            await page.evaluate(`(() => {
+                const input = document.querySelector('input[type=file]');
+                const chosen = new DataTransfer();
+                chosen.items.add(new File(['title,hours\\nCrimson Citadel,4\\nSilent Orbit,5\\n'], 'games.csv'));
+                input.files = chosen.files;
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            })()`);
+            await answer();
+            await page.settle(review, 30_000);
+            await press(".bd-import-fact button", "Change");
+            await press("main label", "Replace it with the file");
+            await page.settle(`${said}.includes('gets the file’s data')`);
+            for (let step = 0; step < 5 && !(await page.evaluate("!!document.querySelector('.bd-import-way')")); step += 1) {
+                await page.evaluate("history.back()");
+                await page.settle();
+            }
+
+            page.failCheck = failCheck;
+            await press(".bd-import-way", "Discs");
+            if (later === "picked games") {
+                await press("main label", "Crimson Citadel");
+                await press("main button", "Continue");
+            } else {
+                await press("main button", "Paste a list");
+                await page.settle("!!document.querySelector('.bd-import-titles')");
+                await page.evaluate("document.querySelector('.bd-import-titles').focus()");
+                await page.send("Input.insertText", { text: "Crimson Citadel\nSilent Orbit" });
+                await press("main button", "Continue");
+            }
+            await answer();
+            await page.settle(review, 30_000);
+            // A library that answers as busy is asked again for a while, and Import waits for it.
+            await page.settle(`!${said}.includes('Checking your library')`, 30_000);
+            const shown = await page.evaluate(said);
+            assert.ok(!shown.includes("gets the file’s data"), shown);
+            assert.equal(shown.includes("1 game. It stays as it is."), !failCheck, shown);
+            await press("main button", "Import ");
+            await page.settle("!!document.querySelector('.bd-import-card')");
+
+            const saves = page.api.filter((call) => call.path === "/v1/me/library/imports/games" && call.body);
+            const sent = JSON.parse(saves[0].body);
+            assert.equal(sent.mode, "fill");
+            assert.equal(sent.source, later === "picked games" ? "picks" : "paste");
+            const games = sent.games.map((game) => game.igdb_game_id);
+            assert.deepEqual(games, later === "picked games" ? [1] : failCheck ? [8, 9] : [9]);
+        }, options);
+    }
+
     signUpJourney("S1. A sign-up sends the code, then claims the username, and the menu shows it without a reload", async (page) => {
         await stubSignUpApi(page);
         await fillSignUp(page, "ann_plays");
@@ -1603,9 +1880,11 @@ function signUpJourneys() {
             page.api.filter((call) => call.method !== "GET").map((call) => `${call.method} ${call.path}`),
             ["POST /v1/auth/email/sign-up", "POST /v1/auth/email/verify", "PATCH /v1/me/profile"],
         );
-        const [start, , claim] = page.api.filter((call) => call.method !== "GET");
-        assert.deepEqual(JSON.parse(start.body), { email: "ann@example.com", password: "a long enough passphrase" });
-        assert.ok(!("display_name" in JSON.parse(start.body)));
+        const [start, verify, claim] = page.api.filter((call) => call.method !== "GET");
+        const { sign_up_key: signUpKey, ...account } = JSON.parse(start.body);
+        assert.deepEqual(account, { email: "ann@example.com", password: "a long enough passphrase" });
+        assert.match(signUpKey, /^[A-Za-z0-9_-]{43}$/);
+        assert.equal(JSON.parse(verify.body).sign_up_key, signUpKey, "the code goes with the key of its own start");
         assert.equal(claim.body, '{"handle":"ann_plays"}');
         assert.equal(claim.token, true, "the claim carries the new account's token");
         assert.equal(start.token, false);
@@ -1614,6 +1893,8 @@ function signUpJourneys() {
         assert.ok(!(await page.evaluate("location.href")).includes("ann_plays"));
         const stored = await page.evaluate("JSON.stringify([localStorage, sessionStorage, document.cookie])");
         assert.ok(!stored.includes("ann_plays"), "nor in storage or a cookie");
+        assert.ok(!stored.includes(signUpKey), "the sign-up key is kept in memory only");
+        assert.ok(page.api.every((call) => !call.url.includes(signUpKey)), "and is in no address");
     }, options);
 
     signUpJourney("S2. A taken name leaves the account on Choose a username, and the next name is saved", async (page) => {
@@ -1645,6 +1926,174 @@ function signUpJourneys() {
         const profile = page.api.filter((call) => call.path === "/v1/me/profile").map((call) => `${call.method} ${call.body ?? ""}`);
         assert.deepEqual(profile.slice(0, 3), ['PATCH {"handle":"ann_plays"}', "GET ", 'PATCH {"handle":"ann_plays_2"}']);
         assert.ok(profile.slice(3).every((call) => call.startsWith("GET")), "after the second name only reads follow");
+    }, options);
+
+    const edit = "document.querySelector('button[aria-label=\"Edit list\"]')";
+    const dialog = "document.querySelector('[role=dialog]')";
+    /** Signs up against the stub, and opens the list by the links of the app, so the page never loads again. */
+    const openList = async (page) => {
+        await stubSignUpApi(page, { library: true });
+        await fillSignUp(page, "ann_plays");
+        await page.clickButton("Create account");
+        await confirmCode(page);
+        await page.waitFor("location.pathname === '/'", 15_000);
+        const link = (path) => `document.querySelector('a[href="${path}"]')`;
+        for (const path of ["/library", "/library/lists", `/lists/${LIST_E2E}`]) {
+            await page.settle(`!!${link(path)}`);
+            await page.evaluate(`${link(path)}.click()`);
+        }
+        await page.settle(`!!${edit}`);
+    };
+    const patchesOf = (page) => page.api.filter((call) => call.method === "PATCH" && call.path === `/v1/me/lists/${LIST_E2E}`);
+
+    signUpJourney("E1. Editing a list keeps the form open until the server answers, and keeps what was typed when it fails", async (page) => {
+        await openList(page);
+        const typeName = async (text) => {
+            await page.evaluate(`${dialog}.querySelector('input').select()`);
+            await page.send("Input.insertText", { text });
+        };
+        const buttonText = (name) =>
+            `[...${dialog}.querySelectorAll('button')].some((button) => button.textContent.trim() === ${JSON.stringify(name)})`;
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+
+        // The save waits for the server: the form stays open, says so, and keeps the text read-only.
+        let release;
+        page.holdPatch = new Promise((resolve) => {
+            release = resolve;
+        });
+        await typeName("Friday night");
+        await page.clickButton("Save");
+        await page.settle(buttonText("Saving\u2026"));
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').readOnly`), true);
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').value`), "Friday night");
+        const sent = () => page.api.filter((call) => call.method === "PATCH" && call.path === `/v1/me/lists/${LIST_E2E}`);
+        assert.deepEqual(sent().map((call) => [call.body, call.ifMatch]), [['{"name":"Friday night"}', '"1"']]);
+        assert.equal(await page.evaluate(`!!${dialog}`), true, "still open");
+        release();
+        page.holdPatch = null;
+        await page.settle(`!${dialog}`);
+        await page.settle("document.querySelector('main h1')?.textContent.includes('Friday night')");
+
+        // A refusal keeps the form and the text, says why, and the next Save sends again with the version it read.
+        page.refusePatch = true;
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+        await typeName("Saturday night");
+        await page.clickButton("Save");
+        await page.settle(`!!${dialog}.querySelector('[role=alert]')`);
+        assert.equal(
+            await page.evaluate(`${dialog}.querySelector('[role=alert]').textContent`),
+            "Too many changes at once. Try again in a moment.",
+        );
+        assert.equal(await page.evaluate(`${dialog}.querySelector('input').value`), "Saturday night");
+        await page.clickButton("Save");
+        await page.settle(`!${dialog}`);
+        await page.settle("document.querySelector('main h1')?.textContent.includes('Saturday night')");
+        assert.deepEqual(sent().map((call) => [call.body, call.ifMatch]).slice(1), [
+            ['{"name":"Saturday night"}', '"2"'],
+            ['{"name":"Saturday night"}', '"2"'],
+        ]);
+    }, options);
+
+    signUpJourney("E2. A publish without an answer, then private: a read settles the page, and private is sent twice", async (page) => {
+        await openList(page);
+        const tag = "document.querySelector('.bd-lib-privacy')?.textContent.trim()";
+        await page.evaluate(`${edit}.click()`);
+        await page.settle(`!!${dialog}`);
+
+        // Nothing reaches the list and nothing is answered, so the form cannot tell whether the list is public.
+        page.losePatch = 99;
+        await page.evaluate(`${dialog}.querySelector('[role=switch]').click()`);
+        await page.clickButton("Save");
+        await page.waitFor(`!!${dialog}.querySelector('[role=alert]')`, 40_000);
+        assert.equal(
+            await page.evaluate(`${dialog}.querySelector('[role=alert]').textContent`),
+            "We can't tell if this was saved. Check your connection, then save again.",
+        );
+        // The overview read that follows the lost answer says private, which settles the page.
+        await page.settle(`${tag} === 'Private'`);
+        page.losePatch = 0;
+
+        // The switch goes back to private. The list is still private at the version the publish named, so the server
+        // takes the choice as no change, and the choice is sent once more a little later.
+        await page.evaluate(`${dialog}.querySelector('[role=switch]').click()`);
+        await page.clickButton("Save");
+        await page.settle(`!${dialog}`);
+        const answered = Date.now();
+        const unpublished = () => patchesOf(page).filter((call) => call.body === '{"public":false}');
+        assert.equal(unpublished().length, 1, "the first private choice");
+        // The lost publish lands late, after the first private choice was answered.
+        page.other({ public: true });
+        const deadline = answered + 15_000;
+        while (unpublished().length < 2 && Date.now() < deadline) await sleep(200);
+        assert.equal(unpublished().length, 2, "the repeat");
+        assert.ok(Date.now() - answered >= 4_000, "after about five seconds");
+        assert.ok(unpublished().every((call) => call.ifMatch === null), "neither names a version");
+        await page.settle(`${tag} === 'Private'`);
+    }, options);
+
+    signUpJourney("E3. The edit form, with a long text it must wrap, fits and scrolls at every size, in both themes, and at 200% text", async (page) => {
+        await openList(page);
+        const words = "Some longer words here ".repeat(13).slice(0, 299);
+        const address = `From https://www.example.test/${"a".repeat(260)}`.slice(0, 299);
+        const sizes = [[1440, 900, 100], [390, 844, 100], [375, 667, 100], [320, 568, 100], [844, 390, 100], [320, 568, 200], [375, 667, 200]];
+        let round = 0;
+        for (const scheme of ["light", "dark"]) {
+            await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
+            for (const [width, height, size] of sizes) {
+                round += 1;
+                await page.resize(width, height);
+                await page.evaluate(`document.documentElement.style.fontSize = '${size}%'`);
+                await page.settle(`!!${edit}`);
+                await page.evaluate(`${edit}.click()`);
+                await page.settle(`!!${dialog}`);
+                await page.evaluate(`${dialog}.querySelector('input').select()`);
+                await page.send("Input.insertText", { text: "Saturday night" });
+                // Another device changed the list: a name without a break, and a description of 299 characters.
+                page.other({ name: `Name${round}${"N".repeat(55)}`, description: round % 2 ? address : words });
+                await page.clickButton("Save");
+                await page.settle(`!!${dialog}.querySelector('[role=alert]')`);
+                await sleep(300);
+                const where = `${scheme}-${width}x${height}-${size}`;
+                const shoot = async (what) => {
+                    const shot = await page.send("Page.captureScreenshot", { format: "png" });
+                    mkdirSync(join(artifacts, "list-form"), { recursive: true });
+                    writeFileSync(join(artifacts, "list-form", `${where}-${what}.png`), Buffer.from(shot.data, "base64"));
+                };
+                await shoot("top");
+                const measured = await page.evaluate(`(() => {
+                    const box = ${dialog};
+                    const panel = box.getBoundingClientRect();
+                    const inside = (el) => { const r = el.getBoundingClientRect(); return r.top >= -0.5 && r.bottom <= innerHeight + 0.5 && r.left >= -0.5 && r.right <= innerWidth + 0.5; };
+                    box.scrollTop = box.scrollHeight;
+                    const buttons = [...box.querySelectorAll('.bd-list-form__actions button')];
+                    const reach = buttons.map((b) => b.textContent.trim() + ':' + inside(b));
+                    // Focus brings a button that is out of view into it.
+                    box.scrollTop = 0;
+                    const save = buttons.find((b) => b.textContent.trim() === 'Save');
+                    save.focus();
+                    return {
+                        panelInside: panel.top >= -0.5 && panel.bottom <= innerHeight + 0.5,
+                        sideways: box.scrollWidth - box.clientWidth,
+                        pageSideways: document.documentElement.scrollWidth - innerWidth,
+                        reach,
+                        saveInside: inside(save),
+                        scrolls: box.scrollHeight > box.clientHeight,
+                    };
+                })()`);
+                await shoot("save-focused");
+                assert.equal(measured.panelInside, true, `${where}: the dialog is inside the window`);
+                assert.ok(measured.sideways <= 0, `${where}: the dialog scrolls sideways by ${measured.sideways}`);
+                assert.ok(measured.pageSideways <= 0, `${where}: the page scrolls sideways`);
+                assert.deepEqual(measured.reach, ["Delete list:true", "Cancel:true", "Save:true"], `${where}: every button can be reached`);
+                assert.equal(measured.saveInside, true, `${where}: focus puts Save in view`);
+                await page.evaluate(`${dialog}.querySelector('.bd-list-form__actions button:nth-child(2)').click()`);
+                await page.settle(`!${dialog}`);
+            }
+        }
+        await page.send("Emulation.setEmulatedMedia", { features: [] });
+        await page.evaluate("document.documentElement.style.fontSize = ''");
     }, options);
 
     signUpJourney("S3. Not now on Choose a username leaves signed in, and Back never returns to the form", async (page) => {
@@ -1970,6 +2419,51 @@ function libraryGuestJourney() {
     });
 }
 
+/** The titles of the main tabs stand in one place, so the word does not jump when the player goes from tab to tab. */
+function tabHeadJourney() {
+    for (const width of [320, 360, 390, 700, 1280]) {
+        journey(
+            `G1c. The main tabs have their title in the same place at ${width} px`,
+            async (page) => {
+                const places = {};
+                for (const path of ["/discover", "/releases", "/news", "/library"]) {
+                    await page.open(path);
+                    await page.settle("!!document.querySelector('main h1')");
+                    places[path] = await page.evaluate(`(() => {
+                        const words = document.createRange();
+                        words.selectNodeContents(document.querySelector("main h1"));
+                        const { left, top } = words.getBoundingClientRect();
+                        const button = document.querySelector("main .bd-page-bar > .bd-avatar")?.getBoundingClientRect();
+                        const round = (number) => Math.round(number * 10) / 10;
+                        return [left, top, button?.top ?? 0, button?.right ?? 0].map(round).join(" / ");
+                    })()`);
+                }
+                assert.equal(new Set(Object.values(places)).size, 1, JSON.stringify(places));
+            },
+            { width, allowedErrors: mode === "offline" ? API_FAILURE : null },
+        );
+    }
+}
+
+/** On a phone the running head of a page with a way back stands under its top bar, and as far on each of them. */
+function backBarHeadJourney() {
+    journey(
+        "G1d. At 390 px the running head stands as far under the bar on the import page as on Settings",
+        async (page) => {
+            const under = {};
+            for (const path of ["/settings/appearance", "/library/import"]) {
+                await page.open(path);
+                await page.settle("!!document.querySelector('main .bd-page-bar') && !!document.querySelector('main .bd-running-head')");
+                under[path] = await page.evaluate(`Math.round(
+                    document.querySelector("main .bd-running-head").getBoundingClientRect().top
+                    - document.querySelector("main .bd-page-bar").getBoundingClientRect().bottom)`);
+            }
+            assert.deepEqual(under, { "/settings/appearance": 8, "/library/import": 8 });
+        },
+        { width: 390, allowedErrors: mode === "offline" ? API_FAILURE : null },
+    );
+}
+
 /** A guest's Library opens with its kicker above the page's one h1 and fits the window, on a tablet and on a phone. */
 function libraryGuestHeadJourney() {
     for (const width of [820, 390]) {
@@ -2159,7 +2653,7 @@ function countingJourneys() {
             assert.equal(first.dt, "Game");
             assert.equal(first.dr, "");
             assert.equal(page.scriptRequests, 1, "Google's script was asked for once");
-            assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `allow-${new Date().toISOString().slice(0, 10)}-1`);
+            assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `allow-${new Date().toISOString().slice(0, 10)}-2`);
             assert.deepEqual(await page.evaluate(jar).then((names) => names.filter((n) => n.startsWith("_ga")).sort()), gtagCookies().sort());
             assert.equal(await page.evaluate(hasBox), false, "the box is gone and the page was not reloaded");
             assert.ok(await page.evaluate("typeof window.gtag === 'function'"));
@@ -2181,7 +2675,14 @@ function countingJourneys() {
             await page.clickButton("Allow analytics");
             await until(() => page.hits.length >= 1, "the first page view");
             const goto = async (path) => {
-                await page.evaluate(`document.body.insertAdjacentHTML('beforeend', '<a id="go" href="${path}">go</a>'); document.getElementById('go').click()`);
+                await page.evaluate(`(() => {
+                    const link = document.createElement('a');
+                    link.id = 'go';
+                    link.href = ${q(path)};
+                    link.textContent = 'go';
+                    document.body.append(link);
+                    document.getElementById('go').click();
+                })()`);
                 await page.settle(`location.pathname.toLowerCase() === ${q(path.toLowerCase())} && !!document.querySelector('h1')`);
             };
             const list = "/lists/3f2a1c4e-8b7d-4e21-9a55-0c1d2e3f4a51";
@@ -2485,7 +2986,7 @@ function countingJourneys() {
         await page.open("/", hasBox);
         await page.clickButton("No thanks");
         await page.settle(`!${dialog}`);
-        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `deny-${new Date().toISOString().slice(0, 10)}-1`);
+        assert.equal(await page.evaluate(`localStorage.getItem(${q(CHOICE_KEY)})`), `deny-${new Date().toISOString().slice(0, 10)}-2`);
         await page.reload();
         await sleep(1500);
         assert.equal(await page.evaluate(hasBox), false);
@@ -2647,10 +3148,12 @@ function errorReportJourneys() {
  */
 function journey(name, body, { width = 1440, allowedErrors = null, unanswered = false } = {}) {
     it(name, async () => {
+        sentEvents = [];
         const page = await openPage(width, allowedErrors, null, unanswered);
         try {
             await body(page);
             await page.checkInvariants();
+            assert.deepEqual(findProblems(sentEvents, analyticsContract, base), [], "every event follows docs/analytics.md");
         } catch (error) {
             await saveArtifacts(name, page, error);
             throw live ? new Error(redact(String(error?.stack ?? error))) : error;
@@ -2733,7 +3236,7 @@ async function openPage(width, allowedErrors, sameContextAs = null, unanswered =
         // has, so the box never stands over the page that a journey looks at.
         await page.send("Page.addScriptToEvaluateOnNewDocument", {
             source: `try { if (localStorage.getItem(${q(CHOICE_KEY)}) === null)
-                localStorage.setItem(${q(CHOICE_KEY)}, 'deny-' + new Date().toISOString().slice(0, 10) + '-1'); } catch {}`,
+                localStorage.setItem(${q(CHOICE_KEY)}, 'deny-' + new Date().toISOString().slice(0, 10) + '-2'); } catch {}`,
         });
     }
     await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -2816,6 +3319,7 @@ async function openPage(width, allowedErrors, sameContextAs = null, unanswered =
  */
 async function stubReporting(page, { scriptFails = false, holdScript = false } = {}) {
     page.hits = [];
+    const tab = ++tabs;
     page.reports = [];
     page.scriptRequests = 0;
     // With [holdScript], Google's script is answered only when the journey says so, as a slow connection would.
@@ -2850,7 +3354,14 @@ async function stubReporting(page, { scriptFails = false, holdScript = false } =
             page.reports.push({ url: url.href, body: params.request.postData ?? "" });
             fulfill(200, { "content-type": "application/json", "access-control-allow-origin": "*" }, "{}");
         } else {
-            page.hits.push(JSON.parse(params.request.postData ?? "{}"));
+            const hit = JSON.parse(params.request.postData ?? "{}");
+            page.hits.push(hit);
+            sentEvents.push({
+                name: hit.en,
+                parameters: { ...hit.ep, page_location: hit.dl, page_title: hit.dt, page_referrer: hit.dr },
+                at: Date.now(),
+                tab,
+            });
             fulfill(204, {});
         }
     });
@@ -2873,8 +3384,29 @@ async function interceptHosts(page, hosts) {
  * everything else the API would answer fails like a connection that cannot be made. Every request is kept in
  * `page.api`, with its body and whether it carried a token.
  */
-async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) {
+async function stubSignUpApi(page, { taken = [], failFirstClaim = false, library = false, picking = false } = {}) {
     page.api = [];
+    // The library of one list, for the journeys that edit it: its version grows with each change, a PATCH waits for
+    // `page.holdPatch` (a promise) when there is one, `page.refusePatch` makes the next PATCH a 429, and `page.losePatch`
+    // counts the PATCHes that never reach the list and get no answer. `page.other` changes the list as another device
+    // does, or as a request that was lost on its way and lands late.
+    const list = { name: "Co-op nights", description: "Games for Friday", public: false, version: 1 };
+    const held = () => [list.name, list.description, list.public].join("\u0000");
+    page.other = (change) => {
+        Object.assign(list, change);
+        list.version += 1;
+    };
+    const listJson = () => ({
+        id: LIST_E2E,
+        name: list.name,
+        description: list.description,
+        game_count: 0,
+        public: list.public,
+        deleted: false,
+        version: list.version,
+        created_at: "2026-12-01T00:00:00Z",
+        updated_at: "2026-12-01T00:00:00Z",
+    });
     let handle = null;
     let claims = 0;
     const origin = new URL(base).origin;
@@ -2923,6 +3455,83 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             });
         }
         if (path === "/v1/me/sessions" || path === "/v1/me/passkeys") return json(200, []);
+        if (library && path === "/v1/me/library/imports") {
+            const limits = { rows_per_request: 100, rows_per_day: 10000, imports_per_day: 50 };
+            return json(200, {
+                now: "2026-12-01T00:00:00Z",
+                open: true,
+                limits: { ...limits, match_ids_per_request: 100, match_titles_per_request: 50 },
+                sources: { steam: { available: false, connected: false } },
+                recent: [],
+            });
+        }
+        // A picker with one popular game, a server that finds every title, and one that takes no save.
+        if (picking && path === "/v1/games/all-time") return json(200, [{ id: 1, name: "Crimson Citadel" }]);
+        // `page.owned` are the games of the collection, and `page.failCheck` makes the look into the library fail.
+        if (picking && path === "/v1/me/library/standings") {
+            if (page.failCheck) return json(503, { error: { code: "library_busy", message: "m", request_id: "r" } });
+            const owned = (page.owned ?? []).map((id) => ({ igdb_game_id: id, status: "completed" }));
+            return json(200, { games: owned });
+        }
+        if (picking && path === "/v1/me/library/imports/match") {
+            const found = (row, at) => ({ result: "matched", games: [{ id: 8 + at, name: row.title }] });
+            return json(200, { results: body.rows.map(found) });
+        }
+        if (picking && path === "/v1/me/library/imports/games") {
+            return json(400, { error: { code: "invalid_parameter", message: "m", request_id: "r" } });
+        }
+        if (library && path === "/v1/me/library/overview") {
+            return json(200, {
+                collection: { total: 0, playing: 0, completed: 0, backlog: 0, paused: 0, dropped: 0 },
+                wishlist: 0,
+                lists: [{ ...listJson(), covers: [] }],
+                limits: { games: 5000, lists: 50, games_per_list: 500, list_games_total: 5000 },
+            });
+        }
+        if (library && path === `/v1/me/lists/${LIST_E2E}/games`) {
+            return json(200, { list: listJson(), items: [], total: 0, next_cursor: null });
+        }
+        // One game of the collection, whose log opens and whose save the server cannot take.
+        if (library && path === "/v1/games/details") return json(200, [{ id: LOGGED_GAME, name: "Crimson Citadel" }]);
+        if (library && path === `/v1/me/games/${LOGGED_GAME}`) {
+            const entry = { status: "backlog", added_at: "2026-12-01T00:00:00Z", version: 1 };
+            return json(200, { entry, list_ids: [] });
+        }
+        if (library && path === `/v1/me/library/${LOGGED_GAME}`) {
+            if (request.method === "PATCH") {
+                return json(503, { error: { code: "unavailable", message: "m", request_id: "r" } });
+            }
+            return json(200, {
+                igdb_game_id: LOGGED_GAME,
+                status: "backlog",
+                removed: false,
+                version: 1,
+                added_at: "2026-12-01T00:00:00Z",
+                updated_at: "2026-12-01T00:00:00Z",
+            });
+        }
+        if (library && path === `/v1/me/lists/${LIST_E2E}` && request.method === "PATCH") {
+            if (page.losePatch > 0) {
+                page.losePatch -= 1;
+                return null;
+            }
+            if (page.refusePatch) {
+                page.refusePatch = false;
+                return json(429, { error: { code: "rate_limited", message: "m", request_id: "r" } });
+            }
+            // A private choice has no version to name. Every other change must find the version it read.
+            if ("public" in body && Object.keys(body).length === 1 && body.public === false) {
+                // Nothing to name.
+            } else if (request.headers["If-Match"] !== `"${list.version}"`) {
+                return json(412, { error: { code: "precondition_failed", message: "m", request_id: "r" } });
+            }
+            const before = held();
+            if ("name" in body) list.name = body.name;
+            if ("description" in body) list.description = body.description;
+            if ("public" in body) list.public = body.public;
+            if (held() !== before) list.version += 1;
+            return { ...json(200, listJson()), wait: page.holdPatch ?? null };
+        }
         return null;
     };
     page.on(({ method, params }) => {
@@ -2952,6 +3561,7 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             path: url.pathname,
             body: request.postData ?? null,
             token: Object.keys(request.headers).some((name) => name.toLowerCase() === "authorization"),
+            ifMatch: request.headers["If-Match"] ?? null,
             url: request.url,
         });
         const reply = answer(request);
@@ -2959,15 +3569,22 @@ async function stubSignUpApi(page, { taken = [], failFirstClaim = false } = {}) 
             page.send("Fetch.failRequest", { requestId: params.requestId, errorReason: "Failed" }).catch(() => {});
             return;
         }
-        page.send("Fetch.fulfillRequest", {
-            requestId: params.requestId,
-            responseCode: reply.status,
-            responseHeaders: [...cors, { name: "content-type", value: reply.type }],
-            body: Buffer.from(reply.body).toString("base64"),
-        }).catch(() => {});
+        const respond = () =>
+            page.send("Fetch.fulfillRequest", {
+                requestId: params.requestId,
+                responseCode: reply.status,
+                responseHeaders: [...cors, { name: "content-type", value: reply.type }],
+                body: Buffer.from(reply.body).toString("base64"),
+            }).catch(() => {});
+        if (reply.wait) reply.wait.then(respond);
+        else respond();
     });
     await interceptHosts(page, [apiHost()]);
 }
+
+const LIST_E2E = "4b1f3a2e-0c5d-4e6f-8a7b-9c0d1e2f3a4b";
+/** The game whose log the stubbed API serves. */
+const LOGGED_GAME = 14;
 
 const GTAG_STUB = `(() => {
     // Like Google's tag in what matters here: it works through the commands in order, sends an event whenever it is

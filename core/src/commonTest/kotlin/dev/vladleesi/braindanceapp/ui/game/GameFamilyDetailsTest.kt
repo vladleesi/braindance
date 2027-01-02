@@ -127,6 +127,18 @@ class GameFamilyDetailsTest : ViewModelTest() {
         }
 
     @Test
+    fun anEditionOrUpdateSaysSoEvenWithoutItsGame() =
+        runTest(dispatcher) {
+            val (_, edition) =
+                load(43, """[{"id":43,"name":"Deluxe Edition","kind":"edition","canonical_id":1942}]""")
+            val (_, update) = load(44, """[{"id":44,"name":"Patch","kind":"update"}]""")
+            val (_, game) = load(1942, """[${witcher.dropLast(1)},"canonical_id":1942,$witcherFamily}]""")
+
+            assertTrue(edition.isEditionOrUpdate && update.isEditionOrUpdate)
+            assertFalse(game.isEditionOrUpdate)
+        }
+
+    @Test
     fun aGameWithoutTheMarkIsNotAdult() =
         runTest(dispatcher) {
             val (_, details) = load(1942, """[${witcher.dropLast(1)},"canonical_id":1942,$witcherFamily}]""")

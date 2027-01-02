@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -44,6 +49,7 @@ import dev.vladleesi.braindanceapp.navigation.LocalNavigator
 import dev.vladleesi.braindanceapp.navigation.ShareTarget
 import dev.vladleesi.braindanceapp.navigation.routes.GameDetailsRoute
 import dev.vladleesi.braindanceapp.resources.Res
+import dev.vladleesi.braindanceapp.resources.game_details_loading
 import dev.vladleesi.braindanceapp.resources.game_details_not_found
 import dev.vladleesi.braindanceapp.resources.game_details_screen_similar_games
 import dev.vladleesi.braindanceapp.resources.game_details_show_all
@@ -58,8 +64,8 @@ import dev.vladleesi.braindanceapp.ui.components.ErrorScreen
 import dev.vladleesi.braindanceapp.ui.components.FullWindowOverlay
 import dev.vladleesi.braindanceapp.ui.components.GameCard
 import dev.vladleesi.braindanceapp.ui.components.GameCardSkeleton
-import dev.vladleesi.braindanceapp.ui.components.GlobalLoading
 import dev.vladleesi.braindanceapp.ui.components.HeroTopAppBar
+import dev.vladleesi.braindanceapp.ui.components.SectionError
 import dev.vladleesi.braindanceapp.ui.components.media.MediaGallery
 import dev.vladleesi.braindanceapp.ui.components.media.MediaGalleryState
 import dev.vladleesi.braindanceapp.ui.components.media.MediaViewer
@@ -71,12 +77,19 @@ import dev.vladleesi.braindanceapp.ui.components.pageWidth
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryButtons
 import dev.vladleesi.braindanceapp.ui.library.GameLibraryPicker
+import dev.vladleesi.braindanceapp.ui.library.GameLogEditorHost
+import dev.vladleesi.braindanceapp.ui.library.GameLogPlace
+import dev.vladleesi.braindanceapp.ui.library.GameLogSection
 import dev.vladleesi.braindanceapp.ui.library.rememberGameLibraryController
+import dev.vladleesi.braindanceapp.ui.library.rememberGameLogController
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.productType
 import dev.vladleesi.braindanceapp.utils.ParentPlatformType
 import dev.vladleesi.braindanceapp.utils.openExternalUrl
+import dev.vladleesi.braindanceapp.utils.placeholder
 import dev.vladleesi.braindanceapp.utils.smoothResize
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
@@ -93,6 +106,13 @@ private const val RELATED_COLLAPSED = 4
 // Related rows side by side: as many as fit, each at least this wide, in a section at most this wide.
 private val RelatedMaxWidth = 900.dp
 private val SimilarCardWidth = 128.dp
+
+// The placeholders of a page whose details are on their way.
+private val LibraryActionsPlaceWidth = 200.dp
+private val CardsPlaceHeight = 160.dp
+private const val HEADING_PLACE_FRACTION = 0.4f
+private const val OVERVIEW_PLACE_LINES = 3
+private const val MEDIA_PLACE_RATIO = 16f / 9f
 
 @Composable
 fun GameDetailsScreen(
@@ -117,6 +137,7 @@ fun GameDetailsScreen(
     }
 
     val library = rememberGameLibraryController(viewModel)
+    val log = rememberGameLogController(viewModel)
 
     Box(modifier = Modifier.fillMaxSize()) {
         GameDetailsContent(
@@ -129,16 +150,20 @@ fun GameDetailsScreen(
             // Versions share one page and change its address in place without adding a Back step.
             onSelectVersion = { id -> navigator.replace(route.withVersion(id)) },
             libraryActions = { shown, switching ->
-                GameLibraryButtons(library, shown, switching)
+                GameLibraryButtons(library, shown, switching) { collected ->
+                    GameLogSection(log, collected)
+                }
             },
+            logPlace = { shimmer -> GameLogPlace(library, shimmer) },
         )
         GameLibraryPicker(library)
+        GameLogEditorHost(log, fallbackFocus = library.primaryFocus)
     }
 }
 
 @Suppress("LongParameterList")
 @Composable
-private fun GameDetailsContent(
+internal fun GameDetailsContent(
     state: GameDetailsState,
     recommendations: RecommendationsState,
     modifier: Modifier,
@@ -147,68 +172,98 @@ private fun GameDetailsContent(
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
     libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
+    logPlace: @Composable (shimmer: Boolean) -> Unit = {},
 ) {
-    when (state) {
-        is GameDetailsState.Error ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
-                ErrorScreen(errorMessage = state.error.userMessage(), modifier = content, onRetry = onRetry)
-            }
-
-        GameDetailsState.NotFound ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
-                ErrorScreen(
-                    errorMessage = stringResource(Res.string.game_details_not_found),
-                    modifier = content,
-                    onRetry = onRetry,
-                )
-            }
-
-        GameDetailsState.Loading ->
-            BackOnlyFrame(onBack = onBack, modifier = modifier, onHero = true) { content ->
-                GlobalLoading(modifier = content)
-            }
-
-        is GameDetailsState.Success -> {
-            key(state.gameDetails.id) {
-                GameDetailsPage(
-                    state = state,
-                    recommendations = recommendations,
-                    modifier = modifier,
-                    onBackButtonPressed = onBack,
-                    onOpenGame = onOpenGame,
-                    onSelectVersion = onSelectVersion,
-                    libraryActions = libraryActions,
-                )
-            }
+    val error = (state as? GameDetailsState.Error)?.error
+    val details =
+        when (state) {
+            is GameDetailsState.Success -> state.gameDetails
+            is GameDetailsState.Loading -> state.preview ?: UnnamedGame
+            is GameDetailsState.Error -> state.preview
+            GameDetailsState.NotFound -> null
         }
+    if (details == null) {
+        BackOnlyFrame(onBack = onBack, modifier = modifier) { content ->
+            ErrorScreen(
+                errorMessage = error?.userMessage() ?: stringResource(Res.string.game_details_not_found),
+                modifier = content,
+                onRetry = onRetry,
+            )
+        }
+        return
     }
+    // One call from the first frame to the loaded page, so the cover and the title stay the same ones.
+    GameDetailsPage(
+        details = details,
+        loading = state is GameDetailsState.Loading,
+        switching = (state as? GameDetailsState.Success)?.isSwitchingVersion == true,
+        error = error,
+        recommendations = recommendations,
+        modifier = modifier,
+        onBackButtonPressed = onBack,
+        onRetry = onRetry,
+        onOpenGame = onOpenGame,
+        onSelectVersion = onSelectVersion,
+        libraryActions = libraryActions,
+        logPlace = logPlace,
+    )
 }
 
-@Suppress("LongParameterList")
+/** Stands in for a game no card has told about yet: its page is all placeholders until the details arrive. */
+private val UnnamedGame =
+    GameDetails(
+        id = 0,
+        name = "",
+        summary = "",
+        storyline = "",
+        coverImageUrl = "",
+        backdrop = null,
+        expectsBackdrop = true,
+        releaseDate = null,
+        platforms = emptyList(),
+        stores = emptyList(),
+        genres = emptyList(),
+    )
+
+/**
+ * The game's page. While [loading], [details] hold what a card already told, and placeholders keep the places of the
+ * rest. After a failure ([error]) the message takes the body's place under the same hero. While [switching], another
+ * version's details are on their way.
+ */
+@Suppress("LongParameterList", "LongMethod")
 @Composable
 private fun GameDetailsPage(
-    state: GameDetailsState.Success,
+    details: GameDetails,
+    loading: Boolean,
+    switching: Boolean,
+    error: DataError?,
     recommendations: RecommendationsState,
     modifier: Modifier,
     onBackButtonPressed: () -> Unit,
+    onRetry: () -> Unit,
     onOpenGame: (Int) -> Unit,
     onSelectVersion: (Int) -> Unit,
     libraryActions: @Composable (details: GameDetails, switching: Boolean) -> Unit,
+    logPlace: @Composable (shimmer: Boolean) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
 
-    val scrollState = rememberScrollState()
+    // What the page saves starts with the details. The placeholders are shorter than the page, so a restored page that
+    // scrolled among them would lose its place.
+    val loaded = !loading && error == null
+    val placesScroll = remember { ScrollState(initial = 0) }
+    val scrollState = if (loaded) rememberScrollState(initial = placesScroll.value) else placesScroll
     val isLargeWindow = isLargeWindow()
     val gutter = pageGutter()
     // Placeholders stand in for the release's own details only when a version takes a moment to load, so a fast
     // switch does not flash them; the selected chip already responds at once.
-    val loadingRelease = rememberDelayedLoading(state.isSwitchingVersion)
-    // The chosen tab and whether it shows every release, kept per page across recreation.
-    var relatedCategory by rememberSaveable(state.gameDetails.id) { mutableStateOf<String?>(null) }
-    var relatedExpanded by rememberSaveable(state.gameDetails.id) { mutableStateOf(false) }
+    val loadingRelease = rememberDelayedLoading(switching)
+    // The page's own first load keeps the places from the first frame and shimmers only when it takes a moment.
+    val shimmer = rememberDelayedLoading(loading)
     // Shared by the gallery and its full-screen viewer, and kept at the screen so the viewer stays open however far
     // the list scrolls and across recreation.
-    val media = rememberMediaGalleryState(state.gameDetails.media)
+    val media = if (loaded) rememberMediaGalleryState(details.media) else null
+    var overPicture by remember { mutableStateOf(details.backdrop != null) }
     val watchOnYouTube: (GameMedia.YouTubeVideo) -> Unit = { video -> uriHandler.openExternalUrl(video.watchUrl) }
 
     Box(modifier.fillMaxSize()) {
@@ -219,13 +274,22 @@ private fun GameDetailsPage(
             // only the height eases: a page that widens, as when the device rotates, takes the hero along at once.
             Column(Modifier.fillMaxWidth().animateContentSize(tween(RELEASE_HEADER_RESIZE_MILLIS))) {
                 GameDetailsHero(
-                    details = state.gameDetails,
+                    details = details,
                     expanded = isLargeWindow,
                     // The hero is the first thing in the page, so the page's scroll is how far it has moved.
                     scrolledPx = { scrollState.value },
-                    libraryActions = { libraryActions(state.gameDetails, state.isSwitchingVersion) },
+                    libraryActions = {
+                        if (details.name.isEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3 - Dimens.micro)) {
+                                LibraryActionsPlace(shimmer)
+                                logPlace(shimmer)
+                            }
+                        } else {
+                            libraryActions(details, switching)
+                        }
+                    },
                     versions =
-                        state.gameDetails.relations.versions?.let { selector ->
+                        details.relations.versions?.let { selector ->
                             {
                                 HeroEditions(
                                     selector = selector,
@@ -237,57 +301,129 @@ private fun GameDetailsPage(
                     // Genres become chips once Discover can browse by genre; until then they are plain tags.
                     onGenreClick = null,
                     relation =
-                        state.gameDetails.relations.origin?.let { origin ->
+                        details.relations.origin?.let { origin ->
                             { OriginLine(origin = origin, onOpenGame = onOpenGame) }
                         },
                     loadingRelease = loadingRelease,
+                    waiting = loading,
+                    shimmer = shimmer,
+                    onPictureShown = { overPicture = it },
                 )
             }
-            key(state.gameDetails.releaseId) {
-                DetailsBody(
-                    details = state.gameDetails,
-                    media = media,
-                    gutter = gutter,
-                    placeholder = loadingRelease,
-                    onWatchOnYouTube = watchOnYouTube,
-                    onOpenLink = { uriHandler.openExternalUrl(it) },
-                    scrollState = scrollState,
-                    hasRelated =
-                        state.gameDetails.relations.related
-                            .isNotEmpty(),
-                    related = {
-                        RelatedReleases(
-                            groups = state.gameDetails.relations.related,
-                            category = relatedCategory,
-                            expanded = relatedExpanded,
-                            onCategoryChange = { category ->
-                                relatedCategory = category.name
-                                relatedExpanded = false
-                            },
-                            onToggleExpanded = { relatedExpanded = !relatedExpanded },
-                            onGameClick = onOpenGame,
-                        )
-                    },
-                    similar = { shelfModifier ->
-                        SimilarGames(recommendations, gutter, shelfModifier, onOpenGame)
-                    },
+            if (loading) DetailsBodyPlaces(gutter, shimmer)
+            if (error != null) {
+                SectionError(
+                    message = error.userMessage(),
+                    onRetry = onRetry,
+                    modifier = Modifier.pageColumn(gutter).padding(top = Dimens.space8 - Dimens.space1),
                 )
+            }
+            if (media != null) {
+                // The chosen tab and whether it shows every release, kept per page across recreation.
+                var relatedCategory by rememberSaveable(details.id) { mutableStateOf<String?>(null) }
+                var relatedExpanded by rememberSaveable(details.id) { mutableStateOf(false) }
+                key(details.releaseId) {
+                    DetailsBody(
+                        details = details,
+                        media = media,
+                        gutter = gutter,
+                        placeholder = loadingRelease,
+                        onWatchOnYouTube = watchOnYouTube,
+                        onOpenLink = { uriHandler.openExternalUrl(it) },
+                        scrollState = scrollState,
+                        hasRelated =
+                            details.relations.related
+                                .isNotEmpty(),
+                        related = {
+                            RelatedReleases(
+                                groups = details.relations.related,
+                                category = relatedCategory,
+                                expanded = relatedExpanded,
+                                onCategoryChange = { category ->
+                                    relatedCategory = category.name
+                                    relatedExpanded = false
+                                },
+                                onToggleExpanded = { relatedExpanded = !relatedExpanded },
+                                onGameClick = onOpenGame,
+                            )
+                        },
+                        similar = { shelfModifier ->
+                            SimilarGames(recommendations, gutter, shelfModifier, onOpenGame)
+                        },
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(Dimens.space18))
         }
         HeroTopAppBar(
-            title = state.gameDetails.name,
-            shareTarget = ShareTarget.Game(id = state.gameDetails.releaseId, name = state.gameDetails.name),
+            title = details.name,
+            shareTarget =
+                ShareTarget
+                    .Game(
+                        id = details.releaseId,
+                        name = details.name,
+                    ).takeIf { details.name.isNotEmpty() },
             onBack = onBackButtonPressed,
             scrolledPx = { scrollState.value },
-            subtitle = state.gameDetails.releaseDate.orEmpty(),
+            subtitle = details.releaseDate.orEmpty(),
             titleStyle = MaterialTheme.typography.subtitle1.copy(fontWeight = FontWeight.SemiBold),
-            circleButtons = true,
+            overPicture = overPicture,
         )
     }
-    if (media.isViewerOpen) {
+    if (media?.isViewerOpen == true) {
         FullWindowOverlay {
-            MediaViewer(state = media, gameName = state.gameDetails.name)
+            MediaViewer(state = media, gameName = details.name)
+        }
+    }
+}
+
+/** The place of your row while the page does not know the game. */
+@Composable
+private fun LibraryActionsPlace(shimmer: Boolean) {
+    Box(
+        Modifier
+            .size(width = LibraryActionsPlaceWidth, height = Dimens.touchMin)
+            .placeholder(visible = shimmer, shape = CornerShapes.pill),
+    )
+}
+
+/** The places of the overview, the media and the cards while the details load, spaced as [DetailsBody] spaces them. */
+@Composable
+private fun DetailsBodyPlaces(
+    gutter: Dp,
+    shimmer: Boolean,
+) {
+    val label = stringResource(Res.string.game_details_loading)
+    Column(
+        modifier =
+            Modifier
+                .padding(top = Dimens.space8 - Dimens.space1)
+                .semantics {
+                    contentDescription = label
+                    liveRegion = LiveRegionMode.Polite
+                },
+        verticalArrangement = Arrangement.spacedBy(Dimens.space10),
+    ) {
+        val readingColumn = Modifier.pageColumn(gutter).widthIn(max = Dimens.readableTextWidth)
+        Column(readingColumn, verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
+            LinePlace(productType.h2Mobile, HEADING_PLACE_FRACTION, shimmer)
+            repeat(OVERVIEW_PLACE_LINES) { LinePlace(MaterialTheme.typography.body1, 1f, shimmer) }
+        }
+        Box(readingColumn) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(MEDIA_PLACE_RATIO)
+                    .placeholder(visible = shimmer, shape = CornerShapes.small),
+            )
+        }
+        Box(readingColumn) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(CardsPlaceHeight)
+                    .placeholder(visible = shimmer, shape = CornerShapes.large),
+            )
         }
     }
 }
@@ -395,7 +531,7 @@ private val RELEASE_SKELETON_DELAY = 150.milliseconds
 
 /** True once [loading] has lasted [RELEASE_SKELETON_DELAY], and false as soon as it ends. */
 @Composable
-private fun rememberDelayedLoading(loading: Boolean): Boolean {
+internal fun rememberDelayedLoading(loading: Boolean): Boolean {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(loading) {
         if (loading) {
@@ -599,6 +735,8 @@ private val PreviewDetails =
             ),
     )
 
+private val PreviewKnownGame = UnnamedGame.copy(id = 1, name = "Signal Valley")
+
 private val PreviewRecommendations =
     RecommendationsState.Success(
         listOf(
@@ -633,7 +771,19 @@ internal fun GameDetailsAdultPreview() {
 @Preview(name = "Loading", group = "Game details", widthDp = 390, heightDp = 844)
 @Composable
 internal fun GameDetailsLoadingPreview() {
-    PreviewGameDetailsContent(GameDetailsState.Loading)
+    PreviewGameDetailsContent(GameDetailsState.Loading(PreviewKnownGame), RecommendationsState.Loading)
+}
+
+@Preview(name = "Loading an unknown game", group = "Game details", widthDp = 390, heightDp = 844)
+@Composable
+internal fun GameDetailsUnknownLoadingPreview() {
+    PreviewGameDetailsContent(GameDetailsState.Loading(), RecommendationsState.Loading)
+}
+
+@Preview(name = "Network error of a known game", group = "Game details", widthDp = 390, heightDp = 844)
+@Composable
+internal fun GameDetailsKnownErrorPreview() {
+    PreviewGameDetailsContent(GameDetailsState.Error(DataError.Network, PreviewKnownGame))
 }
 
 @Preview(name = "Not found", group = "Game details", widthDp = 390, heightDp = 844)

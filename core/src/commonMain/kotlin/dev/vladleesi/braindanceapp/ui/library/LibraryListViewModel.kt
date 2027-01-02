@@ -4,20 +4,22 @@ package dev.vladleesi.braindanceapp.ui.library
 
 import androidx.lifecycle.viewModelScope
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.games.KnownGames
 import dev.vladleesi.braindanceapp.data.library.LibraryMemory
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
 import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
-import dev.vladleesi.braindanceapp.data.library.LibraryRules
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.ListEntry
 import dev.vladleesi.braindanceapp.data.library.ListHeader
 import dev.vladleesi.braindanceapp.data.library.ListRequest
+import dev.vladleesi.braindanceapp.data.library.remember
 import dev.vladleesi.braindanceapp.data.profile.ProfileRepository
 import dev.vladleesi.braindanceapp.data.profile.ProfileResult
 import dev.vladleesi.braindanceapp.ui.common.PagerState
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
 import dev.vladleesi.braindanceapp.ui.common.mapItems
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,27 +27,36 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /**
- * One of the player's lists: its header and games, with edit and delete. The list may be one the player made a moment
- * ago, whose first read waits for it to exist on the server. [zone] is the device's, read at every state.
+ * One of the player's lists: its header and games, with delete. Each platform edits a list in its own way, so that is
+ * not here (see [OfflineListForm] for the apps). The list may be one the player made a moment ago, whose first read
+ * waits for it to exist on the server. [zone] is the device's, read at every state. The games it reads become
+ * [known], so their pages open with them.
  */
 class LibraryListViewModel(
     val listId: String,
     private val repository: LibraryRepository,
     private val profiles: ProfileRepository? = null,
+    private val known: KnownGames = KnownGames(),
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ScreenViewModel() {
     private val publicHandle = MutableStateFlow<String?>(null)
+
+    /** Grows whenever another account signs in, so a form opened for the one before is told from a new one. */
+    private val accountChanges = MutableStateFlow(0)
     private val firstHeader = MutableStateFlow<ListHeader?>(null)
     private val readNotFound = MutableStateFlow(false)
     private val pager =
-        LibraryPager(viewModelScope, LibrarySort.Added, ListEntry::gameId) { sort, query, cursor ->
-            when (val read = repository.listGames(ListRequest(listId, sort, query, cursor))) {
+        LibraryPager(viewModelScope, LibrarySort.Added, ListEntry::gameId) { sort, query, cursor, shown ->
+            when (val read = repository.listGames(ListRequest(listId, sort, query, cursor, shown))) {
                 is LibraryRead.Value -> {
                     firstHeader.value = read.value.header ?: firstHeader.value
+                    read.value.page.items
+                        .forEach { known.remember(it.gameId, it.facts) }
                     LibraryRead.Value(read.value.page)
                 }
                 is LibraryRead.Failed -> {
@@ -65,13 +76,17 @@ class LibraryListViewModel(
 
     /** Whether the next [revalidate] is the first show's, which follows the load that has just read everything. */
     private var justLoaded = false
+
+    /** Whether the list left the screen. One that did only remembers that it is old, and reads when shown again. */
+    private var hidden = false
     private var pageRevision = 0L
 
     val state: StateFlow<LibraryListState> =
         combine(
             combine(repository.libraryAccount(), repository.memory, firstHeader, readNotFound, pager.state, ::Inputs),
             publicHandle,
-        ) { inputs, handle ->
+            accountChanges,
+        ) { inputs, handle, changes ->
             val (account, memory, first, notFound, page) = inputs
             val listed = memory.summary?.lists?.firstOrNull { it.id == listId }
             LibraryListState(
@@ -83,6 +98,7 @@ class LibraryListViewModel(
                 notFound = notFound || (memory.summary != null && listed == null),
                 pager = shownPage(page, memory, zone()),
                 publicHandle = handle.takeIf { listed?.isPublic == true },
+                accountChanges = changes,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, initialState())
 
@@ -97,6 +113,7 @@ class LibraryListViewModel(
 
     override fun onLoad() {
         viewModelScope.launch { repository.account.collect(::follow) }
+        viewModelScope.launch { repository.onImported { if (!hidden) loadAll(background = true).joinAll() } }
         viewModelScope.launch {
             repository.memory
                 .map { memory ->
@@ -152,9 +169,11 @@ class LibraryListViewModel(
                     val keep = loadedFor == null && servedUser == null
                     loadedFor = account.userId
                     servedUser = account.userId
+                    accountChanges.value += 1
                     reset(keepInputs = keep)
                     justLoaded = !shown
-                    loadAll(background = false)
+                    // A list that left the screen reads when it is shown again.
+                    if (!hidden) loadAll(background = false)
                 }
         }
     }
@@ -172,6 +191,7 @@ class LibraryListViewModel(
      * such as a late sign-in or another account, is checked by the next call.
      */
     fun revalidate() {
+        hidden = false
         val loadJustAsked = justLoaded
         justLoaded = false
         shown = true
@@ -180,13 +200,36 @@ class LibraryListViewModel(
         loadAll(background = true)
     }
 
-    private fun loadAll(background: Boolean) {
-        if (repository.account.value !is AuthState.SignedIn) return
-        viewModelScope.launch { repository.refreshSummary() }
+    /** The list left the screen. [revalidate] says that it is back. */
+    fun hide() {
+        hidden = true
+    }
+
+    /** Reads the overview and the first page, or the page after it where the overview tells that it is behind. */
+    private fun loadAll(background: Boolean): List<Job> {
+        if (repository.account.value !is AuthState.SignedIn) return emptyList()
+        val games = readGames(background)
+        val summary =
+            viewModelScope.launch {
+                val read = repository.refreshSummary()
+                if (!repository.summaryTellsOfChanges) return@launch
+                val revision = repository.memory.value.revision
+                // Games asked for together with the overview are read from the same library.
+                if (games != null) {
+                    if (read is LibraryRead.Value) pageRevision = revision
+                } else if (!hidden && revision != pageRevision) {
+                    readGames(background = true)?.join()
+                }
+            }
+        return listOfNotNull(summary, games)
+    }
+
+    private fun readGames(background: Boolean): Job? {
         val revision = repository.memory.value.revision
-        if (background && revision == pageRevision) return
+        val behind = background && pager.active && !pager.failed
+        if (behind && revision == pageRevision) return null
         pageRevision = revision
-        if (background) pager.reload() else pager.start()
+        return if (behind) pager.reload() else pager.start()
     }
 
     /** Makes a list, as the New list button does, or says what is wrong with the name or description. */
@@ -206,29 +249,6 @@ class LibraryListViewModel(
     fun retry() {
         if (repository.accountUnreadable.value) repository.retryAccount()
         pager.retry()
-    }
-
-    /**
-     * Saves a new name and description, or says what is wrong, sending nothing then. A list the overview no longer
-     * holds, as it is now, cannot be saved to. The problems come in this order: nothing to save to, the name, the
-     * description.
-     */
-    fun edit(
-        name: String,
-        description: String,
-    ): ListFormProblem? {
-        if (!repository.hasList(listId)) return ListFormProblem.NotAvailable
-        val cleanName = LibraryRules.cleanName(name) ?: return ListFormProblem.Name
-        val cleanDescription = LibraryRules.cleanDescription(description) ?: return ListFormProblem.Description
-        repository.editList(listId, cleanName, cleanDescription.ifEmpty { null })
-        return null
-    }
-
-    /** Shows the list on the player's public profile, or hides it. Returns false when the list is not there. */
-    fun setPublic(isPublic: Boolean): Boolean {
-        if (!repository.hasList(listId)) return false
-        repository.setListPublic(listId, isPublic)
-        return true
     }
 
     /**

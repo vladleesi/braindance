@@ -5,13 +5,17 @@ package dev.vladleesi.braindanceapp.ui.compilation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.material.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.vladleesi.braindanceapp.data.DataError
@@ -25,13 +29,18 @@ import dev.vladleesi.braindanceapp.resources.discover_popular_all_time
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_latest_giveaways
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_most_anticipated
 import dev.vladleesi.braindanceapp.resources.home_screen_popular_right_now
+import dev.vladleesi.braindanceapp.resources.list_free_right_now
+import dev.vladleesi.braindanceapp.resources.list_games_unit
 import dev.vladleesi.braindanceapp.ui.common.GameCardLabel
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.MoreResults
 import dev.vladleesi.braindanceapp.ui.common.PagedListState
 import dev.vladleesi.braindanceapp.ui.common.PagedListViewModel
+import dev.vladleesi.braindanceapp.ui.components.CountText
 import dev.vladleesi.braindanceapp.ui.components.GameCard
 import dev.vladleesi.braindanceapp.ui.components.GameCardSkeleton
+import dev.vladleesi.braindanceapp.ui.components.PageAbove
+import dev.vladleesi.braindanceapp.ui.components.PageHead
 import dev.vladleesi.braindanceapp.ui.components.PagedGrid
 import dev.vladleesi.braindanceapp.ui.components.PagedGridCardWidth
 import dev.vladleesi.braindanceapp.ui.components.PagedGridSkeleton
@@ -43,16 +52,23 @@ import dev.vladleesi.braindanceapp.ui.components.TopAppBar
 import dev.vladleesi.braindanceapp.ui.components.TopBarLayout
 import dev.vladleesi.braindanceapp.ui.components.pageGutter
 import dev.vladleesi.braindanceapp.ui.components.pagedGridMessage
+import dev.vladleesi.braindanceapp.ui.components.rememberTabAbove
 import dev.vladleesi.braindanceapp.ui.components.userMessage
 import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayCard
 import dev.vladleesi.braindanceapp.ui.giveaways.GiveawayCardSkeleton
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
+import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.productType
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Titles tell games apart, and a narrow card cuts one line after a few words, so the lists show two. */
 private const val TITLE_LINES = 2
+private const val HEAD_KEY = "page-head"
+private val GameRowGap = 20.dp
+private val GiveawayRowGap = 28.dp
 
 /** The full list behind a Home section's See All action, loading further pages as it scrolls. */
 @Composable
@@ -62,6 +78,7 @@ fun CompilationScreen(
 ) {
     val navigator = LocalNavigator.current
     val onBack = { navigator.goBack() }
+    val above = rememberTabAbove()
     val onGameClick = { id: Int -> navigator.navigate(GameDetailsRoute(id)) }
     when (compilation) {
         Compilation.Popular ->
@@ -71,6 +88,7 @@ fun CompilationScreen(
                 viewModel = koinViewModel<PopularGamesViewModel>(),
                 onBack = onBack,
                 onGameClick = onGameClick,
+                above = above,
                 modifier = modifier,
             )
         Compilation.Anticipated ->
@@ -80,6 +98,7 @@ fun CompilationScreen(
                 viewModel = koinViewModel<AnticipatedGamesViewModel>(),
                 onBack = onBack,
                 onGameClick = onGameClick,
+                above = above,
                 modifier = modifier,
             )
         Compilation.AllTime ->
@@ -89,6 +108,7 @@ fun CompilationScreen(
                 viewModel = koinViewModel<AllTimeGamesViewModel>(),
                 onBack = onBack,
                 onGameClick = onGameClick,
+                above = above,
                 modifier = modifier,
             )
         Compilation.Giveaways -> {
@@ -106,8 +126,11 @@ fun CompilationScreen(
                 cardWidth = PagedGridCardWidth.Giveaways,
                 skeleton = { GiveawayCardSkeleton() },
                 modifier = modifier,
+                above = above,
+                countWord = { stringResource(Res.string.list_free_right_now) },
+                rowGap = GiveawayRowGap,
                 shareTarget = ShareTarget.CompilationList(compilation, name = title),
-            ) { giveaway ->
+            ) { _, giveaway ->
                 GiveawayCard(item = giveaway, onClick = { id -> navigator.navigate(GiveawayDetailsRoute(id)) })
             }
         }
@@ -123,6 +146,7 @@ internal fun GameCompilation(
     onBack: () -> Unit,
     onGameClick: (id: Int) -> Unit,
     modifier: Modifier,
+    above: PageAbove? = null,
 ) {
     // Loads only on first navigation; returning from a game keeps the loaded pages and the scroll position.
     LaunchedEffect(viewModel) { viewModel.load() }
@@ -137,9 +161,18 @@ internal fun GameCompilation(
         cardWidth = PagedGridCardWidth.Games,
         skeleton = { GameCardSkeleton(showTitle = true, titleLines = TITLE_LINES) },
         modifier = modifier,
+        above = above,
+        countWord = { count -> pluralStringResource(Res.plurals.list_games_unit, count) },
         shareTarget = ShareTarget.CompilationList(compilation, name = title),
-    ) { game ->
-        GameCard(card = game, onClick = onGameClick, showTitle = true, titleLines = TITLE_LINES)
+    ) { index, game ->
+        GameCard(
+            card = game,
+            onClick = onGameClick,
+            showTitle = true,
+            titleLines = TITLE_LINES,
+            // Popular of all time lists its games without their places.
+            rank = if (compilation == Compilation.AllTime) null else index + 1,
+        )
     }
 }
 
@@ -147,7 +180,8 @@ internal fun GameCompilation(
  * A titled list screen with a back button for any [PagedListState]: placeholders while the first page loads, then a
  * [PagedGrid] of [itemContent] cards, or a message when the list is empty or failed. The grid's scroll position is
  * kept across state changes and restored when the screen returns. With [shareTarget], the top bar shares a link to the
- * list.
+ * list. The page [above] leads the list, with the list's count and its [countWord] once every item has loaded, so the
+ * count is always the total. [itemContent] gets each item's place in the list, from 0.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -161,17 +195,40 @@ internal fun <T> CompilationContent(
     cardWidth: PagedGridCardWidth,
     skeleton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    above: PageAbove? = null,
+    countWord: (@Composable (count: Int) -> String)? = null,
+    rowGap: Dp = GameRowGap,
     shareTarget: ShareTarget? = null,
-    itemContent: @Composable (T) -> Unit,
+    itemContent: @Composable (index: Int, T) -> Unit,
 ) {
     val gridState = rememberLazyGridState()
+    val loaded = state as? PagedListState.Loaded
+    val positions =
+        remember(loaded?.items) {
+            loaded?.items.orEmpty().withIndex().associate {
+                itemKey(it.value) to
+                    it.index
+            }
+        }
+    val total = loaded?.takeIf { it.more == MoreResults.None }?.items?.size
+    val head: LazyGridScope.(Dp) -> Unit = {
+        if (above != null) {
+            item(key = HEAD_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = HEAD_KEY) {
+                PageHead(
+                    above = above,
+                    note = if (total != null && countWord != null) countNote(total, countWord) else null,
+                    modifier = Modifier.padding(bottom = Dimens.space2),
+                )
+            }
+        }
+    }
     TopBarLayout(
         bar = {
             Column {
                 SpacerStatusBarInsets()
                 TopAppBar(
                     title = title,
-                    titleStyle = MaterialTheme.typography.h2,
+                    titleStyle = productType.h2Mobile,
                     showBackButton = true,
                     onBackButtonPressed = onBack,
                     actions =
@@ -187,7 +244,7 @@ internal fun <T> CompilationContent(
     ) {
         when (state) {
             PagedListState.Loading ->
-                PagedGridSkeleton(skeleton = skeleton, cardWidth = cardWidth)
+                PagedGridSkeleton(skeleton = skeleton, cardWidth = cardWidth, rowGap = rowGap, header = head)
             is PagedListState.Loaded ->
                 PagedGrid(
                     items = state.items,
@@ -198,7 +255,9 @@ internal fun <T> CompilationContent(
                     skeleton = skeleton,
                     state = gridState,
                     cardWidth = cardWidth,
-                    itemContent = itemContent,
+                    rowGap = rowGap,
+                    header = head,
+                    itemContent = { item -> itemContent(positions[itemKey(item)] ?: 0, item) },
                 )
             PagedListState.Empty ->
                 SectionEmpty(modifier = Modifier.pagedGridMessage(pageGutter()))
@@ -211,6 +270,12 @@ internal fun <T> CompilationContent(
         }
     }
 }
+
+/** The count under the page's head, such as "33 games". */
+private fun countNote(
+    total: Int,
+    word: @Composable (count: Int) -> String,
+): @Composable () -> Unit = { CountText(count = total.toString(), word = word(total)) }
 
 private val PreviewHeight = 640.dp
 
@@ -237,8 +302,9 @@ internal fun CompilationContentPreview() {
             skeleton = { GameCardSkeleton(showTitle = true, titleLines = TITLE_LINES) },
             modifier = Modifier.background(background).height(PreviewHeight),
             shareTarget = ShareTarget.CompilationList(Compilation.Popular, name = "Popular Right Now"),
-        ) { game ->
-            GameCard(card = game, onClick = {}, showTitle = true, titleLines = TITLE_LINES)
+            above = PageAbove("Home", open = {}),
+        ) { index, game ->
+            GameCard(card = game, onClick = {}, showTitle = true, titleLines = TITLE_LINES, rank = index + 1)
         }
     }
 }
@@ -257,6 +323,6 @@ internal fun CompilationErrorPreview() {
             cardWidth = PagedGridCardWidth.Games,
             skeleton = {},
             modifier = Modifier.background(background).height(PreviewHeight),
-        ) {}
+        ) { _, _ -> }
     }
 }

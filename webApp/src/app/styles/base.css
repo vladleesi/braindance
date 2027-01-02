@@ -70,6 +70,12 @@ p {
     margin: 0;
 }
 
+h1,
+h2,
+h3 {
+    text-wrap: balance;
+}
+
 /* Keyboard focus: the 2 px cyan ring, 3 px out, on everything interactive. */
 :focus-visible {
     outline: 2px solid var(--bd-focus);

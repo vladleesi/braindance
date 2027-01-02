@@ -4,15 +4,19 @@ package dev.vladleesi.braindanceapp.ui.components
 
 import ChevronLeft
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
@@ -51,10 +55,13 @@ import dev.vladleesi.braindanceapp.resources.profile_settings
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.background
+import dev.vladleesi.braindanceapp.ui.style.control
 import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.heroControl
 import dev.vladleesi.braindanceapp.ui.style.heroText
 import dev.vladleesi.braindanceapp.ui.style.navBar
+import dev.vladleesi.braindanceapp.ui.style.onMedia
+import dev.vladleesi.braindanceapp.ui.style.productType
 import org.jetbrains.compose.resources.stringResource
 
 // Without actions, the title keeps the same end margin as its start margin beside the back button.
@@ -97,13 +104,12 @@ fun TopAppBar(
     tabBarColor: Color = background,
     backButtonIcon: ImageVector = ChevronLeft,
     showBackButton: Boolean = false,
-    backButtonBackgroundColor: Color = navBar,
+    backButtonBackgroundColor: Color = control,
     backButtonColor: Color = foreground,
     onBackButtonPressed: () -> Unit = {},
     actions: (@Composable RowScope.() -> Unit)? = null,
     maxContentWidth: Dp = Dimens.pageMaxWidth,
     barHeight: Dp = if (showBackButton) Dimens.backTopBarHeight else Dimens.topBarHeight,
-    circleButtons: Boolean = false,
 ) {
     val gutter = pageGutter()
     // The color spans the whole width; the back button, title, and actions line up with the page column below, which
@@ -116,13 +122,9 @@ fun TopAppBar(
                 .background(tabBarColor)
                 .pageWidth(gutter, maxContentWidth)
                 .padding(
-                    start = if (circleButtons) gutter - CircleTouchInset else gutter,
-                    end =
-                        when {
-                            circleButtons -> gutter - CircleTouchInset
-                            actions == null -> gutter
-                            else -> gutter - topBarActionInset
-                        },
+                    // Every button here is a round one, at both ends.
+                    start = if (showBackButton) gutter - CircleTouchInset else gutter,
+                    end = if (actions != null) gutter - CircleTouchInset else gutter,
                 ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -135,23 +137,14 @@ fun TopAppBar(
                     LocalRippleConfiguration.current
                 }
             CompositionLocalProvider(LocalRippleConfiguration provides ripple) {
-                IconButton(
-                    modifier =
-                        if (circleButtons) {
-                            Modifier
-                        } else {
-                            Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor)
-                        },
-                    onClick = onBackButtonPressed,
-                ) {
-                    // Over art the circle is 44 dp inside the button's 48 dp touch target.
+                IconButton(onClick = onBackButtonPressed) {
+                    // The circle is 44 dp inside the button's 48 dp touch target.
                     Box(
                         modifier =
-                            if (circleButtons) {
-                                Modifier.size(Dimens.touchMin).clip(CircleShape).background(backButtonBackgroundColor)
-                            } else {
-                                Modifier
-                            },
+                            Modifier
+                                .size(Dimens.touchMin)
+                                .clip(CircleShape)
+                                .background(backButtonBackgroundColor),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -198,29 +191,71 @@ fun TopAppBar(
 }
 
 /**
- * The bar of a top-level screen: its [title], the screen's own [actions], and the profile button, which calls
- * [onProfileClick]. [barHeight] is the bar's height. Nested screens use [TopAppBar] with a back button instead.
+ * The head of a top-level screen: its [kicker] as the running head, with [kickerActions] beside it, then the [title]
+ * with a [titleNote] such as the "Coming soon" tag, the screen's own [actions], and the profile button, which calls
+ * [onProfileClick]. Nested screens use [TopAppBar] with a back button instead.
  */
+@Suppress("LongParameterList")
 @Composable
-fun TopLevelTopAppBar(
+internal fun TopLevelTopAppBar(
     title: String,
+    kicker: String,
     onProfileClick: () -> Unit,
     modifier: Modifier = Modifier,
+    kickerActions: (@Composable RowScope.() -> Unit)? = null,
+    titleNote: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    barHeight: Dp = Dimens.topBarHeight,
 ) {
-    TopAppBar(
-        modifier = modifier,
-        title = title,
-        titleStyle = MaterialTheme.typography.h2,
-        tabBarColor = Color.Transparent,
-        barHeight = barHeight,
-        actions = {
-            actions()
-            ProfileButton(onClick = onProfileClick)
-        },
-    )
+    val gutter = pageGutter()
+    Column(modifier.pageWidth(gutter).padding(top = KickerTop)) {
+        // Round buttons are taller than the words' row and reach past it, so the title keeps its place.
+        Box(Modifier.height(KickerHeight).padding(horizontal = gutter), contentAlignment = Alignment.Center) {
+            RunningHead(
+                text = kicker,
+                actions = kickerActions,
+                modifier = Modifier.wrapContentHeight(unbounded = true),
+            )
+        }
+        // The title and the buttons share the first line. A note that wraps under the title makes the bar taller and
+        // moves neither, so the title stands in the same place on every tab.
+        val titleStyle = productType.titleMobile
+        val titleHeight = with(LocalDensity.current) { (titleStyle.fontSize * titleStyle.lineHeight.value).toDp() }
+        val lineHeight = titleHeight.coerceAtLeast(TitleLineMinHeight)
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = Dimens.topBarHeight)
+                    .padding(start = gutter, end = gutter - topBarActionInset)
+                    .padding(vertical = TitleLineInset),
+        ) {
+            FlowRow(
+                modifier = Modifier.weight(1f).padding(end = Dimens.space2),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = titleStyle,
+                    maxLines = 1,
+                    modifier = Modifier.heightIn(min = lineHeight).wrapContentHeight().semantics { heading() },
+                )
+                titleNote()
+            }
+            Row(modifier = Modifier.height(lineHeight), verticalAlignment = Alignment.CenterVertically) {
+                actions()
+                ProfileButton(onClick = onProfileClick)
+            }
+        }
+    }
 }
+
+private val KickerTop = 16.dp
+private val KickerHeight = 20.dp
+
+// An icon button's touch target, which with the inset above and under it is the bar's 64 dp.
+private val TitleLineMinHeight = 48.dp
+private val TitleLineInset = (Dimens.topBarHeight - TitleLineMinHeight) / 2
 
 private const val HERO_BUTTON_ALPHA = 0.85f
 private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)
@@ -229,9 +264,9 @@ private val HeroButtonBackground = heroControl.copy(alpha = HERO_BUTTON_ALPHA)
 private const val BAR_FILLED_FOR_ICONS = 0.5f
 
 /**
- * The back and share controls over Ink artwork, with a title that appears as the page scrolls under the bar. The art
- * reaches under the status bar, whose icons stay light until the bar has filled. With [circleButtons] the circles are
- * 44 dp, inset by the page gutter, and keep a 48 dp touch target, as the game page draws them.
+ * The back and share controls of a page with a picture hero, with a title that appears as the page scrolls under the
+ * bar. The round buttons take the theme's control fill, or dark glass [overPicture], where the status bar's icons also
+ * stay light until the bar has filled. The circles are 44 dp, inset by the page gutter, with a 48 dp touch target.
  */
 @Suppress("LongParameterList")
 @Composable
@@ -242,17 +277,22 @@ internal fun HeroTopAppBar(
     scrolledPx: () -> Int,
     subtitle: String = "",
     titleStyle: TextStyle = MaterialTheme.typography.body2,
-    circleButtons: Boolean = false,
+    overPicture: Boolean = false,
 ) {
     val fadeDistance = with(LocalDensity.current) { Dimens.backTopBarHeightWithInsets.toPx() }
     val fraction by remember(scrolledPx, fadeDistance) {
         derivedStateOf { (scrolledPx() / fadeDistance).coerceIn(0f, 1f) }
     }
     val overArt by remember { derivedStateOf { fraction < BAR_FILLED_FOR_ICONS } }
-    LightStatusBarIcons(overDarkArt = overArt)
+    LightStatusBarIcons(overDarkArt = overPicture && overArt)
     val barColor = navBar.copy(alpha = fraction)
-    val buttonColor = HeroButtonBackground.copy(alpha = HERO_BUTTON_ALPHA * (1f - fraction))
-    val iconColor = lerp(heroText, foreground, fraction)
+    val buttonColor =
+        if (overPicture) {
+            HeroButtonBackground.copy(alpha = HERO_BUTTON_ALPHA * (1f - fraction))
+        } else {
+            control.copy(alpha = 1f - fraction)
+        }
+    val iconColor = if (overPicture) lerp(onMedia, foreground, fraction) else foreground
     Column {
         StatusBarOverlay(backgroundColor = barColor)
         TopAppBar(
@@ -265,7 +305,6 @@ internal fun HeroTopAppBar(
             backButtonBackgroundColor = buttonColor,
             backButtonColor = iconColor,
             onBackButtonPressed = onBack,
-            circleButtons = circleButtons,
             actions =
                 if (shareTarget != null) {
                     {
@@ -273,7 +312,6 @@ internal fun HeroTopAppBar(
                             target = shareTarget,
                             backgroundColor = buttonColor,
                             iconColor = iconColor,
-                            circle = circleButtons,
                         )
                     }
                 } else {
@@ -306,7 +344,6 @@ fun ProfileButton(
 fun BackOnlyFrame(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    onHero: Boolean = false,
     content: @Composable (modifier: Modifier) -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -314,8 +351,6 @@ fun BackOnlyFrame(
         TopAppBar(
             showBackButton = true,
             onBackButtonPressed = onBack,
-            backButtonBackgroundColor = if (onHero) HeroButtonBackground else navBar,
-            backButtonColor = if (onHero) heroText else foreground,
         )
         content(Modifier.weight(1f))
     }
@@ -338,7 +373,7 @@ internal fun TopAppBarPreview() {
 @Composable
 internal fun TopLevelTopAppBarPreview() {
     BraindanceTheme {
-        TopLevelTopAppBar(title = "Library", onProfileClick = {})
+        TopLevelTopAppBar(title = "Library", kicker = "Your collection and lists", onProfileClick = {})
     }
 }
 

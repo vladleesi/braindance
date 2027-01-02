@@ -44,8 +44,6 @@ object Dimens {
     val touchMin = 44.dp
     val mobileAppBarHeight = 64.dp
 
-    /** The Library's bar: its search is a field in the page, so the bar holds the title and two buttons only. */
-    val libraryTopBarHeight = 56.dp
     val detailsRailWidth = 300.dp
 
     val one = 1.dp
@@ -54,7 +52,8 @@ object Dimens {
     val gameCardWidth = 144.dp
     val gameCardHeight = 192.dp
 
-    val giveAwayCardWidth = 200.dp
+    /** A giveaway or an event on a shelf. */
+    val artCardWidth = 260.dp
 
     val giveAwayCardDetailsWidth = 300.dp
     val giveAwayCardDetailsHeight = 141.dp

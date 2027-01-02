@@ -1,5 +1,32 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
+import {
+    releaseDayToday,
+    releasesFilterAll,
+    releasesFilterComingSoon,
+    releasesFilterEvents,
+    releasesFilterWishlist,
+    releasesNextMonth,
+    releasesPreviousMonth,
+    releasesUpcomingDescription,
+    releasesUpcomingTitle,
+} from "../../generated/resourceStrings";
+
+/** The words of the Releases page. */
+export const releasesStrings = {
+    filter: "Filter",
+    filterComingSoon: releasesFilterComingSoon,
+    previousMonth: releasesPreviousMonth,
+    nextMonth: releasesNextMonth,
+    weekIn: (month: string) => `Week in ${month}`,
+    today: releaseDayToday,
+    all: releasesFilterAll,
+    wishlist: releasesFilterWishlist,
+    events: releasesFilterEvents,
+    title: releasesUpcomingTitle,
+    description: releasesUpcomingDescription,
+};
+
 /** A day of the week Releases shows: its short name such as "Mon" and its day of the month. */
 export interface CalendarDay {
     weekday: string;

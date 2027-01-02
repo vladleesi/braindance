@@ -24,6 +24,7 @@ import { App } from "../App";
 import { authStrings } from "../components/auth/authStrings";
 import { settingsStrings } from "../components/settings/settingsStrings";
 import { accountRemoveNamed, accountSignOutDeviceNamed } from "../generated/resourceStrings.auth";
+import { preloadPage } from "../router/pages";
 import { Router } from "../router/router";
 import { strings } from "../strings";
 import {
@@ -321,6 +322,8 @@ describe("Sign-in", () => {
 
         // Leaving drops it too: Back to the page before shows no field with it.
         await userEvent.type(main().getByLabelText(authStrings.auth.password), "half typed");
+        // Loaded ahead, so Home draws at once: React holds a page that loads late back for a part of the wait.
+        await preloadPage(router.pageAt("/"));
         act(() => router.navigate("/"));
         await screen.findByRole("heading", { level: 1 });
         expect([...document.querySelectorAll("input")].map((input) => input.value)).not.toContain("half typed");

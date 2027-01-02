@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.testing.ViewModelTest
 import dev.vladleesi.braindanceapp.testing.mockBackendClient
 import dev.vladleesi.braindanceapp.testing.respondJson
@@ -286,7 +287,7 @@ class DevicePasskeysSessionTest : ViewModelTest() {
         val cache = AccountCache()
         session = SessionManager(remote, store, clock = clock, onEnded = cache::clear)
         session.signedIn(TokenResponse("a", 900, "r", "s", "u"))
-        val repository = AuthRepository(remote, session, DeviceName { null }, cache, clock)
+        val repository = AuthRepository(remote, session, DeviceName { null }, cache, clock, analytics = noAnalytics)
         holder = Setup(repository, session, cache, store, clock)
         return holder
     }

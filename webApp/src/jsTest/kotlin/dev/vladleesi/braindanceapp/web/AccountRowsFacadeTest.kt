@@ -502,9 +502,7 @@ internal class AccountRowsFacadeTest : FacadeTest() {
             path == "/v1/me/mfa/totp" && method == HttpMethod.Post ->
                 json("""{"secret":"JBSWY3DPEHPK3PXP","otpauth_uri":"otpauth://totp/Braindance:ann"}""")
             path == "/v1/me/passkeys/register/options" ->
-                json(
-                    """{"request_id":"r","public_key":{"challenge":"AAAA"}}""",
-                )
+                json("""{"request_id":"r","public_key":{"challenge":"AAAA"}}""")
             method == HttpMethod.Delete -> json("", HttpStatusCode.NoContent)
             else -> json("{}")
         }

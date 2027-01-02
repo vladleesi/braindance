@@ -8,15 +8,14 @@ import {
     backButtonContentDescription,
     comingSoon,
     comingSoonShort,
-    desktopHeroAction,
-    desktopHeroDescription,
-    desktopHeroTitle,
     discoverAdvancedFiltersComingSoon,
     discoverFilterGenre,
     discoverFilterPlatform,
     discoverFilterReleaseDate,
+    discoverFiltersTag,
     discoverGenresDescription,
     discoverGenresTitle,
+    discoverKicker,
     discoverPopularAllTime,
     discoverRecommendationsDescription,
     discoverRecommendationsTitle,
@@ -29,16 +28,7 @@ import {
     errorScreenErrorMessage,
     errorServer,
     errorTimeout,
-    eventEnded,
-    eventFuture,
-    eventsLoading,
-    eventToday,
-    expandableTextReadMore,
-    expandableTextShowLess,
-    gameKindGame,
-    heroFactPlatforms,
     homeEventsTitle,
-    homeHeroEyebrow,
     homeNotificationsComingSoon,
     homeRecommendationsShort,
     homeRecommendationsTitle,
@@ -72,6 +62,7 @@ import {
     libraryStatusPaused,
     libraryStatusPlaying,
     libraryStatusWishlist,
+    listFreeRightNow,
     navigationDiscover,
     navigationHome,
     navigationLibrary,
@@ -82,6 +73,7 @@ import {
     newsCategorySaved,
     newsFeedDescription,
     newsFeedTitle,
+    newsKicker,
     newsSourcesComingSoon,
     profileAboutBraindance,
     profileContactSupport,
@@ -103,30 +95,18 @@ import {
     profileVersion,
     profileVersionStaging,
     profileWhatsNew,
-    releaseDayToday,
-    releasesFilterComingSoon,
-    releasesFilterEvents,
-    releasesFilterWishlist,
-    releasesUpcomingDescription,
-    releasesUpcomingTitle,
     settingsYourProfile,
-    shareContentDescription,
-    shareLinkCopied,
     termsOfUse,
     themeDark,
     themeLight,
     themeSystem,
-    trendingReasonFullRelease,
-    trendingReasonNewPlatform,
-    trendingReasonNewRelease,
-    trendingReasonNowOnPlatform,
-    trendingReasonShowcased,
 } from "./generated/resourceStrings";
 
 // Every word the web app shows. Where the app already says something, the wording is the one in
 // shared/src/commonMain/composeResources/values/strings.xml, so the platforms read the same. The sign-in and Account
-// words are in components/auth/authStrings.ts and the detail pages' in components/detail/detailStrings.ts, which load with
-// those pages.
+// words are in components/auth/authStrings.ts, the detail pages' in components/detail/detailStrings.ts, the share menu's
+// in components/browse/share.ts, the cards' in components/browse/formatting.ts, and those of Home, Releases and Events
+// in heroModel.ts, releaseWeek.ts and groupEvents.ts beside it. They load with the pages that show them, not with the first page.
 
 export const strings = {
     appName: appName,
@@ -242,16 +222,7 @@ export const strings = {
     },
 
     pages: {
-        Home: navigationHome,
         Discover: navigationDiscover,
-        Popular: homeScreenPopularRightNow,
-        Anticipated: homeScreenPopularMostAnticipated,
-        Giveaways: "Giveaways",
-        AllTime: discoverPopularAllTime,
-        Game: gameKindGame,
-        Giveaway: "Giveaway",
-        Events: homeEventsTitle,
-        Event: "Event",
         Releases: navigationReleases,
         News: navigationNews,
         Library: navigationLibrary,
@@ -260,24 +231,6 @@ export const strings = {
     },
     pageNotFound: "Page not found",
 
-    home: {
-        heroLabel: "Welcome",
-        eyebrow: homeHeroEyebrow,
-        title: desktopHeroTitle,
-        // The headline as the poster breaks it by hand. A test keeps the lines equal to the title the apps share.
-        titleLines: ["Discover", "your next", "obsession."],
-        lead: desktopHeroDescription,
-        exploreGames: desktopHeroAction,
-        seeGiveaways: "See giveaways",
-        whatIsBraindance: "What is Braindance?",
-        today: "On Braindance today",
-        outThisWeek: "out this week",
-        freeGiveaways: (count: number) => (count === 1 ? "free giveaway" : "free giveaways"),
-        liveEvents: (count: number) => (count === 1 ? "event live now" : "events live now"),
-        latestGiveaways: homeScreenPopularLatestGiveaways,
-        onTheWay: "On the way",
-        loading: "Loading Home",
-    },
     /** The last scene that closes Home and About. It is the same wherever it stands. */
     lastScene: {
         label: "The end of the page",
@@ -296,40 +249,6 @@ export const strings = {
         latestNewsDescription: "Top stories from your news feed will appear here.",
         openNews: "Open News",
     },
-    cardLabels: {
-        NewRelease: trendingReasonNewRelease,
-        FullRelease: trendingReasonFullRelease,
-        Showcased: trendingReasonShowcased,
-        NewPlatform: trendingReasonNewPlatform,
-        ReleaseYear: "",
-    },
-    nowOnPlatform: trendingReasonNowOnPlatform,
-    rank: (rank: number) => `Number ${rank}`,
-    endsTomorrow: "Ends tomorrow",
-    worth: "Worth",
-    platforms: {
-        PlayStation: "PlayStation",
-        Xbox: "Xbox",
-        PC: "PC",
-        MacOS: "macOS",
-        Switch: "Switch",
-        IOS: "iOS",
-        Android: "Android",
-        Linux: "Linux",
-        Other: "",
-    },
-    // The web board words the live tag "Live now". The apps keep "Live".
-    eventStatus: { Live: "Live now", Upcoming: eventFuture, Ended: eventEnded },
-    eventToday: eventToday,
-    eventInDays: (days: number) => (days === 1 ? "In 1 day" : `In ${days} days`),
-
-    share: "Share",
-    shareList: shareContentDescription,
-    shareMessage: (title: string) => `${title} on Braindance`,
-    linkCopied: shareLinkCopied,
-    copyLink: "Copy link",
-    shareTargets: { Email: "Email", X: profileLinkX, Bluesky: profileLinkBluesky, Reddit: profileLinkReddit },
-    linkNotCopied: "The link could not be copied.",
 
     lists: {
         Popular: homeScreenPopularRightNow,
@@ -339,21 +258,22 @@ export const strings = {
     },
     // The word after a count's numeral, which Count draws.
     gamesUnit: (count: number) => (count === 1 ? "game" : "games"),
-    freeRightNow: "free right now",
+    importGames: "Import games",
+    freeRightNow: listFreeRightNow,
     showing: (text: string) => `Showing ${text}`,
     showingAll: (text: string) => `Showing ${text} of ${text}`,
     loadMore: "Load more",
     loadingMore: "Loading more",
 
     discover: {
-        kicker: "Browse the catalogue",
+        kicker: discoverKicker,
         filters: {
             platform: discoverFilterPlatform,
             genre: discoverFilterGenre,
             releaseDate: discoverFilterReleaseDate,
         },
         filtersComingSoon: "Filters are coming soon",
-        filtersTag: "Filters coming soon",
+        filtersTag: discoverFiltersTag,
         advancedFiltersComingSoon: discoverAdvancedFiltersComingSoon,
         recommendationsTitle: discoverRecommendationsTitle,
         recommendationsDescription: discoverRecommendationsDescription,
@@ -368,29 +288,8 @@ export const strings = {
         closeSearch: discoverSearchClose,
     },
 
-    events: {
-        liveAndUpcoming: "Live and upcoming",
-        past: "Past events",
-        countUnit: (count: number) => (count === 1 ? "event" : "events"),
-        noLiveOrUpcoming: "No live or upcoming events right now.",
-        loading: eventsLoading,
-    },
-
-    releases: {
-        filter: "Filter",
-        filterComingSoon: releasesFilterComingSoon,
-        previousMonth: "Previous month",
-        nextMonth: "Next month",
-        weekIn: (month: string) => `Week in ${month}`,
-        today: releaseDayToday,
-        all: "All games",
-        wishlist: releasesFilterWishlist,
-        events: releasesFilterEvents,
-        title: releasesUpcomingTitle,
-        description: releasesUpcomingDescription,
-    },
     news: {
-        kicker: "From your sources",
+        kicker: newsKicker,
         customizeSources: "Customize sources",
         sourcesComingSoon: newsSourcesComingSoon,
         forYou: newsCategoryForYou,
@@ -443,15 +342,6 @@ export const strings = {
     },
     library: {
         comingSoon: (feature: string) => `${feature}, coming soon`,
-    },
-
-    detail: {
-        loading: "Loading",
-        updating: "Loading this version",
-        shareThis: shareContentDescription,
-        platforms: heroFactPlatforms,
-        showLess: expandableTextShowLess,
-        readMore: expandableTextReadMore,
     },
 
     status: {

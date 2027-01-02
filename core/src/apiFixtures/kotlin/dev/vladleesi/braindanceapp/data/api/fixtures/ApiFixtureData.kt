@@ -62,6 +62,8 @@ internal object ApiFixtureData {
                 cover = game.cover,
                 reason = reason,
                 platform = if (reason == "new_platform") "Switch 2" else null,
+                hasBackdrop = game.sampleBackdrop() != null,
+                status = game.cardStatus(),
             )
         }
     }
@@ -72,15 +74,15 @@ internal object ApiFixtureData {
             trending.drop((page - 1) * HomeRepo.POPULAR_PAGE_SIZE).take(HomeRepo.POPULAR_PAGE_SIZE),
         )
 
-    // The anticipated feed sends compact cards: ID, name, and cover only.
+    // The anticipated feed sends compact cards: ID, name, cover, and what the game's page opens with.
     private val anticipated: List<GameItem> by lazy {
-        games.drop(ANTICIPATED_OFFSET).map { game -> compactGame(game.id, game.name, game.cover) }
+        games.drop(ANTICIPATED_OFFSET).map { game -> game.card() }
     }
 
     // Popular of all time, Top games of the year, and Releasing this week send compact cards like Most Anticipated.
     // All time pages through more games than the other feeds, which includes the games only search finds.
     private val allTime: List<GameItem> by lazy {
-        (games + searchOnlyGames).map { game -> compactGame(game.id, game.name, game.cover) }
+        (games + searchOnlyGames).map { game -> game.card() }
     }
 
     /** Page [page] (1-based) of [pageSize] games of Popular of all time; past the end it is empty. */
@@ -98,7 +100,7 @@ internal object ApiFixtureData {
                 .year
         val topGames = games.drop(TOP_OF_YEAR_OFFSET).take(TOP_OF_YEAR_COUNT)
         return backendJson.encodeToString(
-            TopGamesResponse(year, topGames.map { game -> compactGame(game.id, game.name, game.cover) }),
+            TopGamesResponse(year, topGames.map { game -> game.card() }),
         )
     }
 
@@ -117,7 +119,7 @@ internal object ApiFixtureData {
             WEEK_RELEASE_OFFSETS.mapIndexed { index, offset ->
                 val game = games[index]
                 val releaseDay = today.plus(offset, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).epochSeconds
-                compactGame(game.id, game.name, game.cover).copy(firstReleaseDate = releaseDay)
+                game.card().copy(firstReleaseDate = releaseDay)
             }
         return backendJson.encodeToString(cards)
     }
@@ -296,6 +298,8 @@ internal object ApiFixtureData {
                     ?.takeIf { labelled && it.isNotEmpty() && it != name },
             cover = cover,
             firstReleaseDate = firstReleaseDate,
+            hasBackdrop = sampleBackdrop() != null,
+            status = cardStatus(),
         )
 
     /** Like the API, null for a game it does not know, which answers 404. A known game may have no recommendations. */
@@ -307,7 +311,15 @@ internal object ApiFixtureData {
                     .filter { game -> game.id != id }
                     .shuffled(Random(id))
                     .take(RECOMMENDATION_COUNT)
-                    .map { game -> SimilarGame(cover = game.cover, id = game.id, name = game.name) }
+                    .map { game ->
+                        SimilarGame(
+                            cover = game.cover,
+                            id = game.id,
+                            name = game.name,
+                            hasBackdrop = game.sampleBackdrop() != null,
+                            status = game.cardStatus(),
+                        )
+                    }
             } else {
                 emptyList()
             }
@@ -344,9 +356,17 @@ internal object ApiFixtureData {
                 .drop((page - 1) * pageSize)
                 .take(pageSize)
                 .map { game ->
-                    compactGame(game.id, game.name, game.cover).copy(firstReleaseDate = game.firstReleaseDate)
+                    game.card().copy(firstReleaseDate = game.firstReleaseDate)
                 }
         return backendJson.encodeToString(cards)
+    }
+
+    /** Up to 24 cards, a different run of the sample games for each platform. Null for any other platform. */
+    fun popularByPlatformJsonOrNull(platform: String): String? {
+        val offset = popularPlatforms.indexOf(platform)
+        if (offset < 0) return null
+        val cards = games.drop(offset).take(POPULAR_BY_PLATFORM_COUNT)
+        return backendJson.encodeToString(cards.map { game -> game.card() })
     }
 
     fun giveawayJsonOrNull(id: Int): String? =
@@ -354,6 +374,7 @@ internal object ApiFixtureData {
 }
 
 private const val FIRST_GAME_ID = 101
+private const val SAMPLE_STATUS = "early_access"
 
 // Sample Game One's family, with IDs outside the sample games' range.
 private const val FAMILY_FIRST_ID = 801
@@ -413,6 +434,9 @@ private val gameNames =
         "Sample Game With a Deliberately Long Title to Check How Cards Wrap and Truncate Text",
     )
 
+private val popularPlatforms = listOf("playstation", "xbox", "switch", "pc")
+private const val POPULAR_BY_PLATFORM_COUNT = 24
+
 // Every reason the cards label, plus one unknown reason and none, which show no label.
 private val trendingReasons = listOf("new_release", "full_release", "showcased", "new_platform", "anniversary", null)
 
@@ -467,6 +491,14 @@ private fun GameItem.sampleBackdrop(): Cover? =
     screenshots
         ?.firstOrNull { it.animated != true && !it.url.isNullOrBlank() }
         ?.let { Cover(id = it.id, url = it.url) }
+
+/** The status its page shows: that of Sample Game One, which its editions and updates have too. */
+private fun GameItem.cardStatus(): String? =
+    SAMPLE_STATUS.takeIf { id == FIRST_GAME_ID || kind == GameKind.EDITION || kind == GameKind.UPDATE }
+
+/** A card as the API's lists send it, which says whether the game's page has a picture. */
+private fun GameItem.card(): GameItem =
+    compactGame(id, name, cover).copy(hasBackdrop = sampleBackdrop() != null, status = cardStatus())
 
 private fun sampleGame(
     index: Int,
@@ -639,5 +671,5 @@ private fun GameItem.withSampleMetadata() =
         criticRating = GameRating(83, 8),
         userRating = GameRating(90, 15),
         timeToBeat = TimeToBeat(7200, null, 14400, 4),
-        status = "early_access",
+        status = SAMPLE_STATUS,
     )

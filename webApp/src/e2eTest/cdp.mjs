@@ -37,6 +37,12 @@ async function refusingProxy() {
     return server;
 }
 
+/** How long Chrome may take to start. The first start on a fresh CI runner once took more than 10 seconds. */
+const CHROME_START_MS = 60_000;
+
+/** How many of Chrome's last characters on standard error a failed start reports. */
+const CHROME_MESSAGES_KEPT = 4_000;
+
 /**
  * Starts Chrome. [flags] are added to its command line. [reachableHosts] are host names that resolve and bypass the
  * refusing proxy like localhost; with none, the default, nothing but localhost can be reached.
@@ -73,15 +79,29 @@ export async function launchChrome(flags = [], { reachableHosts = [] } = {}) {
             ...flags,
             "about:blank",
         ],
-        { stdio: "ignore" },
+        { stdio: ["ignore", "ignore", "pipe"] },
     );
+    let messages = "";
+    chrome.stderr.setEncoding("utf8");
+    chrome.stderr.on("data", (text) => {
+        messages = (messages + text).slice(-CHROME_MESSAGES_KEPT);
+    });
+    let startError = null;
+    chrome.once("error", (error) => {
+        startError = error;
+    });
     let closed = false;
     const close = async () => {
         if (closed) return;
         closed = true;
         socket?.close();
-        chrome.kill();
-        await new Promise((resolve) => (chrome.exitCode === null ? chrome.once("exit", resolve) : resolve()));
+        // A Chrome that never started or was killed has no exit code and sends no further exit event.
+        const hasStopped = chrome.pid === undefined || chrome.exitCode !== null || chrome.signalCode !== null;
+        if (!hasStopped) {
+            const exited = new Promise((resolve) => chrome.once("exit", resolve));
+            chrome.kill();
+            await exited;
+        }
         proxy.close();
         rmSync(profile, { recursive: true, force: true });
     };
@@ -89,7 +109,15 @@ export async function launchChrome(flags = [], { reachableHosts = [] } = {}) {
     let socket;
     try {
         const portFile = join(profile, "DevToolsActivePort");
-        for (let i = 0; i < 100 && !existsSync(portFile); i++) await sleep(100);
+        const deadline = Date.now() + CHROME_START_MS;
+        const isRunning = () => startError === null && chrome.exitCode === null && chrome.signalCode === null;
+        while (!existsSync(portFile) && isRunning() && Date.now() < deadline) await sleep(100);
+        if (!existsSync(portFile)) {
+            const reason = isRunning()
+                ? `did not start within ${CHROME_START_MS / 1000} seconds`
+                : `stopped while starting (${startError?.message ?? chrome.signalCode ?? `exit code ${chrome.exitCode}`})`;
+            throw new Error(`Chrome ${reason}. Its last messages:\n${messages || "none"}`);
+        }
         const [port, path] = readFileSync(portFile, "utf8").split("\n");
         socket = new WebSocket(`ws://127.0.0.1:${port}${path}`);
         await new Promise((resolve, reject) => {

@@ -59,6 +59,9 @@ interface Entry {
     lastSeen: number;
 }
 
+/** The overlay name every open dialog and sheet shares: they have one history entry together. */
+const DIALOG_OVERLAY = "dialog";
+
 interface Slot {
     readonly key: number;
     readonly overlay: string | null;
@@ -106,6 +109,11 @@ export class Router {
     // The element a navigation's #fragment names, to show in place of the top of page [key] once it has drawn.
     private anchorFor: { key: number; id: string } | null = null;
     private started = false;
+    // The close functions of the open dialogs, the last opened on top.
+    private readonly dialogs: (() => void)[] = [];
+    // Set from the Back that leaves the dialogs' entry until the browser reports it, when history must stay still.
+    private leavingDialogs = false;
+    private afterDialogs: (() => void) | null = null;
 
     constructor(
         private readonly routes: RouteTable,
@@ -174,13 +182,31 @@ export class Router {
         return this.basePath + appPath.replace(/^\//, "");
     }
 
+    /** The page an app path opens, or null for a path that is no page. */
+    pageAt(appPath: string): PageRef | null {
+        return this.routes.resolve(appPath) ?? null;
+    }
+
     /**
      * Opens [appPath] in a new history entry, or in place of the current one with [options.replace]. While the router
      * handles Back or Forward, every navigation replaces instead, so the browser's forward entries survive. With
      * [options.keepPlace], another tab of the open page leaves the scroll and the focus where they are.
      */
     navigate(appPath: string, options: { replace?: boolean; keepPlace?: boolean } = {}): void {
+        if (this.leavingDialogs) {
+            // The browser is still on its way back from a closed dialog, and would step over a page opened now.
+            this.afterDialogs = () => this.navigate(appPath, options);
+            return;
+        }
         const replace = options.replace === true || this.popping;
+        const overDialog = this.current.overlay === DIALOG_OVERLAY;
+        if (overDialog && replace && !this.popping) {
+            // What has to go is the page under the dialog, such as a list that was just deleted, so step back to it.
+            this.leaveDialogs();
+            this.navigate(appPath, options);
+            return;
+        }
+        // A page opened from a dialog takes the place of the dialog's entry, so Back returns to the page under it.
         // A #fragment names a part of the page, such as /about#faq. Only the path before it names the page.
         const fragmentStart = appPath.indexOf("#");
         const pagePath = fragmentStart < 0 ? appPath : appPath.slice(0, fragmentStart);
@@ -190,7 +216,7 @@ export class Router {
         const suffix = page && fragment ? `#${encodeURIComponent(fragment)}` : "";
         const leaving = this.entries.get(this.current.key);
         if (leaving) leaving.scrollY = this.host.scrollY;
-        if (!replace && path === this.current.path && this.current.overlay === null) {
+        if (!replace && path === this.current.path && (this.current.overlay === null || overDialog)) {
             const slot = this.order[this.index];
             if (suffix && slot !== undefined && fragment) {
                 // A part of the page that is open already: show it, and give the address its fragment.
@@ -207,8 +233,9 @@ export class Router {
         const from = replace ? this.current.from : this.current.path;
         const entry = this.createEntry(this.newId(), path, page, from);
         const slot = this.newSlot(entry.key, null);
-        const replaced = replace ? this.order[this.index] : undefined;
-        if (replace) {
+        const replaced = replace || overDialog ? this.order[this.index] : undefined;
+        if (replace || overDialog) {
+            this.truncateForward();
             this.order[this.index] = slot;
             this.host.history.replaceState(this.stateFor(slot), "", this.href(path) + suffix);
         } else {
@@ -282,6 +309,46 @@ export class Router {
     }
 
     /**
+     * Keeps a history entry for an open dialog or sheet, so the browser's Back calls [close] in place of leaving the
+     * page. Call the returned function when the dialog is gone, however it closed. Dialogs open at once, or one right
+     * after another, share the entry, and Back closes the last opened first.
+     */
+    holdDialog(close: () => void): () => void {
+        // A function of its own, so the same [close] twice is still two dialogs.
+        const dialog = () => close();
+        this.dialogs.push(dialog);
+        this.settleDialogsSoon();
+        return () => {
+            const at = this.dialogs.indexOf(dialog);
+            if (at < 0) return;
+            this.dialogs.splice(at, 1);
+            this.settleDialogsSoon();
+        };
+    }
+
+    /** Waits until React has drawn, so a dialog that takes another's place does not leave and enter history. */
+    private settleDialogsSoon(): void {
+        queueMicrotask(() => this.settleDialogs());
+    }
+
+    /** Gives the open dialogs their history entry, or leaves it once none is open. */
+    private settleDialogs(): void {
+        if (!this.started || this.leavingDialogs) return;
+        const inEntry = this.current.overlay === DIALOG_OVERLAY;
+        if (this.dialogs.length > 0) {
+            if (this.current.overlay === null) this.openOverlay(DIALOG_OVERLAY);
+        } else if (inEntry) {
+            this.leaveDialogs();
+        }
+    }
+
+    private leaveDialogs(): void {
+        this.closeOverlay();
+        // Still in the entry: the browser goes back on its own time, and reports it to [onPopState].
+        this.leavingDialogs = this.current.overlay === DIALOG_OVERLAY;
+    }
+
+    /**
      * The holder [name] of entry [key], made by [create] the first time. The entry owns it and disposes it when the
      * entry leaves the cache or the forward history, so rendering again never makes a second one.
      */
@@ -335,12 +402,22 @@ export class Router {
     }
 
     private readonly onPopState = (event: PopStateEvent): void => {
+        const left = this.current;
+        const expected = this.leavingDialogs;
+        this.leavingDialogs = false;
         this.popping = true;
         try {
             this.handlePop(event.state);
+            // Back while a dialog is open closes it, and the page under it stays.
+            const underDialog = this.current.key === left.key && this.current.overlay === null;
+            if (!expected && left.overlay === DIALOG_OVERLAY && underDialog) this.dialogs.at(-1)?.();
         } finally {
             this.popping = false;
         }
+        const next = this.afterDialogs;
+        this.afterDialogs = null;
+        next?.();
+        this.settleDialogsSoon();
     };
 
     private handlePop(state: unknown): void {

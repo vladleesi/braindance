@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
+import { detailStrings } from "./detailStrings";
 import "./detail.css";
 import { type ReactNode, useId, useRef } from "react";
 import { type LinkKind, linkKind } from "../../analytics/linkOpens";
 import { PageHeading } from "../../router/PageHeading";
-import { strings } from "../../strings";
 import { BackLink, usePhoneLayout } from "../browse/PageParts";
 import { Breadcrumb, type Crumb } from "../ui/Breadcrumb";
 import { classes } from "../ui/classes";
@@ -207,7 +207,7 @@ export function HeroSkeleton({ giveaway = false }: { giveaway?: boolean }) {
                 </div>
             </div>
             <p className="bd-visually-hidden" role="status">
-                {strings.detail.loading}
+                {detailStrings.loading}
             </p>
         </div>
     );

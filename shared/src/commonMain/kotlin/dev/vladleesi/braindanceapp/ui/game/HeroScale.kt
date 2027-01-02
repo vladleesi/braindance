@@ -21,21 +21,21 @@ internal enum class HeroWidthClass { Compact, Medium, Expanded, Large }
 
 /**
  * The game hero's measures for one window, by the hero scaling guide. [band] is the picture's band under the status
- * bar: a share of the window's width within the class's limits, and never more than 58% of its height. The cover
- * starts [over] above the band's end, and on a wide layout the shade behind the title rises [fade] above its first
- * line.
+ * bar: a share of the window's width within the class's limits, and never more than 58% of its height, or on a wide
+ * layout than what leaves the title and the buttons on the first screen. The cover starts [over] above the band's end,
+ * and a wide layout's text starts [textUnder] it.
  */
 internal data class HeroScale(
     val widthClass: HeroWidthClass,
     val band: Dp,
     val over: Dp,
-    val fade: Dp,
-    val pad: Dp,
     val gap: Dp,
     val coverWidth: Dp,
     val titleSize: TextUnit,
     val longTitleSize: TextUnit,
 ) {
+    val textUnder: Dp get() = gap / 2
+
     val compact: Boolean get() = widthClass == HeroWidthClass.Compact
 
     /** From 1280 dp the scores sit under the cover. A narrower window shows them after the genres. */
@@ -47,6 +47,8 @@ private val EXPANDED_WIDTH = 900.dp
 private val LARGE_WIDTH = 1280.dp
 private val SMALL_PHONE_WIDTH = 360.dp
 private const val MAX_SHARE_OF_HEIGHT = 0.58f
+private const val LOWEST_WIDE_BAND = 200f
+private const val ROOM_UNDER_BAND = 349f
 
 // The shape of IGDB's artworks and screenshots, 16:9.
 private const val PICTURE_RATIO = 16f / 9f
@@ -75,6 +77,12 @@ internal fun heroScale(
         low: Dp,
         high: Dp,
     ): Dp = min((width * share).coerceIn(low, high).value, window.height.value * MAX_SHARE_OF_HEIGHT).dp
+
+    fun wideBand(
+        share: Float,
+        low: Dp,
+        high: Dp,
+    ): Dp = min(band(share, low, high).value, max(LOWEST_WIDE_BAND, window.height.value - ROOM_UNDER_BAND)).dp
     return when {
         compact -> {
             val small = width < SMALL_PHONE_WIDTH
@@ -82,8 +90,6 @@ internal fun heroScale(
                 widthClass = HeroWidthClass.Compact,
                 band = band(share = 0.615f, low = 200.dp, high = 300.dp),
                 over = 80.dp,
-                fade = 0.dp,
-                pad = 16.dp,
                 gap = 16.dp,
                 coverWidth = if (small) 96.dp else 112.dp,
                 titleSize = if (small) 22.sp else 26.sp,
@@ -93,10 +99,8 @@ internal fun heroScale(
         width < EXPANDED_WIDTH ->
             HeroScale(
                 widthClass = HeroWidthClass.Medium,
-                band = band(share = 0.42f, low = 300.dp, high = 380.dp),
+                band = wideBand(share = 0.42f, low = 300.dp, high = 380.dp),
                 over = 100.dp,
-                fade = 80.dp,
-                pad = 24.dp,
                 gap = 24.dp,
                 coverWidth = 150.dp,
                 titleSize = 32.sp,
@@ -105,10 +109,8 @@ internal fun heroScale(
         width < LARGE_WIDTH ->
             HeroScale(
                 widthClass = HeroWidthClass.Expanded,
-                band = band(share = 0.34f, low = 340.dp, high = 420.dp),
+                band = wideBand(share = 0.34f, low = 340.dp, high = 420.dp),
                 over = 120.dp,
-                fade = 96.dp,
-                pad = 32.dp,
                 gap = 32.dp,
                 coverWidth = 180.dp,
                 titleSize = 40.sp,
@@ -117,10 +119,8 @@ internal fun heroScale(
         else ->
             HeroScale(
                 widthClass = HeroWidthClass.Large,
-                band = band(share = 0.3056f, low = 400.dp, high = 520.dp),
+                band = wideBand(share = 0.3056f, low = 400.dp, high = 520.dp),
                 over = 136.dp,
-                fade = 112.dp,
-                pad = 40.dp,
                 gap = 40.dp,
                 coverWidth = 204.dp,
                 titleSize = 48.sp,
@@ -129,76 +129,53 @@ internal fun heroScale(
     }
 }
 
-/** How a picture shows in the hero's band: across its width, as a 16:9 picture at its right, or not at all. */
-internal enum class PictureMode { Full, Side, None }
-
-/** The picture's box across the band, in the band's unit, and the fades on its ends. */
-internal data class PicturePlacement(
-    val mode: PictureMode,
-    val boxLeft: Float,
-    val boxWidth: Float,
-    val fadeLeft: Boolean,
-    val fadeRight: Boolean,
+/** The picture's box across the band, in the band's unit. */
+internal data class PictureBox(
+    val left: Float,
+    val width: Float,
 )
 
-/** The widest the picture is drawn: past it, it is centred and fades out at both ends. */
+/** The widest the picture is drawn. Past it, it is centred with the page on both sides. */
 internal val PictureMaxWidth = 1920.dp
-private const val WIDE_ASPECT = 16f / 9f
-private const val SHOWN_AT_LEAST = 1f / 3f
-private const val ENLARGED_AT_MOST = 1.5f
+private const val ENLARGED_AT_MOST = 2f
 
 /**
- * Whether a [picture] can fill a box of [boxWidth] × [boxHeight] pixels: at least a third of it stays in view, and it
- * is never enlarged more than 1.5 times.
- */
-private fun fits(
-    picture: Size,
-    boxWidth: Float,
-    boxHeight: Float,
-): Boolean {
-    val pictureRatio = picture.width / picture.height
-    val box = boxWidth / boxHeight
-    val shown = if (pictureRatio < box) pictureRatio / box else box / pictureRatio
-    return shown >= SHOWN_AT_LEAST && max(boxWidth / picture.width, boxHeight / picture.height) <= ENLARGED_AT_MOST
-}
-
-/**
- * Places a picture of [picture] pixels in a [band] measured in dp (CSS pixels on the web), as the hero scaling guide
- * does and the web's heroPicture.ts mirrors. The picture spans the band's width, up to [maxWidth], when it fits that
- * box. Otherwise a wide layout shows it as a 16:9 picture against the right edge, fading in from the left, when it
- * fits that, and otherwise the hero shows no picture. A [phone] never gets the side picture.
+ * Where a [picture] of so many pixels goes in a [band] measured in dp (CSS pixels on the web), by the rule the web has
+ * in heroPicture.ts: it fills the band from edge to edge, up to [maxWidth], however much of it is cropped. Null, and
+ * so no picture, when that would enlarge it more than twice.
  */
 internal fun placeHeroPicture(
     band: Size,
     picture: Size,
-    phone: Boolean,
     maxWidth: Float,
-): PicturePlacement {
-    val width = band.width
-    val fullWidth = min(width, maxWidth)
-    val sideWidth = (band.height * WIDE_ASPECT).roundToInt().toFloat()
-    val valid = picture.width > 0f && picture.height > 0f && band.height > 0f && width > 0f
-    val mode =
-        when {
-            !valid -> PictureMode.None
-            fits(picture, fullWidth, band.height) -> PictureMode.Full
-            !phone && fits(picture, sideWidth, band.height) -> PictureMode.Side
-            else -> PictureMode.None
-        }
-    val side = mode == PictureMode.Side
-    val boxWidth = if (side) sideWidth else fullWidth
-    val boxLeft = if (side) (width + fullWidth) / 2 - sideWidth else (width - fullWidth) / 2
-    val wider = mode == PictureMode.Full && width > maxWidth
-    return PicturePlacement(mode, boxLeft, boxWidth, fadeLeft = side || wider, fadeRight = wider)
+): PictureBox? {
+    if (picture.minDimension <= 0f || band.minDimension <= 0f) return null
+    val width = min(band.width, maxWidth)
+    val enlarged = max(width / picture.width, band.height / picture.height)
+    return if (enlarged <= ENLARGED_AT_MOST) PictureBox(left = (band.width - width) / 2, width = width) else null
+}
+
+/** How much lower the subject of a squarer screenshot is, for each 1.0 its shape is narrower than 16:9. */
+private const val SUBJECT_DROP = 0.45f
+
+/**
+ * How far under a 16:9 picture's subject a squarer one's is, as a share of the height. Old games' characters stand in
+ * the lower half: it is half the height of a 4:3 screenshot.
+ */
+internal fun subjectDrop(picture: Size): Float {
+    val shape = if (picture.height > 0f) picture.width / picture.height else PICTURE_RATIO
+    return if (shape > 1f && shape < PICTURE_RATIO) SUBJECT_DROP * (PICTURE_RATIO - shape) else 0f
 }
 
 /**
  * Places a cropped picture so its subject, assumed a third of the way down and centred across, sits at [targetX] and
- * [targetY] of the box, and the picture never leaves a gap in it. IGDB gives no focal point.
+ * [targetY] of the box, and the picture never leaves a gap in it. IGDB gives no focal point, and [drop] moves both the
+ * subject and its place down (see [subjectDrop]).
  */
 internal class HeroPictureAlignment(
     private val targetX: Float,
     private val targetY: Float,
+    private val drop: Float = 0f,
 ) : Alignment {
     override fun align(
         size: IntSize,
@@ -207,7 +184,7 @@ internal class HeroPictureAlignment(
     ): IntOffset =
         IntOffset(
             x = offset(size.width, space.width, targetX, SUBJECT_X),
-            y = offset(size.height, space.height, targetY, SUBJECT_Y),
+            y = offset(size.height, space.height, targetY + drop, SUBJECT_Y + drop),
         )
 
     private fun offset(
@@ -218,9 +195,12 @@ internal class HeroPictureAlignment(
     ): Int = (target * box - subject * drawn).coerceIn(min(box - drawn, 0).toFloat(), 0f).roundToInt()
 
     override fun equals(other: Any?): Boolean =
-        other is HeroPictureAlignment && other.targetX == targetX && other.targetY == targetY
+        other is HeroPictureAlignment &&
+            other.targetX == targetX &&
+            other.targetY == targetY &&
+            other.drop == drop
 
-    override fun hashCode(): Int = 31 * targetX.hashCode() + targetY.hashCode()
+    override fun hashCode(): Int = 31 * (31 * targetX.hashCode() + targetY.hashCode()) + drop.hashCode()
 
     private companion object {
         const val SUBJECT_X = 0.5f

@@ -4,6 +4,7 @@ package dev.vladleesi.braindanceapp.koin
 
 import dev.vladleesi.braindanceapp.analytics.Analytics
 import dev.vladleesi.braindanceapp.analytics.AnalyticsGate
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthRemote
 import dev.vladleesi.braindanceapp.data.auth.AuthRepository
 import dev.vladleesi.braindanceapp.data.auth.DeviceName
@@ -17,6 +18,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryOutbox
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LostChanges
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.navigation.routes.LibrarySection
 import dev.vladleesi.braindanceapp.persistence.library.LibraryGameHints
 import dev.vladleesi.braindanceapp.persistence.library.LibrarySync
@@ -48,8 +50,8 @@ import org.koin.mp.KoinPlatform
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
-import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.time.Duration
 
@@ -76,6 +78,7 @@ class InitKoinTest {
 
         val repository = koin.get<LibraryRepository>()
 
+        assertSame<Any>(repository, koin.get<OfflineLibrary>(), "the list edits are the repository")
         assertSame<Any>(repository, koin.get<LibraryOutbox>(), "the outbox is the repository")
         assertSame<Any>(repository, koin.get<LibrarySync>(), "the sync triggers are the repository")
         assertSame<Any>(repository, koin.get<LibraryGameHints>(), "the hints are the repository")
@@ -87,13 +90,15 @@ class InitKoinTest {
     }
 
     @Test
-    fun thePhonesHaveNoAnalytics() {
+    fun thePhonesHaveOneGateAndNothingOpensIt() {
         initKoin(endpoints = AppEndpoints("https://api.test", "https://app.test", "", staging = true))
         val koin = KoinPlatform.getKoin()
 
-        // Only the web graph registers one, so sign-in reports into Analytics.None and search is built without any.
-        assertNull(koin.getOrNull<Analytics>(), "the real graph of the phones registers no Analytics")
-        assertNull(koin.getOrNull<AnalyticsGate>(), "and no gate")
+        val gate = koin.get<AnalyticsGate>()
+
+        // PhoneCountingTest shows what the reporters do with it, closed and open.
+        assertSame<Any>(gate, koin.get<Analytics>(), "what reports and what opens hold the same gate")
+        assertFalse(gate.isOpen, "the phones send nothing yet")
     }
 
     @Test
@@ -153,7 +158,13 @@ class InitKoinTest {
                 // the same classes over an engine that answers nothing.
                 val silent = mockBackendClient(StandardTestDispatcher(testScheduler)) { respondJson("{}") }
                 val remote = AuthRemote(silent)
-                val auth = AuthRepository(remote, SessionManager(remote, MemoryTokenStore()), DeviceName { null })
+                val auth =
+                    AuthRepository(
+                        remote,
+                        SessionManager(remote, MemoryTokenStore()),
+                        DeviceName { null },
+                        analytics = noAnalytics,
+                    )
                 koin.loadModules(
                     listOf(
                         module {

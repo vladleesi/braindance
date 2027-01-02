@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -56,6 +57,7 @@ import dev.vladleesi.braindanceapp.resources.library_card_to_be_announced
 import dev.vladleesi.braindanceapp.resources.library_empty_lists
 import dev.vladleesi.braindanceapp.resources.library_empty_status
 import dev.vladleesi.braindanceapp.resources.library_empty_wishlist
+import dev.vladleesi.braindanceapp.resources.library_kicker
 import dev.vladleesi.braindanceapp.resources.library_loading
 import dev.vladleesi.braindanceapp.resources.library_new_list
 import dev.vladleesi.braindanceapp.resources.library_no_match
@@ -160,9 +162,7 @@ private fun LibraryScreenBody(
             val onList = false
             val inputs =
                 rememberSectionInputs(
-                    if (section ==
-                        LibrarySection.Wishlist
-                    ) {
+                    if (section == LibrarySection.Wishlist) {
                         LibrarySort.Release
                     } else {
                         LibrarySort.Added
@@ -384,9 +384,9 @@ private fun LazyGridScope.libraryHeader(
             val title = stringResource(Res.string.navigation_library)
             TopLevelTopAppBar(
                 title = title,
+                kicker = stringResource(Res.string.library_kicker),
                 onProfileClick = onProfile,
                 modifier = Modifier.bleedPast(sidePadding),
-                barHeight = Dimens.libraryTopBarHeight,
                 actions = {
                     if (signedIn) NewListAction(enabled = newListEnabled, onClick = onNewList)
                 },
@@ -453,9 +453,7 @@ private fun LazyGridScope.libraryHeader(
                     }
                 showsEverythingEmpty ->
                     blockItem("empty") {
-                        LibraryEverythingEmptyBlock(
-                            onDiscover = onDiscover,
-                        )
+                        LibraryEverythingEmptyBlock(onDiscover = onDiscover)
                     }
                 else -> {
                     // One call for the wait and for the games, so the toolbar is the same item through the change: a
@@ -469,9 +467,7 @@ private fun LazyGridScope.libraryHeader(
                                 when {
                                     query != null -> stringResource(Res.string.library_no_match, query)
                                     section == LibrarySection.Wishlist ->
-                                        stringResource(
-                                            Res.string.library_empty_wishlist,
-                                        )
+                                        stringResource(Res.string.library_empty_wishlist)
                                     else -> stringResource(Res.string.library_empty_status, section.label())
                                 }
                             LibraryMessageBlock(body = text)
@@ -492,15 +488,13 @@ private fun LazyGridScope.listsBody(
     summary ?: return
     if (summary.lists.isEmpty()) {
         blockItem("no-lists") {
-            LibraryMessageBlock(
-                body = stringResource(Res.string.library_empty_lists),
-            ) {
+            LibraryMessageBlock(body = stringResource(Res.string.library_empty_lists)) {
                 PrimaryButton(
                     text = stringResource(Res.string.library_new_list),
                     leadingIcon = Plus,
                     onClick = onNewList,
                     enabled = newListEnabled,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
                 )
             }
         }

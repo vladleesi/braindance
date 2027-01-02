@@ -2,7 +2,10 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
+import dev.vladleesi.braindanceapp.data.games.KnownGames
+import dev.vladleesi.braindanceapp.data.games.said
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
@@ -29,6 +32,7 @@ import kotlin.test.assertTrue
 
 private const val GAME = 7L
 private const val OTHER_GAME = 8L
+private const val KNOWN_LIST = "5c2f4b3f-1d6e-4f7a-9b8c-0d1e2f3a4b5c"
 
 /** The library's view models over the real repository and a fake backend. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -36,7 +40,8 @@ class LibraryViewModelsTest : ViewModelTest() {
     private val backend = FakeLibraryBackend(dispatcher)
     private val session = MutableStateFlow<AuthState>(AuthState.Unknown)
     private val scope = CoroutineScope(dispatcher + Job())
-    private val repository = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+    private val repository =
+        RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, analytics = noAnalytics)
 
     private fun test(block: suspend TestScope.() -> Unit) =
         runTest(dispatcher) {
@@ -82,6 +87,21 @@ class LibraryViewModelsTest : ViewModelTest() {
             session.value = AuthState.SignedIn("bob")
             advanceUntilIdle()
             assertEquals(2, backend.seen.count { it.path == "v1/me/library" }, "the next account loads its own page")
+        }
+
+    @Test
+    fun theGamesOfAShelfAndOfAListAreKnownToTheirPages() =
+        test {
+            session.value = AuthState.SignedIn("ann")
+            backend.statuses[GAME] = "playing"
+            backend.lists[KNOWN_LIST] = mutableMapOf("name" to "Co-op", "description" to null)
+            backend.members[KNOWN_LIST] = mutableSetOf(OTHER_GAME)
+            val known = KnownGames()
+            LibraryViewModel(LibrarySection.Playing, repository, known).load()
+            LibraryListViewModel(KNOWN_LIST, repository, known = known).load()
+            advanceUntilIdle()
+            assertEquals(said("Game $GAME", null), known[GAME].said())
+            assertEquals(said("Game $OTHER_GAME", null), known[OTHER_GAME].said())
         }
 
     private fun LibraryViewModel.shownIds(): List<Long> =
@@ -330,7 +350,14 @@ class LibraryViewModelsTest : ViewModelTest() {
             advanceUntilIdle()
             assertEquals(emptyList(), elsewhere.lists.value, "a game on no list")
             // A page opened first, as by a link, has no lists' names until it reads them for a game on a list.
-            val fresh = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+            val fresh =
+                RemoteLibraryRepository(
+                    backend.remote,
+                    session,
+                    endSession = {},
+                    scope = scope,
+                    analytics = noAnalytics,
+                )
             try {
                 val before = overviewReads()
                 val linked = GameLibraryViewModel(MutableStateFlow(GAME), fresh)
@@ -375,7 +402,7 @@ class LibraryViewModelsTest : ViewModelTest() {
         }
 
     @Test
-    fun aListThatIsNotInTheOverviewIsNotFoundAndAnEditIsCleanedFirst() =
+    fun aListThatIsNotInTheOverviewIsNotFound() =
         test {
             session.value = AuthState.SignedIn("ann")
             val id = repository.createList("Temp", null)
@@ -388,10 +415,6 @@ class LibraryViewModelsTest : ViewModelTest() {
                 list.state.value.header
                     ?.name,
             )
-            assertEquals(ListFormProblem.Name, list.edit("x".repeat(61), ""))
-            assertNull(list.edit("  Renamed ", ""))
-            advanceUntilIdle()
-            assertEquals("Renamed", backend.lists.getValue(id)["name"])
             list.delete()
             advanceUntilIdle()
             assertTrue(list.state.value.notFound, "a deleted list is not found")

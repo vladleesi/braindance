@@ -43,9 +43,7 @@ class LibraryMappingTest {
         val shelf =
             ShelfPage(
                 items =
-                    listOf(
-                        ShelfItem(1, "playing", "2026-12-01T00:00:00Z", 1, LibraryGame(1, "G", sent, null, false)),
-                    ),
+                    listOf(ShelfItem(1, "playing", "2026-12-01T00:00:00Z", 1, LibraryGame(1, "G", sent, null, false))),
                 total = 1,
             ).toPage(READ_SEQUENCE)
         assertEquals(

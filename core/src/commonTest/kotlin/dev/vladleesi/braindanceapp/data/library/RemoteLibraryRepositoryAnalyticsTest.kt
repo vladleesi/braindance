@@ -195,4 +195,69 @@ internal class RemoteLibraryRepositoryAnalyticsTest : OtherDeviceFixture() {
 
             assertEquals(emptyList(), reported())
         }
+
+    // The rows the phones' offline library is held to in OfflineLibraryCountingRulesTest, as the web answers them.
+
+    @Test
+    fun aStatusChangeAfterTheUndoOfASentRemovalReportsNothing() =
+        test {
+            backend.statuses[GAME] = "playing"
+            known()
+            repository.removeFromCollection(GAME)
+            advanceUntilIdle()
+            repository.undo(checkNotNull(repository.notice.value).id)
+            advanceUntilIdle()
+
+            repository.setStatus(GAME, LibraryStatus.Completed)
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), reported())
+        }
+
+    @Test
+    fun anUndoOnItsWayThenAStatusChangeReportsNothing() =
+        test {
+            backend.statuses[GAME] = "playing"
+            known()
+            repository.removeFromCollection(GAME)
+            advanceUntilIdle()
+            val gate = hold("PATCH v1/me/library")
+            repository.undo(checkNotNull(repository.notice.value).id)
+            runCurrent()
+
+            repository.setStatus(GAME, LibraryStatus.Completed)
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals("completed", backend.statuses[GAME])
+            assertEquals(emptyList(), reported())
+        }
+
+    @Test
+    fun anAddOnItsWayThenRemovedAndPutBackIsOneAdd() =
+        test {
+            known()
+            val gate = hold("PATCH v1/me/library")
+            repository.setStatus(GAME, LibraryStatus.Playing)
+            runCurrent()
+
+            repository.removeFromCollection(GAME)
+            repository.undo(checkNotNull(repository.notice.value).id)
+            gate.complete(Unit)
+            advanceUntilIdle()
+
+            assertEquals(listOf(added("playing")), reported())
+        }
+
+    @Test
+    fun anAddOfAGameAnotherDeviceHadAddedReportsNothing() =
+        test {
+            known()
+            anotherDeviceSets("playing")
+
+            repository.setStatus(GAME, LibraryStatus.Completed)
+            advanceUntilIdle()
+
+            assertEquals(emptyList(), reported())
+        }
 }

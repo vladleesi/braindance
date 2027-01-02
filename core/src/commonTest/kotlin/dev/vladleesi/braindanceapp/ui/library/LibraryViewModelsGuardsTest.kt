@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.ui.library
 
+import dev.vladleesi.braindanceapp.analytics.noAnalytics
 import dev.vladleesi.braindanceapp.data.auth.AuthState
 import dev.vladleesi.braindanceapp.data.library.FakeLibraryBackend
 import dev.vladleesi.braindanceapp.data.library.GameRecord
@@ -12,6 +13,7 @@ import dev.vladleesi.braindanceapp.data.library.LibraryReadFailure
 import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibrarySort
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.data.library.RemoteLibraryRepository
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
 import dev.vladleesi.braindanceapp.data.library.ShelfRequest
@@ -51,17 +53,23 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
     private val backend = FakeLibraryBackend(dispatcher)
     private val session = MutableStateFlow<AuthState>(AuthState.SignedIn("ann"))
     private val scope = CoroutineScope(dispatcher + Job())
-    private val real = RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope)
+    private val real =
+        RemoteLibraryRepository(backend.remote, session, endSession = {}, scope = scope, analytics = noAnalytics)
     private val rec = Recording(real)
 
     /** The repository, recording what the view models send, and able to return an id it never added. */
     private class Recording(
         private val real: RemoteLibraryRepository,
-    ) : LibraryRepository by real {
+    ) : LibraryRepository by real,
+        OfflineLibrary {
         var phantomId: String? = null
         val createdLists = mutableListOf<String>()
         val setOnList = mutableListOf<Triple<String, Long, Boolean>>()
         val edits = mutableListOf<String>()
+
+        /** The name and description of each edit, as the form cleaned them. */
+        val edited = mutableListOf<Pair<String, String?>>()
+        val publicChoices = mutableListOf<Boolean>()
         val deletes = mutableListOf<String>()
         val shelves = mutableListOf<ShelfRequest>()
         val gameGates = mutableMapOf<Long, CompletableDeferred<Unit>>()
@@ -72,9 +80,10 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
         override fun createList(
             name: String,
             description: String?,
+            isPublic: Boolean,
         ): String {
             createdLists += name
-            return phantomId ?: real.createList(name, description)
+            return phantomId ?: real.createList(name, description, isPublic)
         }
 
         override fun setOnList(
@@ -92,13 +101,15 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             description: String?,
         ) {
             edits += listId
-            real.editList(listId, name, description)
+            edited += name to description
         }
 
         override fun setListPublic(
             listId: String,
             isPublic: Boolean,
-        ) = real.setListPublic(listId, isPublic)
+        ) {
+            publicChoices += isPublic
+        }
 
         override fun deleteList(listId: String) {
             deletes += listId
@@ -273,6 +284,8 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
 
     // R3, C3-3: edit and delete on a list that is gone
 
+    private val form get() = OfflineListForm(LIST, rec)
+
     private fun seedList() {
         backend.lists[LIST] = mutableMapOf("name" to "Co-op", "description" to null)
     }
@@ -289,7 +302,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             advanceUntilIdle()
             assertTrue(list.state.value.notFound)
 
-            assertEquals(ListFormProblem.NotAvailable, list.edit("Renamed", ""))
+            assertEquals(ListFormProblem.NotAvailable, form.save("Renamed", "", isPublic = true))
             assertFalse(list.delete(), "nothing was sent")
 
             assertEquals(emptyList(), rec.edits)
@@ -305,7 +318,7 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             advanceUntilIdle()
             real.sessionEnded()
 
-            assertEquals(ListFormProblem.NotAvailable, list.edit("Renamed", ""))
+            assertEquals(ListFormProblem.NotAvailable, form.save("Renamed", "", isPublic = true))
             assertFalse(list.delete())
             assertEquals(emptyList(), rec.edits)
             assertEquals(emptyList(), rec.deletes)
@@ -319,10 +332,12 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
             list.load()
             advanceUntilIdle()
 
-            assertNull(list.edit("Renamed", ""))
+            assertNull(form.save("  Renamed ", " "))
+            assertEquals(emptyList(), rec.publicChoices, "the choice was not touched")
             assertTrue(list.delete())
 
             assertEquals(listOf(LIST), rec.edits)
+            assertEquals(listOf<Pair<String, String?>>("Renamed" to null), rec.edited, "cleaned, and no text is none")
             assertEquals(listOf(LIST), rec.deletes)
         }
 
@@ -527,6 +542,22 @@ class LibraryViewModelsGuardsTest : ViewModelTest() {
 
             assertNull(list.state.value.pager.query)
             assertEquals("", list.state.value.pager.searchText)
+        }
+
+    @Test
+    fun anotherAccountSigningInDirectlyIsToldToAListFormByTheCountOfAccountChanges() =
+        test {
+            seedList()
+            val list = LibraryListViewModel(LIST, rec)
+            list.load()
+            advanceUntilIdle()
+            val ann = list.state.value.accountChanges
+
+            // No sign-out between: the page never saw nobody, only a different account.
+            session.value = AuthState.SignedIn("bob")
+            advanceUntilIdle()
+
+            assertTrue(list.state.value.accountChanges > ann)
         }
 
     @Test

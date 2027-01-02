@@ -1,0 +1,240 @@
+{
+  "export_format_version": 2,
+  "exported_at": "2026-01-03T10:00:00Z",
+  "site": "example.test",
+  "account": {
+    "username": "made-up-player",
+    "email": "player@example.test"
+  },
+  "collection": [
+    {
+      "id": 1201,
+      "name": "Lantern Deep",
+      "shelves": {
+        "Played": {
+          "date_added": "2026-01-02",
+          "order": 0
+        }
+      },
+      "platforms": {
+        "PC": {
+          "url": "https://example.test/pc"
+        }
+      },
+      "rating": 5,
+      "review_title": "Fine",
+      "review": "Short, and fine.",
+      "review_platform": "",
+      "dates": [
+        {
+          "date_started": "2025-03-01",
+          "date_finished": "2025-04-02",
+          "seconds_played": 45000,
+          "level_of_completion": "Main Story",
+          "platform": "PC"
+        }
+      ],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 201
+    },
+    {
+      "id": 1202,
+      "name": "Orchard Run",
+      "shelves": {
+        "Playing": {
+          "date_added": "2026-01-02",
+          "order": 0
+        }
+      },
+      "platforms": {
+        "Nintendo Switch": {},
+        "PlayStation 4": {}
+      },
+      "rating": null,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [
+        {
+          "date_started": "2025-05-05",
+          "date_finished": "None",
+          "seconds_played": null,
+          "level_of_completion": "Main Story",
+          "platform": null
+        }
+      ],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 202
+    },
+    {
+      "id": 1203,
+      "name": "Quarry Song",
+      "shelves": {
+        "Wish List": {
+          "date_added": "2026-01-02",
+          "order": 0
+        },
+        "Collection": {
+          "date_added": "2026-01-02",
+          "order": 1
+        }
+      },
+      "platforms": {},
+      "rating": null,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 203
+    },
+    {
+      "id": 1204,
+      "name": "Meadow Tale",
+      "shelves": {
+        "Collection": {
+          "date_added": "2026-01-02",
+          "order": 0
+        }
+      },
+      "platforms": {},
+      "rating": null,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 204
+    },
+    {
+      "id": 1205,
+      "name": "Harbor Lights",
+      "shelves": {
+        "Backlog": {
+          "date_added": "2026-01-02",
+          "order": 0
+        }
+      },
+      "platforms": {},
+      "rating": 3,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 205
+    },
+    {
+      "id": 1206,
+      "name": "Summit Road",
+      "shelves": {
+        "Playing": {
+          "date_added": "2026-01-02",
+          "order": 0
+        },
+        "Played": {
+          "date_added": "2026-01-02",
+          "order": 1
+        }
+      },
+      "platforms": {},
+      "rating": null,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 206
+    },
+    {
+      "id": 1207,
+      "name": "Silent Mill",
+      "shelves": {},
+      "platforms": {},
+      "rating": null,
+      "review_title": "",
+      "review": "",
+      "review_platform": "",
+      "dates": [],
+      "statuses": [],
+      "genres": {},
+      "franchises": {},
+      "series": {},
+      "developers": {},
+      "publishers": {},
+      "release_date": "",
+      "date_added_to_collection": "2026-01-02 10:00:00",
+      "url": "",
+      "giantbomb_id": "",
+      "igdb_id": 207
+    }
+  ],
+  "lists": [
+    {
+      "title": "Made-up list",
+      "games": [
+        {
+          "igdb_id": 201
+        }
+      ]
+    }
+  ],
+  "reviews": [],
+  "play_log": [],
+  "statuses": [],
+  "comments": []
+}

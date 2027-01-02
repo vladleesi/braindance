@@ -2,7 +2,9 @@
 
 import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { useCloseOnBack } from "../../router/RouterContext";
 import { classes } from "./classes";
+import { isComposing } from "./isComposing";
 import { useKeepFocus } from "./useKeepFocus";
 import "./modal.css";
 
@@ -40,7 +42,8 @@ export interface ModalProps {
 
 /**
  * A modal dialog over the page: the page behind is inert and does not scroll, focus stays inside and returns to what
- * opened it, Escape closes it, and a press on the scrim closes it. It draws in `body`, outside the inert app root.
+ * opened it, and Escape, a press on the scrim, and the browser's Back close it. It draws in `body`, outside the inert
+ * app root.
  */
 export function Modal({
     labelledBy,
@@ -60,6 +63,7 @@ export function Modal({
     const restore = useRef(restoreFocus);
     restore.current = restoreFocus;
     useKeepFocus(dialog);
+    useCloseOnBack(onClose);
     useEffect(() => {
         const opener = returnFocus ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
         const root = document.getElementById("root");
@@ -79,13 +83,18 @@ export function Modal({
     }, [initialFocus, returnFocus]);
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         if (event.key === "Escape") {
+            // Escape cancels an input method's composition first, and the dialog stays.
+            if (isComposing(event.nativeEvent)) return;
             event.preventDefault();
             event.stopPropagation();
             close.current();
             return;
         }
         if (event.key !== "Tab") return;
-        const focusable = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+        // A hidden part keeps what was typed in it, and takes no focus.
+        const focusable = [...(dialog.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])].filter(
+            (element) => !element.closest("[hidden]"),
+        );
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         if (!first || !last) return;

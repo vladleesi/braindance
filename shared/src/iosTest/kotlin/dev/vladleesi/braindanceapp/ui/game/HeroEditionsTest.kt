@@ -163,7 +163,7 @@ class HeroEditionsTest {
         }
 
     @Test
-    fun theHeroIsInkInTheLightThemeToo() =
+    fun withoutAPictureTheHeroStandsOnThePagesOwnColor() =
         runComposeUiTest {
             setContent {
                 BraindanceTheme(darkTheme = false) {
@@ -179,10 +179,10 @@ class HeroEditionsTest {
             }
             waitForIdle()
             val image = onNodeWithTag("hero").captureToImage().toPixelMap()
-            // Beside and under the content, the light page behind the hero must not show through.
+            // Beside and under the content, the page behind the hero shows through, here white.
             for ((x, y) in listOf(10 to 20, 385 to 20, 385 to 235, 10 to 300)) {
                 val pixel = image[x, y]
-                assertEquals(Color(0xFF0A0D14), pixel.copy(alpha = 1f), "pixel $x,$y is not Ink in the light theme")
+                assertEquals(Color.White, pixel.copy(alpha = 1f), "pixel $x,$y is not the page's own color")
             }
         }
 

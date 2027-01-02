@@ -38,6 +38,8 @@ import dev.vladleesi.braindanceapp.ui.library.ForegroundHosts
 import dev.vladleesi.braindanceapp.ui.library.ForgetLibraryScreensOnSignOut
 import dev.vladleesi.braindanceapp.ui.library.LibraryForeground
 import dev.vladleesi.braindanceapp.ui.library.LibraryNoticeHost
+import dev.vladleesi.braindanceapp.ui.library.LocalLogSavedNotice
+import dev.vladleesi.braindanceapp.ui.library.LogSavedNotice
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.utils.ImageLoaderInitializer
 import org.koin.compose.koinInject
@@ -81,6 +83,7 @@ fun BraindanceApp(
     LaunchedEffect(lightTheme) { onLightThemeChanged(lightTheme) }
     LaunchedEffect(lightOverride) { onThemeOverrideChanged(lightOverride) }
     val statusBarIcons = remember { StatusBarIcons() }
+    val logSaved = remember { LogSavedNotice() }
     val lightStatusBarIcons = !lightTheme || statusBarIcons.overDarkArt
     LaunchedEffect(lightStatusBarIcons) { onLightStatusBarIconsChanged(lightStatusBarIcons) }
 
@@ -92,6 +95,7 @@ fun BraindanceApp(
         LocalLibraryViewChoice provides libraryView,
         LocalChangelogSeen provides changelogSeen,
         LocalStatusBarIcons provides statusBarIcons,
+        LocalLogSavedNotice provides logSaved,
     ) {
         BraindanceTheme(darkTheme = !lightTheme) {
             OverlayHostLayout(overlayHost) {
@@ -102,6 +106,7 @@ fun BraindanceApp(
                         LibraryNoticeHost(
                             repository = library,
                             onViewList = { listId -> navigator.openLink(LibraryListRoute(listId)) },
+                            saved = logSaved,
                         )
                     },
                 ) { contentModifier ->

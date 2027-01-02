@@ -29,7 +29,8 @@
     min-height: 48px;
     width: 100%;
     padding: 0 16px;
-    border: 1px solid var(--bd-line);
+    /* Every text field's edge: the secondary text colour at rest, so that the field can be seen on any surface. */
+    border: 1px solid var(--bd-muted);
     border-radius: var(--bd-radius-row);
     background: var(--bd-control);
     color: var(--bd-text);
@@ -44,13 +45,15 @@
 }
 
 .bd-field__input:hover {
-    border-color: var(--bd-muted);
+    border-color: var(--bd-text);
 }
 
 /* Focus and errors draw a 2 px border without moving the text: the inner 1 px comes from an inset shadow. */
 .bd-field__input:focus {
     border-color: var(--bd-text);
     box-shadow: inset 0 0 0 1px var(--bd-text);
+    /* Seen only where the system sets the colours and drops shadows. */
+    outline: 2px solid transparent;
 }
 
 .bd-field__input[aria-invalid="true"] {
@@ -124,6 +127,15 @@
     font-size: 0.75rem;
     line-height: 1.5;
     color: var(--bd-muted);
+    /* A value that has no space to break at, such as an address, must not widen the page or a dialog. */
+    overflow-wrap: anywhere;
+}
+
+.bd-field__counter,
+.bd-settings__counter {
+    font-size: 0.75rem;
+    color: var(--bd-muted);
+    font-variant-numeric: tabular-nums;
 }
 
 .bd-field__error {

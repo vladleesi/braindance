@@ -12,7 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import dev.vladleesi.braindanceapp.ui.components.StatusBadge
+import dev.vladleesi.braindanceapp.ui.components.Tag
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.Dimens
 import dev.vladleesi.braindanceapp.ui.style.productType
@@ -39,7 +39,7 @@ fun ProfileVersionStatus(
             style = productType.meta.copy(fontWeight = FontWeight.Normal),
             color = textMuted,
         )
-        StatusBadge(text = statusLabel)
+        Tag(text = statusLabel)
     }
 }
 

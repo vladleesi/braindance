@@ -1,0 +1,230 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "gameId",
+                "title",
+                "unused",
+                "startedOn",
+                "finishedOn",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "notes",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Played and mastered",
+                    "completed"
+                ],
+                [
+                    "Backlog",
+                    "backlog"
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": []
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 2,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played and mastered",
+                    "Backlog"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "7/10"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "3h 0m"
+                ]
+            },
+            {
+                "name": "ID",
+                "examples": [
+                    "101",
+                    "102"
+                ]
+            },
+            {
+                "name": "Game Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run"
+                ]
+            },
+            {
+                "name": "Liked",
+                "examples": [
+                    "false",
+                    "false"
+                ]
+            },
+            {
+                "name": "Start Date",
+                "examples": []
+            },
+            {
+                "name": "Finish Date",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Hours",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Hours to Finish",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes to Finish",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Hours to Master",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes to Master",
+                "examples": []
+            },
+            {
+                "name": "Review",
+                "examples": []
+            },
+            {
+                "name": "Review Contains Spoilers",
+                "examples": []
+            },
+            {
+                "name": "Backloggd URL",
+                "examples": [
+                    "https://example.test/games/101",
+                    "https://example.test/games/102"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "backloggd",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "gameId",
+            "title",
+            "unused",
+            "startedOn",
+            "finishedOn",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "notes",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": null,
+        "words": [
+            [
+                "Played and mastered",
+                "completed"
+            ],
+            [
+                "Backlog",
+                "backlog"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 101,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "like",
+            "hours": 3,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": 102,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                2
+            ],
+            "example": "7/10"
+        }
+    ]
+}

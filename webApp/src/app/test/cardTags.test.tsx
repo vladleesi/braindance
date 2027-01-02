@@ -5,11 +5,11 @@ import type { EventCard, GiveawayCard } from "braindance";
 import { EventStatusKey } from "braindance";
 import { describe, expect, it } from "vitest";
 import { EventArt, GameCover, GiveawayArt } from "../components/browse/cards";
+import { cardStrings } from "../components/browse/formatting";
 import { giveawayStrings } from "../components/detail/detailStrings";
 import { Tag } from "../components/ui/Tag";
 import { RouterProvider } from "../router/RouterContext";
 import { Router } from "../router/router";
-import { strings } from "../strings";
 import { eventCard, fakeApp, game, giveaway, image } from "../testing/fakes";
 
 function inRouter(node: React.ReactNode): HTMLElement {
@@ -77,7 +77,7 @@ describe("A game's rank tag", () => {
             const [tag] = tags(container);
             expect(tag, `rank ${rank}`).toEqual({ text: expect.stringContaining(shown), tone: "yellow", end: false });
             // Screen readers hear the place in words, and the digits are only a look.
-            expect(container.querySelector(".bd-visually-hidden")?.textContent).toBe(strings.rank(rank));
+            expect(container.querySelector(".bd-visually-hidden")?.textContent).toBe(cardStrings.rank(rank));
             expect(container.querySelector('.bd-tag [aria-hidden="true"]')?.textContent).toBe(shown);
             expect(container.querySelector(".bd-tag--rank")).not.toBeNull();
             cleanup();
@@ -101,7 +101,7 @@ describe("A giveaway card's tags", () => {
     it("marks one that ends tomorrow in yellow at the left, and moves its kind to the right edge", () => {
         const container = inRouter(<GiveawayArt giveaway={withFields({ endsTomorrow: true, endLabel: "1 day" })} />);
         expect(tags(container)).toEqual([
-            { text: strings.endsTomorrow, tone: "yellow", end: false },
+            { text: cardStrings.endsTomorrow, tone: "yellow", end: false },
             { text: "Game", tone: "ink", end: true },
         ]);
     });
@@ -128,7 +128,7 @@ describe("A giveaway card's tags", () => {
 
     it("has only the yellow tag, at the left, when the kind is unknown", () => {
         const container = inRouter(<GiveawayArt giveaway={withFields({ type: null, endsTomorrow: true })} />);
-        expect(tags(container)).toEqual([{ text: strings.endsTomorrow, tone: "yellow", end: false }]);
+        expect(tags(container)).toEqual([{ text: cardStrings.endsTomorrow, tone: "yellow", end: false }]);
     });
 
     it("has no tag when it has neither a kind nor a close end", () => {
@@ -145,14 +145,14 @@ describe("An event card's tag", () => {
         ]);
         cleanup();
         expect(tags(inRouter(<EventArt event={withStatus(EventStatusKey.Ended)} />))).toEqual([
-            { text: strings.eventStatus.Ended, tone: "ink", end: false },
+            { text: cardStrings.eventStatus.Ended, tone: "ink", end: false },
         ]);
     });
 
     it("has no tag for an event still to come, whose line says when", () => {
         const container = inRouter(<EventArt event={withStatus(EventStatusKey.Upcoming)} />);
         expect(tags(container)).toEqual([]);
-        expect(container.querySelector(".bd-card__meta")?.textContent).toBe(strings.eventInDays(2));
+        expect(container.querySelector(".bd-card__meta")?.textContent).toBe(cardStrings.eventInDays(2));
     });
 });
 
@@ -171,7 +171,7 @@ describe("An event's date plate", () => {
         expect(container.querySelector(".bd-date-plate")?.getAttribute("aria-hidden")).toBe("true");
         expect(container.querySelector(".bd-date-plate__day")?.classList.contains("bd-numeral")).toBe(true);
         // The card's line still says when, for those who do not see the plate.
-        expect(container.querySelector(".bd-card__meta")?.textContent).toBe(strings.eventInDays(2));
+        expect(container.querySelector(".bd-card__meta")?.textContent).toBe(cardStrings.eventInDays(2));
     });
 
     it("sets the day as two digits, and reads the ISO day as that calendar day at the start and end of months", () => {

@@ -14,10 +14,16 @@ class AnalyticsChoiceTest {
     private val version = AnalyticsChoice.TEXT_VERSION
 
     @Test
-    fun theTermsAreSixMonthsForNoThanksAndTwelveForAllowUnderTextVersionOne() {
+    fun theTermsAreSixMonthsForNoThanksAndTwelveForAllowUnderTextVersionTwo() {
         assertEquals(6, AnalyticsChoice.DENY_LASTS_MONTHS)
         assertEquals(12, AnalyticsChoice.ALLOW_LASTS_MONTHS)
-        assertEquals(1, AnalyticsChoice.TEXT_VERSION)
+        assertEquals(2, AnalyticsChoice.TEXT_VERSION)
+    }
+
+    @Test
+    fun anAnswerToTheWordsBeforeImportsWereCountedIsAskedAgain() {
+        assertNull(AnalyticsChoice.isAllowed("allow-2026-12-26-1", given))
+        assertNull(AnalyticsChoice.isAllowed("deny-2026-12-26-1", given))
     }
 
     @Test

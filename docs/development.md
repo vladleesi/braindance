@@ -112,7 +112,7 @@ or distribution.
 ## Code style
 
 - Follow `.editorconfig`: four-space indentation, 120-character lines, and trailing commas. `./gradlew ktlintFormat
-  detekt` applies and checks most rules.
+  detekt` applies and checks most rules. ktlint does not join a call's only argument with its line, so do it by hand.
 - Use explicit imports and short names instead of fully qualified ones; use import aliases for name conflicts.
 - Name every parameter, property, local, and lambda parameter for the value it holds, so a reader can tell its type
   and role from the name alone. A view model parameter is `viewModel` when a function takes one. When it takes several,
@@ -215,10 +215,12 @@ default content color.
 | `SurfaceCard`, `SurfaceTile` | `components/Surfaces.kt` | Containers: cards and panels, and compact tiles |
 | `LinkRow`, `LinkDivider` | `components/LinkRow.kt` | Rows of links on a card, such as Profile's links |
 | `GameLinks` | `game/GameLinks.kt` | A compact panel for a game's stores, websites, and social links |
-| `Tag`, `ComingSoonLabel`, `ComingSoonCard` | `components/Tag.kt`, `ComingSoon.kt` | Status labels and placeholders for planned features |
-| `SlantedTag` | `components/SlantedTag.kt` | A game hero's status tags, such as "Early access" or "Adult": a slanted outlined parallelogram on Ink |
+| `Tag` | `components/Tag.kt` | The slanted label for every state, kind and rank, in a `TagTone` and a `TagSize` |
+| `RunningHead`, `PageHead`, `PageAbove` | `components/` | The strap line over a page: a kicker, or the way back to the page above |
+| `CountHeading`, `CountText` | `components/` | A number as an italic numeral beside its title or its word |
+| `PlannedPage`, `PlannedPanel`, `ComingSoonAction` | `components/PlannedPage.kt`, `PlannedPanel.kt`, `ComingSoon.kt` | Placeholders for planned features |
+| `PosterHeading`, `LastScene`, `Mascot` | `components/` | Home's headline, its closing panel, and BD |
 | `MorePill` | `components/MorePill.kt` | The outlined "+N more" and "Show less" pill of a game hero's lists line (24 dp) and editions (40 dp on phones, 36 dp from a tablet up). Platforms draw their own inline pill in `PlatformFact` |
-| `StatusBadge` | `components/StatusBadge.kt` | A neutral outlined status: the "Coming soon" labels and Profile's version status |
 | `CardCover`, `CarouselSection` | `components/` | Game covers and horizontal rows of them |
 | `MediaGallery`, `MediaViewer`, `MediaGalleryState` | `components/media/` | A game's videos and screenshots: a preview, thumbnails, and the full-screen viewer |
 | `ShareButton` | `components/Share.kt` | Sharing a game, giveaway, event, or list; see [sharing](#sharing) |
@@ -269,6 +271,15 @@ they fall in:
 The web app is built with React in `webApp/src/app` (see [Web app runtime](#web-app-runtime)), and its header,
 footer, and phone bars follow the [product design guide](design/README.md). The Compose app has no desktop layout.
 
+#### A game's page before its details
+
+A card hands nothing over when it opens a game. `KnownGames` in `core` remembers the top of the page for the newest 500
+games that any list, search, profile, library page, or details answer named, in memory only. `GameDetailsViewModel`
+starts with what it knows as the `preview` of `Loading`, and keeps it in `Error`. Both UIs draw the preview with the
+components of the loaded page, so the cover and the title are the same elements before and after, and nothing moves.
+Placeholders keep the places of the rest and show after 150 ms. `expectsBackdrop` keeps the picture's place unless the
+API said that the game has none (`has_backdrop`). A new source of game cards must fill `KnownGames` too.
+
 #### Top bars
 
 - Top-level bars are 64 dp. Use `TopAppBar(showBackButton = true)` for screen navigation. Game Details sets the
@@ -280,12 +291,11 @@ footer, and phone bars follow the [product design guide](design/README.md). The 
   clear and fills with the page title as the content scrolls under it. Loading and error states use the same Back
   position. On dark backgrounds, Back uses a stronger light ripple clipped to the circle.
 - The status bar has no background on Android or iOS: every screen draws under it, and a hero's art reaches the top
-  of the screen. Its icons follow the theme, except over dark art. `HeroTopAppBar` asks for light icons with
+  of the screen. Its icons follow the theme, except over a picture. `HeroTopAppBar` asks for light icons with
   `LightStatusBarIcons` until its bar is half full, and the hosts color the icons as `BraindanceApp` tells them.
-- Heroes with artwork (game and giveaway pages) leave a band of it between the bar and their content: 16 dp on phones
-  and 32 dp on large screens. The game's picture is the smallest IGDB size that fills its band in the screen's own
+- The game's picture is the smallest IGDB size that fills its band in the screen's own
   pixels, up to 1080p (`BackdropImage.urlFor`, `heroPictureWidth`), on phones too, where it shows in full color. The
-  artwork moves with a parallax as the page scrolls (`HeroBackdrop`), shifted while drawing, so scrolling never
+  artwork moves with a parallax as the page scrolls (`GameHeroPicture`), shifted while drawing, so scrolling never
   recomposes. Decorative motion like this stays still when the system asks for less motion (`prefersReducedMotion()`).
 - Discover's search (`SearchQueryState`) is held by `NavigationScaffold` and provided as `LocalSearchQuery`, so the
   typed text outlives Discover's screen. `Navigator.openSearch`, which every search button calls, opens Discover and
@@ -319,6 +329,7 @@ Only a narrow set of prose changes can skip client builds. Hotfix and production
 | Common metadata of `persistence` | `./gradlew :persistence:compileCommonMainKotlinMetadata :persistence:compileIosMainKotlinMetadata` (the platform compilations each see their own actual declarations, so only these compile the code every target shares) |
 | Formatting and static analysis | `./gradlew ktlintFormat detekt` |
 | License notices | `python3 .github/scripts/check-licenses.py` |
+| Commit messages | `python3 -B .github/scripts/check-commits.py --range origin/master..HEAD` (needs Python 3.11 or later: every subject is `type(scope): summary`, and no commit credits an AI tool) |
 | Generated web strings | `python3 -I .github/scripts/generate-web-strings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_web_strings.py'` (the web app's shared words come from `strings.xml`. `webCheck` runs the check too, and `python3 -I .github/scripts/generate-web-strings.py` writes them again after you change a string or `webApp/web-strings.json`. It needs Python 3.9 or newer and says so when it is older, such as 3.8. `/usr/bin/python3` on macOS is 3.9, and the check and the tests run with it too) |
 | Refused-text tables | `python3 -I .github/scripts/generate-refused-text.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_generate_refused_text.py'` (offline: the Unicode ranges in `core/unicode/refused-text-ranges.txt` against the tables in `RefusedText.kt`. Moving to a new Unicode version is in the script's own text) |
 | Library recordings | `python3 .github/scripts/sync-library-recordings.py --check` and `python3 -B -m unittest discover -s .github/scripts -p 'test_sync_library_recordings.py'` (offline: the recorded answers of the library API that the persistence tests replay, against their lock and the contract) |
@@ -593,7 +604,7 @@ each page's HTML head. Every address therefore gets its own title, description, 
   they lead. A page that has not named itself shows "Braindance". Home keeps the title it is served with.
 - **Abuse:** the zone's per-IP rate limit covers game and giveaway preview paths with the API's per-game routes and search. Event previews use the shared events feed.
 - **Checks:** `node --test webApp/src/edgeTest/*.test.mjs` tests the worker. To try the whole site locally, serve
-  the production distribution with `npx wrangler@4.172.1 pages dev webApp/build/dist/web`; the app's own API requests
+  the production distribution with `npx wrangler@4.177.0 pages dev webApp/build/dist/web`; the app's own API requests
   then fail CORS, but the HTML, statuses, and previews are the same as on Cloudflare.
 
 - **Library addresses:** one page module, `LibraryPage.tsx`, draws every library address and a list. The library is
@@ -648,6 +659,23 @@ The Android and iOS apps keep the player's library on the device so it opens and
   Room schema 2, an automatic migration of version 1 that adds the two columns at false), queued as its own field of the
   list's change, and merged with a rename. A change that sets what the server already has is dropped, and the feed's
   value shows unless a choice of this device is waiting.
+- **Game log:** an entry's optional fields are one JSON column, so the log's copy, edition, and achievements need no
+  new column. Room schema 3, an automatic migration of version 2, makes the next run read the whole library again
+  (`ResyncForLogFields`): an older app dropped those three from every answer, and the feed sends an entry again only
+  when it changes. A change to one of them that a server older than backend 0.28.0 refuses with `unknown_field` waits
+  and is sent again.
+- **A time for each field:** the server keeps a time for each field of an entry, and the later one wins. A waiting
+  change keeps those times too (`pending_changes.field_times`, also schema 3) and is sent as one change for each time,
+  in one request (`PendingParts.kt`). The part with the status goes first, and the start and finish dates go together
+  at the newer time. Lists keep one time for a waiting change.
+- **Undo of a removal:** while the server has not heard of the removal, the entry and its waiting change come back as
+  they were, and nothing new is queued. The same change goes back over another device's copy where the server never held
+  the game and a pull has since brought that copy. Otherwise the entry's fields are sent again, with the clears that
+  were waiting. The HTTP client may still resend the removal after the Undo. Where that lands after a newer status from
+  another device, the server refuses the restored log with `status_required`, and it goes out once more, dated now.
+- **Said when not saved:** the server ignores what is older than a removal and says nothing more. The phone tells the
+  player when fields it wrote are ignored and the server holds nothing for them in an entry that was removed, whether or
+  not a newer part of the same change brought the game back. A field that lost to a newer value is not told about.
 - **Sync:** changes are sent two seconds after the last edit, and the library is read again when the app comes to the
   foreground, at most once a minute, and on pull to refresh. Runs keep six seconds apart. A failed run waits 5 s, 15 s,
   1 min, 5 min, and then 15 min, and the wait for a failure that did not reach the server is cut to one to three seconds
@@ -657,7 +685,8 @@ The Android and iOS apps keep the player's library on the device so it opens and
   (`IosBackupExclusionTest`). See [Android backups](security.md#android-backups) and
   [iOS backups](security.md#ios-backups).
 - **Tests:** the sync and the store are tested against recorded answers of the library API (see the validation
-  section) and on a device (`persistence:connectedAndroidDeviceTest`, which opens the real database).
+  section) and on a device (`persistence:connectedAndroidDeviceTest`, which opens the real database and runs the
+  migration from the exported schema).
 
 ## Web app runtime
 
@@ -688,9 +717,11 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   settings pages and Home's Releasing this week, so those words load with their pages. Never edit a generated file. A
   web-only word stays in `strings.ts` or beside its pages: `components/detail/detailStrings.ts`,
   `components/auth/authStrings.ts`, `components/library/libraryStrings.ts`, `components/settings/settingsStrings.ts`,
-  or `components/browse/releasingThisWeekStrings.ts`. Take a key from the surface the web shows it on, not by its
-  words: a key whose words another string also has needs a `note` in the manifest saying which surface it is for, and
-  a generic word with no key of its own, such as Close or Loading, is recorded under `webOnly` with the reason.
+  `components/browse/releasingThisWeekStrings.ts`, or the module that uses it, as the cards' words in
+  `components/browse/formatting.ts`. Only words the shell shows belong in `strings.ts`, since every visit loads it. Take
+  a key from the surface the web shows it on, not by its words: a key whose words another string also has needs a `note`
+  in the manifest saying which surface it is for, and a generic word with no key of its own, such as Close or Loading,
+  is recorded under `webOnly` with the reason.
 - **Startup:** `startBraindance` runs once per page (`bridge/start.ts`). It checks the build's settings, starts the
   Kotlin graph, and takes a sign-in return marker from the address before the router reads it. A second start would
   share the first one's HTTP client, so hot reload keeps the started app on the page.
@@ -713,7 +744,8 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   field each with the last choice winning, and the text form on Save changes with only the fields that changed. A switch
   that fails goes back and says why, and a failure that leaves the truth open (offline, a server error) reads the
   settings again. An answer after another account signed in changes nothing. A list's visibility
-  (`LibraryRepository.setListPublic`) is saved like its name.
+  (`OfflineLibrary.setListPublic`) is saved like its name on the phones. The web saves a list's form differently (see
+  the Library item).
 - **Library:** `RemoteLibraryRepository` (`core/.../data/library`) keeps the player's library in the open page's
   memory only, never in browser storage, and has no storage dependency. The one thing the web app remembers about it is
   whether pages show a grid or a list (`braindance.libraryView` in `localStorage`, one of two words, read defensively,
@@ -737,6 +769,42 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   library's words are in `components/library/libraryStrings.ts` and, for notices, in `strings.ts`. A save names what the
   tab knew of the game, so a change another device made since stays, and neither a save nor an Undo overwrites or
   deletes it.
+
+  An open Library or list page asks what changed when the player comes back to its tab or window, with the same
+  conditional read of the overview as opening it, at most once in 15 seconds and never while hidden (`useShown` in
+  `pages/LibraryPage.tsx`). The overview's validator alone says that something changed, whoever changed it: a different
+  one, or none at all, makes the loaded games stale, and a page reads its games once, when it shows. Games read again
+  behind the shown ones are asked for as many as show, up to the server's 100, so the place in a long shelf or list
+  stays. An overview read while a change of the account was on its way may or may not count it, so no sum moves those
+  counts and the overview is read once more when the last such change ended. The same holds after a write that was
+  refused or whose answer was lost, and after a removal that found its game gone: what the server says then may be
+  another device's change.
+
+  The web's Edit list form stays open until the server answers, and what was typed is never lost. The form keeps the
+  list as it opened on it and the fields the player touched, and `RemoteLibraryRepository.saveList` does the rest,
+  one save of a list at a time. A switch moved to private goes first, alone and without a version. Then it reads the
+  list (`GET /v1/me/lists/{id}/games?limit=1`) and compares it with what the form showed: a list that differs in any
+  field is reported as changed and nothing more is sent. Otherwise only the touched fields that differ go, with the
+  version just read in `If-Match`. A refused version (412) is read once and ends the save, saved when the list holds
+  what was typed and changed otherwise, so there is no loop. The page changes only when the server answers, except
+  that a list whose publish was sent shows as public. While that request is on its way nothing but its answer settles
+  the page. When it ends without an answer, the overview and list reads that started before are dropped, unless the
+  session ended. A new overview read is made, unless the list was deleted or gone or the session ended, and only a read
+  that started after the end settles it. A request the server refused for what it carries settles the page as it was. A
+  private answer after a publish without an answer is repeated once after about 5 seconds when its version is not above
+  the publish's, whatever was read meanwhile, because the publish may still land. What is owed stays owed until such an
+  answer is above the publish's or the repeat goes out, so a second press of private before that gets a repeat of its
+  own. The repeat is a save of its own: it waits its turn, it is dropped when the player moved the switch again or its
+  session, account or list is gone, and it is never told to a form. If it fails, the page shows public until a new read
+  settles it. That gap closes only with a backend change. A save sends nothing once its session, account or list is not
+  the one it was made for, also when the same account signs in again, and a list that turns out gone ends it as gone. A
+  save goes on after its form is closed and tells a toast how it ended. Kotlin decides how a save ended (`ListSave`,
+  shown to the page as `ListSaveView`), and the form shows it. The phones' requests are unchanged. `LibraryRepository`
+  has only what the web and the apps both do, so editing a list is not in it. The apps keep the library on the device
+  and save an edit there at once, also without a connection. `OfflineLibrary` adds that to the shared interface for
+  them, and their form uses it through `OfflineListForm`. The web keeps nothing on the device, so an edit exists only
+  once the server answered (`saveList`). Calling the wrong one does not compile. A list made public from the start
+  carries the choice in `createList` on both.
 - **Back and forward cache:** a browser can restore a page exactly as it was left, with the previous account's library
   and details still in memory, after the session ended on another page. Chrome paints that page before any of its code
   runs, so `PageCacheGuard` (`bridge/pageCacheGuard.ts`, TypeScript) hides a signed-in page as it goes into the cache
@@ -862,11 +930,9 @@ web command with the Node.js the Kotlin plugin downloads (`webApp/build.gradle.k
   need TypeScript's compiler API, which TypeScript 7 does not have. `:webApp:webStorybookCheck` builds Storybook and
   opens every story in headless Chrome (`src/e2eTest/stories.test.mjs`), and fails on any story that shows Storybook's
   error panel or throws after it rendered, so a story that lacks something its component reads from the app is found by
-  the build. Each story is watched for a second after Storybook says it has rendered, by four pages at a time. The home
-  hero's four stories (desktop, phone, without giveaways, and loading), which predate the check, are named in the test
-  as known to fail, and the check fails when one renders so its name comes out. A component reads the app through
-  `StoryApp` (`src/app/design/storyApp.tsx`), which gives it the routes, the profile form's rules and the router entry,
-  and a page's own stories add what that page reads.
+  CI, which runs this with its other web checks. Each story is watched for a second after Storybook says it has
+  rendered, by four pages at a time. A component reads the app through `StoryApp` (`src/app/design/storyApp.tsx`), which
+  gives it the routes, the profile form's rules and the router entry, and a page's own stories add what that page reads.
 
 ### Coding-agent tools (optional)
 
@@ -955,11 +1021,21 @@ no box, no link, no script, and no host for it in the policy.
 - **What is sent.** [Analytics events](analytics.md) lists every event, its values, and when it is sent, and how to add
   one. The shared Kotlin code in `core` (`analytics/`) defines them, and the web facade hands them to the page's
   counting.
-- **Phones.** Android and iOS count nothing: their graph registers no `Analytics`
-  (`InitKoinTest.thePhonesHaveNoAnalytics`), and the shared code reports into `Analytics.None`. To count they need an
-  adapter from `Analytics` to their SDK behind an `AnalyticsGate`, a stored answer through `AnalyticsChoice`, their own
-  row to change it, `screen_view` with `countedName`, every event in that list, with the library's reports coming from
-  the sync engine and not from inside its database transaction, and the store disclosures.
+- **One gate.** `coreModules` registers one `AnalyticsGate` for the app on every platform. It is closed until the
+  platform opens it, and a closed gate drops every event. What reports takes `Analytics` as a required argument, so
+  leaving it out does not compile. Only the code that opens and closes the gate asks for `AnalyticsGate`. The gate keeps
+  a service that throws away from what it counts, so no reporter protects itself, and it may be called from any thread.
+  Start a counting service before opening the gate to it, and leave the gate closed when the service does not start.
+- **Phones.** Android and iOS still send nothing, because nothing opens their gate
+  (`InitKoinTest.thePhonesHaveOneGateAndNothingOpensIt`). Sign-in, search and the public profile are the web's classes,
+  built by the graph (`PhoneCountingTest`). The offline library reports `library_add`, `list_create` and `make_public`
+  from `SyncEngine`, after the transaction that applied the server's answer committed (`OfflineLibraryAnalyticsTest`,
+  `OfflineLibraryCountingRulesTest` for Undo, restarts and games another device added, `SyncEngineAnalyticsTest`, and
+  `AnalyticsWiringTest` for the graph's own wiring). To count they still need an adapter from `Analytics` to their SDK
+  that opens the gate, a stored answer through `AnalyticsChoice`, their own row to change it, `page_view` with
+  `countedName`, `open_link` and `share` from the screens, and the store disclosures. `CountedScenarios.kt` in `core`'s
+  test support holds the web and the phones to one table of scenarios: add the actions of a new report there, and its
+  rows, and both paths are tested against them.
 - **Errors.** `errors/errorReports.ts` listens for uncaught errors and unhandled rejections, and `report` is for the
   errors React catches. The first error loads Sentry's client (`errors/sentry.ts`, about 19 KB compressed), so a page
   without an error never downloads it. At most 5 reports leave one page load. A report is built new from an allowed
@@ -970,7 +1046,9 @@ no box, no link, no script, and no host for it in the policy.
   Reports do not depend on the answer about counting and store nothing in the browser. Source maps are not uploaded: the
   public ones in `assets/` stay, and a staging error behind Cloudflare Access stays minified.
 - **Tests** run with made-up IDs and answered hosts, never with Google or Sentry: `smoke.test.mjs` answers
-  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report.
+  `googletagmanager.com` with a script that does what Google's does for the page, and keeps every hit and report. Every
+  hit is also checked against the tables of [Analytics events](analytics.md). See
+  [Checking analytics and error reports](analytics-qa.md), and the `analytics-qa` skill that follows it.
 
 ## Optional independent hosting
 

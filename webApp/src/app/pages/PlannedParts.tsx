@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: LicenseRef-All-Rights-Reserved
 
 import type { ReactNode } from "react";
-import { AvatarLink, SoonTag, usePhoneLayout } from "../components/browse/PageParts";
+import { SoonTag, TabHead, usePhoneLayout } from "../components/browse/PageParts";
 import "../components/browse/planned.css";
 import { classes } from "../components/ui/classes";
-import { RunningHead } from "../components/ui/RunningHead";
-import { PageHeading } from "../router/PageHeading";
 import { usePageTitle } from "../router/title";
 
 /**
@@ -44,44 +42,23 @@ export function PlannedPage({
     const chipRow = <div className={classes("bd-chips", phone && "bd-edge-scroll")}>{chips}</div>;
     return (
         <div className="bd-page bd-planned">
-            {/* One element at every width, so the head, and the buttons in it, keep their place and focus. */}
-            <div className={phone ? "bd-planned__top" : "bd-title-block"}>
-                <RunningHead
-                    kicker={kicker}
-                    live={kickerChanges}
-                    {...(headActions === undefined ? {} : { actions: headActions })}
-                />
-                {phone ? (
-                    <div className="bd-page-bar bd-page-bar--tab">
-                        <Title phone={phone} title={title} />
-                        {phoneAction}
-                        <AvatarLink />
+            <TabHead
+                title={title}
+                tag={<SoonTag />}
+                kicker={kicker}
+                kickerChanges={kickerChanges}
+                headActions={headActions}
+                tools={
+                    <div className="bd-planned__tools">
+                        {chipRow}
+                        {action}
                     </div>
-                ) : (
-                    <div className="bd-title-row">
-                        <Title phone={phone} title={title} />
-                        <div className="bd-planned__tools">
-                            {chipRow}
-                            {action}
-                        </div>
-                    </div>
-                )}
-            </div>
+                }
+                phoneActions={phoneAction}
+            />
             {lead}
             {phone && chipRow}
             {children}
-        </div>
-    );
-}
-
-/** The page's h1 and its tag, which wraps under the title when a phone's bar has no room for both. */
-function Title({ phone, title }: { phone: boolean; title: string }) {
-    return (
-        <div className="bd-planned__main">
-            <PageHeading className={phone ? "bd-page-bar__title bd-page-bar__title--large" : "bd-title"}>
-                {title}
-            </PageHeading>
-            <SoonTag />
         </div>
     );
 }

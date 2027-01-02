@@ -1,0 +1,182 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "title",
+                "gameId",
+                "hours",
+                "startedOn",
+                "rating",
+                "platform",
+                "store",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "statusOfAll",
+                "rows": 1,
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 1,
+        "columns": [
+            {
+                "name": "title",
+                "examples": [
+                    "A"
+                ]
+            },
+            {
+                "name": "igdb id",
+                "examples": [
+                    "1"
+                ]
+            },
+            {
+                "name": "hours",
+                "examples": [
+                    "1"
+                ]
+            },
+            {
+                "name": "started",
+                "examples": [
+                    "2024-01-05"
+                ]
+            },
+            {
+                "name": "score",
+                "examples": [
+                    "8"
+                ]
+            },
+            {
+                "name": "platform",
+                "examples": [
+                    "PC"
+                ]
+            },
+            {
+                "name": "store",
+                "examples": [
+                    "Steam"
+                ]
+            },
+            {
+                "name": "achievements",
+                "examples": [
+                    "yes"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "title",
+            "gameId",
+            "hours",
+            "startedOn",
+            "rating",
+            "platform",
+            "store",
+            "achievements"
+        ],
+        "statusOfAll": "backlog",
+        "played": null,
+        "words": [],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "A",
+            "gameId": null,
+            "status": "backlog",
+            "statusFromFile": false,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "scoreDropped",
+            "rows": [
+                2
+            ],
+            "example": "8…"
+        },
+        {
+            "kind": "dateDropped",
+            "rows": [
+                2
+            ],
+            "example": "2024-01-05…"
+        },
+        {
+            "kind": "hoursDropped",
+            "rows": [
+                2
+            ],
+            "example": "1 0…"
+        },
+        {
+            "kind": "gameIdDropped",
+            "rows": [
+                2
+            ],
+            "example": "1…"
+        },
+        {
+            "kind": "platformUnknown",
+            "rows": [
+                2
+            ],
+            "example": "PC…"
+        },
+        {
+            "kind": "storeUnknown",
+            "rows": [
+                2
+            ],
+            "example": "Steam…"
+        },
+        {
+            "kind": "achievementsDropped",
+            "rows": [
+                2
+            ],
+            "example": "yes…"
+        }
+    ]
+}

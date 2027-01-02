@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The hero scaling guide's measures and picture rule, as the web's heroPicture.test.ts checks them there. */
@@ -33,16 +34,16 @@ class HeroScaleTest {
         assertEquals(HeroWidthClass.Medium, upright.widthClass)
         assertEquals(344.4f, upright.band.value, 0.01f)
         assertEquals(
-            listOf(100.dp, 80.dp, 24.dp, 150.dp),
-            listOf(upright.over, upright.fade, upright.pad, upright.coverWidth),
+            listOf(100.dp, 12.dp, 24.dp, 150.dp),
+            listOf(upright.over, upright.textUnder, upright.gap, upright.coverWidth),
         )
 
         val onItsSide = heroScale(DpSize(1180.dp, 820.dp))
         assertEquals(HeroWidthClass.Expanded, onItsSide.widthClass)
         assertEquals(401.2f, onItsSide.band.value, 0.01f)
         assertEquals(
-            listOf(120.dp, 96.dp, 32.dp, 180.dp),
-            listOf(onItsSide.over, onItsSide.fade, onItsSide.pad, onItsSide.coverWidth),
+            listOf(120.dp, 16.dp, 32.dp, 180.dp),
+            listOf(onItsSide.over, onItsSide.textUnder, onItsSide.gap, onItsSide.coverWidth),
         )
         assertFalse(onItsSide.scoresUnderCover)
 
@@ -75,36 +76,37 @@ class HeroScaleTest {
     }
 
     @Test
-    fun aPictureSpansTheBandSitsAtTheRightOrShowsNotAtAll() {
-        val laptop = placeHeroPicture(Size(1440f, 440f), Size(1920f, 1080f), phone = false, maxWidth = 1920f)
-        assertEquals(PictureMode.Full, laptop.mode)
-        assertEquals(0f to 1440f, laptop.boxLeft to laptop.boxWidth)
+    fun aWideBandLeavesRoomForTheTitleAndTheButtonsOnTheFirstScreen() {
+        // 34% of 1180 is 401, but a 640 dp window has 291 dp left above the title, the facts and the buttons.
+        assertEquals(291.dp, heroScale(DpSize(1180.dp, 640.dp)).band)
+        assertEquals(200.dp, heroScale(DpSize(1180.dp, 500.dp)).band)
+    }
 
-        val wide = placeHeroPicture(Size(2560f, 520f), Size(1920f, 1080f), phone = false, maxWidth = 1920f)
-        assertEquals(320f to 1920f, wide.boxLeft to wide.boxWidth)
-        assertTrue(wide.fadeLeft && wide.fadeRight)
+    @Test
+    fun aPictureFillsTheBandUpToItsWidestAndIsCentredPastIt() {
+        assertEquals(PictureBox(0f, 1440f), placeHeroPicture(Size(1440f, 440f), Size(1920f, 1080f), maxWidth = 1920f))
+        assertEquals(
+            PictureBox(320f, 1920f),
+            placeHeroPicture(Size(2560f, 520f), Size(1920f, 1080f), maxWidth = 1920f),
+        )
+    }
 
-        // 889 × 500 across 1440 would be enlarged 1.6 times, so it shows as a 16:9 picture at the right.
-        val small = placeHeroPicture(Size(1440f, 440f), Size(889f, 500f), phone = false, maxWidth = 1920f)
-        assertEquals(PictureMode.Side, small.mode)
-        assertEquals(1440f, small.boxLeft + small.boxWidth)
-        assertTrue(small.fadeLeft)
-        assertFalse(small.fadeRight)
+    @Test
+    fun aPictureEnlargedMoreThanTwiceIsNotShown() {
+        val band = Size(1440f, 440f)
+        assertEquals(PictureBox(0f, 1440f), placeHeroPicture(band, Size(720f, 405f), maxWidth = 1920f))
+        assertNull(placeHeroPicture(band, Size(719f, 405f), maxWidth = 1920f))
+        assertNull(placeHeroPicture(Size(390f, 240f), Size(150f, 100f), maxWidth = 1920f))
+        assertNull(placeHeroPicture(band, Size.Zero, maxWidth = 1920f))
+    }
 
-        // A cover's 3:4 keeps under a third in view across the band and is enlarged past 1.5 at 16:9.
-        assertEquals(
-            PictureMode.None,
-            placeHeroPicture(Size(1440f, 440f), Size(320f, 427f), phone = false, maxWidth = 1920f).mode,
-        )
-        // A phone never gets the side picture.
-        assertEquals(
-            PictureMode.None,
-            placeHeroPicture(Size(390f, 240f), Size(150f, 100f), phone = true, maxWidth = 1920f).mode,
-        )
-        assertEquals(
-            PictureMode.Full,
-            placeHeroPicture(Size(390f, 240f), Size(300f, 200f), phone = true, maxWidth = 1920f).mode,
-        )
+    @Test
+    fun aSquarerScreenshotPutsItsSubjectLowerAndAWideOneDoesNot() {
+        assertEquals(0.2f, subjectDrop(Size(1024f, 768f)), 0.001f)
+        assertEquals(0f, subjectDrop(Size(1920f, 1080f)))
+        assertEquals(0f, subjectDrop(Size(2560f, 1080f)))
+        // A cover's upright shape is no screenshot.
+        assertEquals(0f, subjectDrop(Size(600f, 800f)))
     }
 
     @Test

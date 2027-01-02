@@ -54,11 +54,11 @@ import dev.vladleesi.braindanceapp.ui.components.text
 import dev.vladleesi.braindanceapp.ui.style.BraindanceTheme
 import dev.vladleesi.braindanceapp.ui.style.CornerShapes
 import dev.vladleesi.braindanceapp.ui.style.Dimens
-import dev.vladleesi.braindanceapp.ui.style.hero
-import dev.vladleesi.braindanceapp.ui.style.heroControl
-import dev.vladleesi.braindanceapp.ui.style.heroText
-import dev.vladleesi.braindanceapp.ui.style.heroTextMuted
+import dev.vladleesi.braindanceapp.ui.style.canvas
+import dev.vladleesi.braindanceapp.ui.style.control
+import dev.vladleesi.braindanceapp.ui.style.foreground
 import dev.vladleesi.braindanceapp.ui.style.productType
+import dev.vladleesi.braindanceapp.ui.style.textMuted
 import dev.vladleesi.braindanceapp.utils.COMPACT_SHOWN_EDITIONS
 import dev.vladleesi.braindanceapp.utils.WIDE_SHOWN_EDITIONS
 import dev.vladleesi.braindanceapp.utils.focusRing
@@ -79,7 +79,7 @@ private const val REVEAL_MILLIS = 240
  * wide window, the version in view among them, and "+N more" opens the rest in place, with "Show less" last, and the
  * pills it opens fade in. A row that would hide only one pill folds nothing. It stays open through rotation, as the
  * other expanding controls do.
- * It is for the Ink hero, so it uses its colors in both themes.
+ *
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -124,9 +124,7 @@ internal fun HeroEditions(
             MorePill(
                 text =
                     if (expanded) {
-                        stringResource(
-                            Res.string.hero_less,
-                        )
+                        stringResource(Res.string.hero_less)
                     } else {
                         stringResource(Res.string.hero_more, hidden)
                     },
@@ -179,9 +177,9 @@ private fun EditionPill(
                 .clip(CornerShapes.pill)
                 .then(
                     if (selected) {
-                        Modifier.border(EditionRing, heroText, CornerShapes.pill)
+                        Modifier.border(EditionRing, foreground, CornerShapes.pill)
                     } else {
-                        Modifier.background(heroControl)
+                        Modifier.background(control)
                     },
                 ).selectable(
                     selected = selected,
@@ -200,7 +198,7 @@ private fun EditionPill(
         Text(
             text = name,
             style = label.copy(fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
-            color = heroText,
+            color = foreground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = EditionNameMaxWidth),
@@ -209,7 +207,7 @@ private fun EditionPill(
             Text(
                 text = detail,
                 style = label.copy(fontWeight = FontWeight.Normal),
-                color = heroTextMuted,
+                color = textMuted,
                 maxLines = 1,
             )
         }
@@ -234,7 +232,7 @@ private const val PREVIEW_SELECTED_ID = 6
 @Composable
 internal fun HeroEditionsPreview() {
     BraindanceTheme {
-        Row(Modifier.background(hero).padding(Dimens.space4)) {
+        Row(Modifier.background(canvas).padding(Dimens.space4)) {
             HeroEditions(
                 VersionSelector(PreviewOptions, selectedId = PREVIEW_SELECTED_ID),
                 compact = false,

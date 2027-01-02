@@ -133,7 +133,7 @@ internal fun LibraryGuestBlock(
         PrimaryButton(
             text = stringResource(Res.string.library_sign_in),
             onClick = onSignIn,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
         TonalButton(onClick = onDiscover, modifier = Modifier.fillMaxWidth()) {
             Text(text = stringResource(Res.string.library_discover), style = productType.label)
@@ -155,7 +155,7 @@ internal fun LibraryEverythingEmptyBlock(
         PrimaryButton(
             text = stringResource(Res.string.library_discover),
             onClick = onDiscover,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(end = Dimens.space2),
         )
     }
 }

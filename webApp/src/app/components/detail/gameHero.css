@@ -233,7 +233,6 @@
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.03em;
-    text-wrap: balance;
     /* Three lines at most, the whole name in the tooltip and for screen readers. The padding keeps the last line's
        descenders out of the clip. */
     display: -webkit-box;
@@ -679,6 +678,26 @@
     height: 20px;
 }
 
+.bd-game-skeleton__facts {
+    width: 420px;
+    max-width: 100%;
+    height: 24px;
+}
+
+/* Beside a cover and title that are already here, the placeholders keep their places from the first frame and show only
+   when the details take a moment, so a quick answer brings no flash. */
+.bd-game-page--waiting .bd-skeleton {
+    animation:
+        bd-game-late 200ms 150ms backwards,
+        bd-pulse 1.4s ease-in-out 350ms infinite;
+}
+
+@keyframes bd-game-late {
+    from {
+        opacity: 0;
+    }
+}
+
 @media (width < 37.5em) {
     /* Phones: the band is 61.5% of the width, 200 to 300 px, and the cover starts 80 px above its end, under Back and
        Share. A window under 360 px gets the smaller cover. */
@@ -750,6 +769,11 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 12px;
+    }
+
+    /* A line of platforms over a line of genres. */
+    .bd-game-skeleton__facts {
+        height: 3.625rem;
     }
 
     .bd-game-score__value {
@@ -860,4 +884,55 @@
         grid-area: 1 / 4 / 3;
         margin: calc(var(--bd-game-lift) + var(--bd-game-text)) 0 72px;
     }
+}
+
+/* The player's log in one line, outlined, and dashed while nothing is filled in. */
+.bd-log-line {
+    min-height: 44px;
+    max-width: 100%;
+    padding: 6px 14px;
+    border: 1px solid var(--bd-outline);
+    border-radius: var(--bd-radius-pill);
+    background: transparent;
+    color: var(--bd-text);
+    font: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: start;
+    overflow-wrap: anywhere;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.bd-log-line--empty {
+    border-style: dashed;
+}
+
+.bd-log-line--place {
+    box-sizing: border-box;
+    width: auto;
+    border-color: transparent;
+    background: var(--bd-control);
+    color: transparent;
+    cursor: default;
+    height: auto;
+}
+
+.bd-log-line:hover {
+    background: var(--bd-control);
+}
+
+.bd-log-line strong {
+    font-weight: 600;
+}
+
+/* The icons keep their size beside a long line. */
+.bd-log-line > :not(.bd-log-line__text) {
+    flex: none;
+}
+
+.bd-log-line__more {
+    color: var(--bd-muted);
 }

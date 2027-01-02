@@ -4,6 +4,7 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ErrorKind, LibrarySortKey, LoadStatus, MoreKind, UserListPhase, UserPhase } from "braindance";
 import { describe, expect, it } from "vitest";
+import { shareStrings } from "../components/browse/share";
 import { userStrings } from "../components/profile/userStrings";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
@@ -320,7 +321,7 @@ describe("One list inside a profile", () => {
         expect(owners.map((link) => link.getAttribute("href"))).toEqual(["/u/pixel_moth", "/u/pixel_moth"]);
         expect(main().getByText(userStrings.updatedOn("Dec 12, 2026"), { exact: false })).toBeTruthy();
         // WebListUser draws Share at the right of the title, and no profile header, tabs, back link, or Sort.
-        expect(main().getByRole("button", { name: strings.shareList("Detective stories") })).toBeTruthy();
+        expect(main().getByRole("button", { name: shareStrings.shareThis("Detective stories") })).toBeTruthy();
         expect(screen.queryByRole("navigation", { name: userStrings.tabsNav })).toBeNull();
         expect(main().queryByRole("button", { name: /Sort/ })).toBeNull();
         expect(main().queryByText(userStrings.listsHeading)).toBeNull();
@@ -395,7 +396,7 @@ describe("A public profile on a phone", () => {
         const shares = screen.getAllByRole("button", { name: /^Share/ });
         expect(shares).toHaveLength(1);
         expect(shares[0]?.closest(".bd-page-bar")).toBeTruthy();
-        expect(shares[0]?.getAttribute("aria-label")).toBe(strings.shareList("Detective stories"));
+        expect(shares[0]?.getAttribute("aria-label")).toBe(shareStrings.shareThis("Detective stories"));
         expect(screen.getByRole("heading", { level: 1, name: "Detective stories" })).toBeTruthy();
         // The owner row says the count too, and the bottom bar stays.
         expect(main().getByText(`9 games`, { exact: false })).toBeTruthy();

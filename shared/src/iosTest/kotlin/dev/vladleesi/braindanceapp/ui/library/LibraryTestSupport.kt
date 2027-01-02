@@ -9,10 +9,10 @@ import dev.vladleesi.braindanceapp.data.library.GameStanding
 import dev.vladleesi.braindanceapp.data.library.LibraryGameFacts
 import dev.vladleesi.braindanceapp.data.library.LibraryPage
 import dev.vladleesi.braindanceapp.data.library.LibraryRead
-import dev.vladleesi.braindanceapp.data.library.LibraryRepository
 import dev.vladleesi.braindanceapp.data.library.LibraryStatus
 import dev.vladleesi.braindanceapp.data.library.LibrarySummary
 import dev.vladleesi.braindanceapp.data.library.ListSummary
+import dev.vladleesi.braindanceapp.data.library.OfflineLibrary
 import dev.vladleesi.braindanceapp.data.library.ShelfEntry
 import kotlinx.datetime.TimeZone
 import kotlin.time.Instant
@@ -98,12 +98,12 @@ internal fun fakeLibrary(
     }
 
 internal fun libraryParts(
-    repository: LibraryRepository,
+    repository: OfflineLibrary,
     sync: FakeLibrarySync = FakeLibrarySync(),
     zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ): LibraryParts =
     LibraryParts(
-        section = { section -> remember(section) { LibraryViewModel(section, repository, zone) } },
+        section = { section -> remember(section) { LibraryViewModel(section, repository, zone = zone) } },
         list = { listId -> remember(listId) { LibraryListViewModel(listId, repository, zone = zone) } },
         picker = { remember { CollectionPickerViewModel(repository) } },
         repository = repository,

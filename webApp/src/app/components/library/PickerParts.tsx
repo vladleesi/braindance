@@ -23,6 +23,7 @@ import { Button } from "../ui/Button";
 import { CoverPicture } from "../ui/CoverCard";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
+import { isComposing } from "../ui/isComposing";
 import { Modal } from "../ui/Modal";
 import { useDismiss } from "../ui/useDismiss";
 import { useKeepFocus } from "../ui/useKeepFocus";
@@ -981,7 +982,7 @@ function NewListRow({ picker, view }: { picker: CollectionPicker; view: PickerVi
                 placeholder={words.newListName}
                 aria-invalid={problem || undefined}
                 onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
+                    if (event.key !== "Enter" || isComposing(event.nativeEvent)) return;
                     event.preventDefault();
                     submit();
                 }}

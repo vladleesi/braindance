@@ -140,9 +140,7 @@ class HomeWeekSectionTest : HomeViewModelTestBase() {
                 rawViewModel { request ->
                     val path = request.url.encodedPath
                     calls[path] = (calls[path] ?: 0) + 1
-                    if (path == weekPath &&
-                        !works
-                    ) {
+                    if (path == weekPath && !works) {
                         respondJson("{}", HttpStatusCode.InternalServerError)
                     } else {
                         respondJson("[]")

@@ -1,0 +1,387 @@
+{
+    "opened": {
+        "choices": {
+            "firstRowIsNames": true,
+            "uses": [
+                "status",
+                "rating",
+                "hours",
+                "gameId",
+                "title",
+                "unused",
+                "startedOn",
+                "finishedOn",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "unused",
+                "notes",
+                "unused",
+                "unused"
+            ],
+            "statusOfAll": null,
+            "played": null,
+            "words": [
+                [
+                    "Playing",
+                    "playing"
+                ],
+                [
+                    "Backlog",
+                    "backlog"
+                ],
+                [
+                    "Wishlist",
+                    "wishlist"
+                ],
+                [
+                    "Played and mastered",
+                    "completed"
+                ],
+                [
+                    "Playing and Played",
+                    null
+                ]
+            ],
+            "otherWords": null,
+            "stores": [],
+            "bestScore": null,
+            "dateOrder": null,
+            "unit": "hours",
+            "longNotes": null
+        },
+        "questions": [
+            {
+                "kind": "played",
+                "word": "Played",
+                "rows": 2,
+                "examples": [
+                    "Lantern Deep",
+                    "Silent Mill"
+                ],
+                "answered": false
+            },
+            {
+                "kind": "word",
+                "word": "Playing and Played",
+                "rows": 1,
+                "examples": [
+                    "Summit Road"
+                ],
+                "answered": false
+            }
+        ]
+    },
+    "summary": {
+        "format": "csv",
+        "rows": 7,
+        "columns": [
+            {
+                "name": "Status",
+                "examples": [
+                    "Played",
+                    "Playing",
+                    "Backlog"
+                ]
+            },
+            {
+                "name": "Rating",
+                "examples": [
+                    "9/10",
+                    "10/10"
+                ]
+            },
+            {
+                "name": "Playtime",
+                "examples": [
+                    "12h 30m",
+                    "0h 45m"
+                ]
+            },
+            {
+                "name": "ID",
+                "examples": [
+                    "101",
+                    "102",
+                    "103"
+                ]
+            },
+            {
+                "name": "Game Name",
+                "examples": [
+                    "Lantern Deep",
+                    "Orchard Run",
+                    "Quarry Song"
+                ]
+            },
+            {
+                "name": "Liked",
+                "examples": [
+                    "false",
+                    "false",
+                    "false"
+                ]
+            },
+            {
+                "name": "Start Date",
+                "examples": [
+                    "2025-03-01"
+                ]
+            },
+            {
+                "name": "Finish Date",
+                "examples": [
+                    "2025-04-02"
+                ]
+            },
+            {
+                "name": "Playthrough Hours",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Hours to Finish",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes to Finish",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Hours to Master",
+                "examples": []
+            },
+            {
+                "name": "Playthrough Minutes to Master",
+                "examples": []
+            },
+            {
+                "name": "Review",
+                "examples": [
+                    "Dark, but fair."
+                ]
+            },
+            {
+                "name": "Review Contains Spoilers",
+                "examples": []
+            },
+            {
+                "name": "Backloggd URL",
+                "examples": [
+                    "https://example.test/games/101",
+                    "https://example.test/games/102",
+                    "https://example.test/games/103"
+                ]
+            }
+        ],
+        "repeatedLines": 0,
+        "commaTitles": null,
+        "from": {
+            "source": "backloggd",
+            "used": true
+        }
+    },
+    "choices": {
+        "firstRowIsNames": true,
+        "uses": [
+            "status",
+            "rating",
+            "hours",
+            "gameId",
+            "title",
+            "unused",
+            "startedOn",
+            "finishedOn",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "unused",
+            "notes",
+            "unused",
+            "unused"
+        ],
+        "statusOfAll": null,
+        "played": "completed",
+        "words": [
+            [
+                "Playing",
+                "playing"
+            ],
+            [
+                "Backlog",
+                "backlog"
+            ],
+            [
+                "Wishlist",
+                "wishlist"
+            ],
+            [
+                "Played and mastered",
+                "completed"
+            ],
+            [
+                "Playing and Played",
+                "paused"
+            ]
+        ],
+        "otherWords": null,
+        "stores": [],
+        "bestScore": null,
+        "dateOrder": null,
+        "unit": "hours",
+        "longNotes": null
+    },
+    "rows": [
+        {
+            "row": 2,
+            "title": "Lantern Deep",
+            "gameId": 101,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": 12.5,
+            "platformId": null,
+            "startedOn": "2025-03-01",
+            "finishedOn": "2025-04-02",
+            "notes": "Dark, but fair.",
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 3,
+            "title": "Orchard Run",
+            "gameId": 102,
+            "status": "playing",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": 0.8,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 4,
+            "title": "Quarry Song",
+            "gameId": 103,
+            "status": "backlog",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 5,
+            "title": "Meadow Tale",
+            "gameId": 104,
+            "status": "wishlist",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 6,
+            "title": "Harbor Lights",
+            "gameId": 105,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": "love",
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 7,
+            "title": "Summit Road",
+            "gameId": 106,
+            "status": "paused",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        },
+        {
+            "row": 8,
+            "title": "Silent Mill",
+            "gameId": 107,
+            "status": "completed",
+            "statusFromFile": true,
+            "rating": null,
+            "hours": null,
+            "platformId": null,
+            "startedOn": null,
+            "finishedOn": null,
+            "notes": null,
+            "noteShortened": false,
+            "ownedKind": null,
+            "ownedPlaces": [],
+            "allAchievements": false
+        }
+    ],
+    "leftOut": [],
+    "changed": [
+        {
+            "kind": "statusPicked",
+            "rows": [
+                8
+            ],
+            "example": "Backlog"
+        },
+        {
+            "kind": "shelfDropped",
+            "rows": [
+                7
+            ],
+            "example": "Replay"
+        },
+        {
+            "kind": "scoresConverted",
+            "rows": [
+                2,
+                6
+            ],
+            "example": "9/10"
+        }
+    ]
+}

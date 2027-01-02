@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Hades",
+    "igdb_id": 113112,
+    "play_status": "Completed",
+    "my_rating": 10,
+    "platforms": [
+      "PC"
+    ],
+    "dates": {
+      "started": "2024-01-05"
+    },
+    "extra": {
+      "deep": {
+        "x": 1
+      }
+    }
+  },
+  {},
+  null,
+  {
+    "name": "Celeste",
+    "platforms": [
+      "PC",
+      "Switch"
+    ]
+  }
+]

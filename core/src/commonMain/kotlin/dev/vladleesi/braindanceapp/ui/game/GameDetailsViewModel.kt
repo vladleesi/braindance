@@ -9,11 +9,15 @@ import dev.vladleesi.braindanceapp.data.games.GameDetailsRepo
 import dev.vladleesi.braindanceapp.data.games.GameItem
 import dev.vladleesi.braindanceapp.data.games.GameKind
 import dev.vladleesi.braindanceapp.data.games.GameRating
+import dev.vladleesi.braindanceapp.data.games.KnownGame
 import dev.vladleesi.braindanceapp.data.games.NamedItem
+import dev.vladleesi.braindanceapp.data.games.Platform
 import dev.vladleesi.braindanceapp.data.games.SimilarGame
 import dev.vladleesi.braindanceapp.data.games.TimeToBeat
 import dev.vladleesi.braindanceapp.data.games.WebsiteType
 import dev.vladleesi.braindanceapp.data.games.Websites
+import dev.vladleesi.braindanceapp.data.library.ReleasePrecision
+import dev.vladleesi.braindanceapp.data.library.label
 import dev.vladleesi.braindanceapp.logger.BLogger
 import dev.vladleesi.braindanceapp.ui.common.GameCardModel
 import dev.vladleesi.braindanceapp.ui.common.ScreenViewModel
@@ -26,17 +30,19 @@ import dev.vladleesi.braindanceapp.utils.parentPlatformTypes
 import dev.vladleesi.braindanceapp.utils.toCoverUrl
 import dev.vladleesi.braindanceapp.utils.toSafeExternalUrl
 import dev.vladleesi.braindanceapp.utils.toStoreTypes
+import dev.vladleesi.braindanceapp.utils.utcDateOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dev.vladleesi.braindanceapp.data.library.ReleaseDate as DatedRelease
 
 class GameDetailsViewModel(
     private val gameId: Int,
     private val gameDetailsRepo: GameDetailsRepo,
 ) : ScreenViewModel() {
-    private val detailsState = MutableStateFlow<GameDetailsState>(GameDetailsState.Loading)
+    private val detailsState = MutableStateFlow<GameDetailsState>(GameDetailsState.Loading(preview(gameId)))
     val gameDetailsState: StateFlow<GameDetailsState> = detailsState.asStateFlow()
 
     private val _recommendations = MutableStateFlow<RecommendationsState>(RecommendationsState.Loading)
@@ -128,7 +134,7 @@ class GameDetailsViewModel(
         detailsJob =
             viewModelScope.launch {
                 if (!inPlace) {
-                    detailsState.value = GameDetailsState.Loading
+                    detailsState.value = GameDetailsState.Loading(preview(id))
                     loadRecommendations(id)
                 }
                 detailsState.value =
@@ -146,11 +152,13 @@ class GameDetailsViewModel(
                                 GameDetailsState.NotFound
                             } else {
                                 BLogger.error(message = "Game details unavailable", throwable = outcome.cause)
-                                GameDetailsState.Error(outcome.error)
+                                GameDetailsState.Error(outcome.error, preview(id))
                             }
                     }
             }
     }
+
+    private fun preview(id: Int): GameDetails? = gameDetailsRepo.knownGame(id)?.toPreview(id)
 
     private fun loadRecommendations(gameId: Int) {
         recommendationsFor = gameId
@@ -170,6 +178,25 @@ class GameDetailsViewModel(
             }
     }
 }
+
+/** What the page can draw of a game before its details arrive: its name, cover and status. */
+private fun KnownGame.toPreview(id: Int) =
+    GameDetails(
+        id = id,
+        name = name,
+        summary = "",
+        storyline = "",
+        coverImageUrl = coverUrl.orEmpty(),
+        backdrop = null,
+        // Most games have a picture, so one that is not known to have none is expected to.
+        expectsBackdrop = hasBackdrop != false && !adult,
+        isAdult = adult,
+        badges = listOfNotNull(GameBadge.Adult.takeIf { adult }, statusBadge(status)),
+        releaseDate = null,
+        platforms = emptyList(),
+        stores = emptyList(),
+        genres = emptyList(),
+    )
 
 /**
  * The page for this details response. An edition or update with a known canonical game is shown as that release of
@@ -192,6 +219,21 @@ private fun GameItem.toGameDetails(): GameDetails {
         // The API sends no images or text for an adult game, so the page only tags it and explains why.
         adult = adult || game.adult,
     )
+}
+
+/**
+ * The first release date, written as exactly as the API knows it: "Feb 24, 2017", "Feb 2017", "Q1 2017" or "2017".
+ * [GameItem.releaseDates] holds one date for each platform and region, in no order, and may hold early access too, so
+ * [GameItem.firstReleaseDate] decides which of them it is. Null without any date.
+ */
+private fun GameItem.releaseDateLabel(): String? {
+    val written = releaseDates.orEmpty().mapNotNull { it.human?.takeIf(String::isNotBlank) }
+    val firstDay = firstReleaseDate?.utcDateOrNull()
+    val fromExactToRough =
+        listOfNotNull(firstReleaseDate?.formatDate()) +
+            listOf(ReleasePrecision.Month, ReleasePrecision.Quarter, ReleasePrecision.Year)
+                .mapNotNull { precision -> firstDay?.let { DatedRelease(it, precision).label() } }
+    return fromExactToRough.firstOrNull(written::contains) ?: written.firstOrNull() ?: firstReleaseDate?.formatDate()
 }
 
 /** This release's own data, field by field, with [game]'s where this release has none. */
@@ -314,8 +356,9 @@ private fun GameItem.toPageDetails(
             ?.toCoverUrl(CoverSize.P_720)
             .orEmpty(),
     backdrop = backdrop?.url?.takeIf(String::isNotBlank)?.toBackdropImage(),
-    releaseDate = releaseDates?.firstOrNull()?.human ?: firstReleaseDate?.formatDate(),
+    releaseDate = releaseDateLabel(),
     platforms = platforms.orEmpty().parentPlatformTypes(),
+    releasePlatforms = platforms.orEmpty(),
     platformNames = platforms.orEmpty().mapNotNull { it.name?.trim()?.takeIf(String::isNotEmpty) }.distinct(),
     developer = developers.names().takeIf { it.isNotEmpty() }?.joinToString(", "),
     // A release no store sells, such as a boxed edition or a free update, is obtained through its game.
@@ -333,6 +376,7 @@ private fun GameItem.toPageDetails(
             )
         },
     selectedVariant = selectedVariant,
+    isEditionOrUpdate = kind == GameKind.EDITION || kind == GameKind.UPDATE,
     relations = relations,
     media = media,
 )
@@ -382,8 +426,11 @@ private fun GameItem.toBadges() =
     listOfNotNull(
         criticRating.badge(ScoreLabel.Critic),
         userRating.badge(ScoreLabel.User),
-        GameBadge.Status.entries.firstOrNull { it.apiName == status },
+        statusBadge(status),
     )
+
+private fun statusBadge(apiName: String?): GameBadge.Status? =
+    GameBadge.Status.entries.firstOrNull { it.apiName == apiName }
 
 private fun GameRating?.badge(label: ScoreLabel): GameBadge? =
     this?.takeIf { it.score in 0..MAX_RATING }?.let { GameBadge.Score(label, it.score) }
@@ -496,7 +543,13 @@ sealed interface RecommendationsState {
 }
 
 sealed class GameDetailsState {
-    data object Loading : GameDetailsState()
+    /**
+     * The details are on their way. [preview] holds the game's name and cover, and nothing else, when a list or another
+     * page has shown them, so the page can draw its head at once. It is null when nothing is known, as after a reload.
+     */
+    data class Loading(
+        val preview: GameDetails? = null,
+    ) : GameDetailsState()
 
     /** The backend has no game with this ID. */
     data object NotFound : GameDetailsState()
@@ -507,8 +560,10 @@ sealed class GameDetailsState {
         val isSwitchingVersion: Boolean = false,
     ) : GameDetailsState()
 
+    /** [preview] is the one the page showed while it loaded. */
     data class Error(
         val error: DataError,
+        val preview: GameDetails? = null,
     ) : GameDetailsState()
 }
 
@@ -522,16 +577,22 @@ data class GameDetails(
     val coverImageUrl: String,
     /** The hero's background, or null when the game has no still screenshot. */
     val backdrop: BackdropImage?,
+    /** Before the details arrive: whether a [backdrop] is likely to come, so the hero keeps its place. */
+    val expectsBackdrop: Boolean = false,
     val releaseDate: String?,
     val platforms: List<ParentPlatformType>,
     /** The platforms' own names, such as "PlayStation 5", for the hero's facts; empty when the API has none. */
     val platformNames: List<String> = emptyList(),
+    /** The shown release's platforms with their ids, which the game's log offers. */
+    val releasePlatforms: List<Platform> = emptyList(),
     /** The developers, joined; null when the API names none, which hides the fact. */
     val developer: String? = null,
     val stores: List<StoreTypeModel>,
     val genres: List<GenreTag>,
     /** The edition or update the page was opened for, or null on the game's own page. */
     val selectedVariant: SelectedVariant? = null,
+    /** The shown release is an edition or an update, also when the API sent no game it belongs to. */
+    val isEditionOrUpdate: Boolean = false,
     /** The game it belongs to, its versions, and its related releases. */
     val relations: GameRelations = GameRelations(),
     /** The shown release's videos and screenshots; empty when it has none, which hides the section. */

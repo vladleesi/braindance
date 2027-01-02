@@ -5,6 +5,53 @@ what changed.
 History begins with the introduction of shared version tracking in `version.xcconfig`.
 The Braindance API is versioned and released separately.
 
+## Unreleased
+
+**The new look comes to Android and iOS.** The apps now match the web app, in both themes.
+
+### Android and iOS
+
+- Home opens with new games to discover, and shows how many games come out this week, how many giveaways are free, and
+  how many events are live.
+- Game, giveaway, and event pages follow the light or dark theme, with the picture in full color at the top.
+- Tap Wishlist on a game's page to add it or take it off right there.
+- Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
+  you own it, whether you earned every trophy, and notes only you can see. What you save without a connection is sent
+  once you are back online.
+- An event without a picture shows its date, and an upcoming event has a link to its stream.
+- Giveaways show how many days are left, and one that has ended leads to the current ones.
+- The line above a page's title says where you are. On a list or a settings page, tap it to go back.
+
+### Web
+
+- Add many games at once. Pick your platform, tap the covers of the games you have, and choose where they go.
+  Or paste a list of titles, one on each line, and check what was found before anything is saved. If you like,
+  add one platform and store for all of them.
+- Bring your games from another app or a spreadsheet as a CSV or JSON file. It is read on your device, you are
+  asked only what the file leaves unclear, and you can download the rows that did not come in.
+- Files from Backloggd, HowLongToBeat, Grouvee, and Playnite are read by their own columns, so there is less to
+  answer.
+- Undo an import for up to 7 days. Games you changed since stay as you left them, and very large imports after it can
+  end that sooner. With a file, you can now replace what you had with what the file says.
+- Keep a log for each game: what you thought of it, when and how long you played, which edition you have and where
+  you own it, whether you earned every trophy, and notes only you can see.
+- Text fields and search fields have an edge that is easy to see, and on the light theme the ring around what the
+  keyboard has selected is dark.
+- On phones, Back now closes an open menu or window instead of leaving the page.
+- Editing a list keeps the form open until it is saved, so what you typed is never lost. If the list changed on another
+  device, the form says so and shows what is saved now.
+- A link to Braindance shows a new picture when you share it.
+- Come back to your library or a list in an open tab, and it shows what you changed on another device
+  meanwhile.
+- Library counts stay right when you change or remove a game that was already changed on another device.
+
+### Android, iOS, and Web
+
+- A game's page opens at once with the cover, the name, and the buttons, while the details load.
+- A long shelf or list keeps your place when it loads again. It brings back the games you had loaded, up to 100.
+- A game's page shows its first release date. It could show the date of a later version, or only the year.
+- A sign-up code now works only where the sign-up was started.
+
 ## 0.41.1 — 2026-12-27
 
 Zoom into screenshots, and fixes for the web app on phones.

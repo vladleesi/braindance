@@ -77,9 +77,7 @@ internal actual fun YouTubePlayer(
         },
         modifier =
             Modifier.collapsedWhenStopped(video).fillMaxSize().then(
-                if (video !=
-                    null
-                ) {
+                if (video != null) {
                     Modifier.semantics { contentDescription = title }
                 } else {
                     Modifier.clearAndSetSemantics {}

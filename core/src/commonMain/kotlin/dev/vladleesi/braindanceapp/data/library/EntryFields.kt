@@ -10,4 +10,7 @@ internal data class EntryFields(
     val startedOn: String?,
     val finishedOn: String?,
     val notes: String?,
+    val ownedCopy: OwnedCopy?,
+    val editionId: Long?,
+    val allAchievements: Boolean?,
 )

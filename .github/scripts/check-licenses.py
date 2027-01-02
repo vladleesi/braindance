@@ -16,12 +16,14 @@ LUCIDE_ICONS = {
     "IconGithub.kt", "IconHouse.kt", "IconLibrary.kt", "IconNewspaper.kt", "IconPlus.kt", "IconRss.kt",
     "IconSearch.kt", "IconSlidersHorizontal.kt", "IconClose.kt", "IconHeart.kt", "IconCheck.kt",
     "IconWebsiteLinks.kt", "IconPencil.kt", "IconChevronRight.kt", "IconChevronDown.kt",
-    "IconLock.kt",
+    "IconLock.kt", "IconTrophy.kt",
 }
 SIMPLE_ICONS = {
     "IconBlueskyLogo.kt", "IconDiscordLogo.kt", "IconRedditLogo.kt", "IconSocialLogos.kt",
     "IconThreadsLogo.kt",
 }
+# Copied from agent-guidelines, which THIRD_PARTY_NOTICES.md records.
+MIT_SCRIPTS = {".github/scripts/check-commits.py"}
 SOURCE_SUFFIXES = {".kt", ".kts", ".swift", ".py", ".sh", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".css", ".html"}
 # Each format's comment around the identifier. Every other suffix uses a line comment.
 COMMENT_DELIMITERS = {".py": ("#", ""), ".sh": ("#", ""), ".css": ("/*", " */"), ".html": ("<!--", " -->")}
@@ -72,6 +74,8 @@ def main():
             identifier = "ISC AND MIT"
         elif path.parent == ICON_DIR and path.name in SIMPLE_ICONS:
             identifier = "CC0-1.0"
+        elif name in MIT_SCRIPTS:
+            identifier = "MIT"
         prefix, suffix = COMMENT_DELIMITERS.get(path.suffix, ("//", ""))
         lines = (ROOT / path).read_text().splitlines()
         # A script's interpreter line and a page's document type come first.

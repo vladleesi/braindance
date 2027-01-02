@@ -2,6 +2,7 @@
 
 package dev.vladleesi.braindanceapp.data.auth
 
+import dev.vladleesi.braindanceapp.testing.TEST_SIGN_UP_KEY
 import io.ktor.client.request.get
 import kotlinx.browser.window
 import kotlinx.coroutines.async
@@ -37,7 +38,12 @@ class TwoPagesTest {
             val attempts =
                 listOf(
                     "v1/auth/password" to one.repository.passwordSignIn("ann@example.test", "a long password"),
-                    "v1/auth/email/verify" to one.repository.emailVerify("ann@example.test", "123456"),
+                    "v1/auth/email/verify" to
+                        one.repository.emailVerify(
+                            "ann@example.test",
+                            "123456",
+                            TEST_SIGN_UP_KEY,
+                        ),
                     "v1/auth/mfa/verify" to one.repository.verifyAuthenticatorCode(null, "123456"),
                 )
 

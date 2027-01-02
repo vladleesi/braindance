@@ -132,9 +132,8 @@ internal object ProfileFixtureData {
                     completed =
                         games
                             .filter { it.status == COMPLETED }
-                            .take(
-                                RAIL_SIZE,
-                            ).map { it.copy(status = null) },
+                            .take(RAIL_SIZE)
+                            .map { it.copy(status = null) },
                 ),
             wishlist = PublicProfile.Wishlist(wishlist.size, wishlist.take(RAIL_SIZE)),
             lists = PublicProfile.Lists(lists.size, lists.map(::card)),
@@ -282,9 +281,7 @@ internal object ProfileFixtureData {
         if (limit !in 1..PAGE_MAX) return null
         val cursor = parameters["cursor"]
         val offset =
-            if (cursor ==
-                null
-            ) {
+            if (cursor == null) {
                 0
             } else {
                 cursor.removePrefix("c").toIntOrNull()?.takeIf { cursor.startsWith("c") } ?: return null

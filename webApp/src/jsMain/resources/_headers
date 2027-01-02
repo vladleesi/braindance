@@ -1,9 +1,13 @@
 # Response headers for Cloudflare Pages. Pages reads this file at deploy time and does not serve it.
 # The content security policy itself is in index.html, so the development server enforces it too. A meta tag cannot
-# set frame-ancestors, so that part is sent here.
+# set frame-ancestors, so that part is sent here. Trusted Types are only reported for now: a browser that supports them
+# logs each place where page code gives text to an injection point such as innerHTML, and blocks nothing. The report is
+# read in the browser's console and in the smoke test, which fails on any violation. Enforcing is a separate step, after
+# a release has shipped with the report and a pass on staging is clean (docs/security.md).
 
 /*
   Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: require-trusted-types-for 'script'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -15,6 +19,11 @@
 # them. Nothing else may be cached this way: those files keep their names when they change.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The reader of an imported file or list runs in a worker of its own. It loads nothing and sends nothing, so it may do
+# neither: a mistake in it cannot send a player's titles anywhere. Pages adds this to the policy of /* above.
+/assets/reader.worker-*
+  Content-Security-Policy: default-src 'none'
 
 # Everything else, including the pages, keeps Pages' default of revalidating.
 

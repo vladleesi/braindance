@@ -43,6 +43,8 @@ export const eventFactTime = "Time";
 
 export const eventGamesTitle = "Featured games";
 
+export const eventOpenStream = "Open stream";
+
 export function eventTimeYourZone(arg1: string): string {
     return `${arg1}, your time`;
 }
@@ -50,6 +52,10 @@ export function eventTimeYourZone(arg1: string): string {
 export const eventUnavailable = "This event is unavailable";
 
 export const eventWatch = "Watch";
+
+export const expandableTextReadMore = "Read more";
+
+export const expandableTextShowLess = "Show less";
 
 export const gameDetailsAddToCollection = "Add to collection";
 
@@ -100,6 +106,8 @@ export const gameKindExpandedGame = "Expanded edition";
 export const gameKindExpansion = "Expansion";
 
 export const gameKindFork = "Fork";
+
+export const gameKindGame = "Game";
 
 export const gameKindMod = "Mod";
 
@@ -195,13 +203,21 @@ export const giveawayDetailsNoEndDate = "No end date";
 
 export const giveawayDetailsPlatforms = "Platforms";
 
+export const giveawayDetailsPrice = "Price";
+
 export const giveawayDetailsScreenAbout = "About this giveaway";
 
 export const giveawayDetailsScreenGetGiveaway = "Get giveaway";
 
 export const giveawayDetailsScreenInstruction = "How to claim";
 
+export const giveawayDetailsSeeCurrent = "See current giveaways";
+
+export const giveawayDetailsTitle = "Details";
+
 export const giveawayDetailsViewOnGamerpower = "View on GamerPower";
+
+export const heroFactPlatforms = "Platforms";
 
 export const libraryHeroAddToWishlist = "Add to wishlist";
 
