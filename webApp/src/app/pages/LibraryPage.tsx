@@ -45,8 +45,36 @@ const words = libraryStrings;
  * address. A guest sees an invitation to sign in and nothing is requested. Everything here is data from Kotlin.
  */
 export default function LibraryPage({ page }: PageProps) {
+    // Kotlin starts to read as a screen is made, so a tab opened in the background makes none until it is seen.
+    if (!useSeen()) return <Unseen />;
     if (page?.kind.name === "LibraryList" && page.listId) return <ListRoute listId={page.listId} />;
     return <SectionRoute section={page?.section ?? LibrarySection.All} />;
+}
+
+/** Whether the tab was visible at least once since the page opened. */
+function useSeen(): boolean {
+    const [seen, setSeen] = useState(() => document.visibilityState === "visible");
+    useEffect(() => {
+        if (seen) return;
+        const look = () => {
+            if (document.visibilityState === "visible") setSeen(true);
+        };
+        look();
+        document.addEventListener("visibilitychange", look);
+        // A page can be shown again, as a restored one, with no word of its visibility.
+        window.addEventListener("pageshow", look);
+        return () => {
+            document.removeEventListener("visibilitychange", look);
+            window.removeEventListener("pageshow", look);
+        };
+    }, [seen]);
+    return seen;
+}
+
+/** A page nobody saw yet has its name in the tab bar, and nothing else. */
+function Unseen() {
+    usePageTitle(words.title);
+    return null;
 }
 
 const sectionSorts = [
@@ -86,23 +114,48 @@ function openRowPicker(target: PickerTarget | null): OpenRowPicker {
 /** An open page that the player comes back to is checked at most this often. */
 const RETURN_CHECK_MS = 15_000;
 
+/** A library page as the checks of a return need it. */
+interface CheckedPage {
+    state: { get(): { overview?: OverviewView | null | undefined }; subscribe(listener: () => void): () => void };
+    revalidate(): void;
+    hide(): void;
+}
+
+/** Every number of games the overview gives, to tell whether one changed. */
+const countsOf = ({ statuses, wishlistCount, lists }: OverviewView) =>
+    JSON.stringify([statuses.map(({ count }) => count), wishlistCount, lists.map(({ id, count }) => [id, count])]);
+
 /**
  * A page shown again, such as through Back, asks whether anything changed. The first show has just loaded. An open page
  * asks the same when the player comes back to its tab or window, at most once in [RETURN_CHECK_MS]: a return inside
  * that time is checked when the time is over, if the page is still visible. A page that left the screen is told so, and
- * reads nothing until it is back.
+ * reads nothing until it is back. A page with its counts is told the same when its tab is hidden, so it reads no games
+ * for an overview that answers then. Counts that change from then to the next check came with no games, so that check
+ * is made as soon as the page is visible.
  *
  * The page cache guard listens for the same events from the start of the app, so it has looked at the account before
  * this asks anything.
  */
-function useShown(holder: { revalidate(): void; hide(): void }) {
+function useShown(holder: CheckedPage) {
     useEffect(() => {
         let checkedAt = 0;
         let later: number | undefined;
         let away = document.visibilityState !== "visible";
+        // The counts when Kotlin was told that the tab is hidden, until the next check. Null otherwise.
+        let hiddenWith: string | null = null;
         const check = () => {
+            window.clearTimeout(later);
+            later = undefined;
+            hiddenWith = null;
             checkedAt = performance.now();
             holder.revalidate();
+        };
+        const catchUp = () => {
+            const { overview } = holder.state.get();
+            const behind = hiddenWith !== null && overview && countsOf(overview) !== hiddenWith;
+            if (!behind || document.visibilityState !== "visible") return false;
+            check();
+            return true;
         };
         const left = () => {
             away = true;
@@ -111,7 +164,7 @@ function useShown(holder: { revalidate(): void; hide(): void }) {
         const returned = () => {
             if (!away || document.visibilityState !== "visible") return;
             away = false;
-            if (later !== undefined) return;
+            if (catchUp() || later !== undefined) return;
             const wait = checkedAt + RETURN_CHECK_MS - performance.now();
             if (wait <= 0) return check();
             later = window.setTimeout(() => {
@@ -119,8 +172,17 @@ function useShown(holder: { revalidate(): void; hide(): void }) {
                 if (document.visibilityState === "visible") check();
             }, wait);
         };
-        const visibilityChanged = () => (document.visibilityState === "visible" ? returned() : left());
+        const visibilityChanged = () => {
+            if (document.visibilityState === "visible") return returned();
+            left();
+            // Before anything came, a page told that it left would wait for the next check to start its first read.
+            const { overview } = holder.state.get();
+            if (!overview) return;
+            holder.hide();
+            hiddenWith ??= countsOf(overview);
+        };
         check();
+        const unsubscribe = holder.state.subscribe(catchUp);
         document.addEventListener("visibilitychange", visibilityChanged);
         window.addEventListener("blur", left);
         window.addEventListener("focus", returned);
@@ -129,6 +191,7 @@ function useShown(holder: { revalidate(): void; hide(): void }) {
             window.removeEventListener("blur", left);
             window.removeEventListener("focus", returned);
             window.clearTimeout(later);
+            unsubscribe();
             holder.hide();
         };
     }, [holder]);

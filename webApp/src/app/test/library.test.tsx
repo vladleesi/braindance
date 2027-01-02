@@ -2,13 +2,16 @@
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { LibrarySection, LibrarySortKey, LoadStatus, MoreKind } from "braindance";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { App } from "../App";
 import { LibraryViewKind } from "../bridge/preferences";
 import { shareStrings } from "../components/browse/share";
 import { libraryStrings } from "../components/library/libraryStrings";
+import { preloadPage } from "../router/pages";
+import { Router } from "../router/router";
 import { strings } from "../strings";
 import { getCount } from "../testing/counts";
 import { type FakeApp, fakeApp } from "../testing/fakes";
@@ -45,6 +48,16 @@ function appWith(view: ReturnType<typeof libraryView>, _section: LibrarySection 
 function toldItIsShown(page: Pick<FakeLibrary, "revalidate" | "hide"> | undefined): boolean {
     const last = (call: FakeLibrary["hide"] | undefined) => Math.max(0, ...(call?.mock.invocationCallOrder ?? []));
     return last(page?.revalidate) > last(page?.hide);
+}
+
+/** Renders a page that shows only its name in the tab bar, as it does in a tab that was never seen. */
+async function renderUnseen(path: string, fake: FakeApp) {
+    window.history.replaceState(null, "", path);
+    const router = new Router(fake.app.routes, window, "/", null);
+    await preloadPage(router.pageAt(path));
+    document.title = "";
+    render(<App app={fake.app} router={router} preferences={fake.preferences} counting={null} />);
+    await waitFor(() => expect(document.title).toBe(`${words.title}${strings.titleSuffix}`));
 }
 
 function setVisibility(state: DocumentVisibilityState) {
@@ -102,7 +115,8 @@ describe("Library pages", () => {
         fakeReturnClocks();
         // Less the checks that a cleanup took back: in development React mounts a page twice at times.
         const library = vi.mocked(fake.libraries[0] as FakeLibrary);
-        const checks = () => library.revalidate.mock.calls.length - library.hide.mock.calls.length;
+        const takenBack = library.hide.mock.calls.length;
+        const checks = () => library.revalidate.mock.calls.length - takenBack;
         expect(checks()).toBe(1);
 
         // A window that regains focus, without the page ever leaving, is not a return.
@@ -150,25 +164,104 @@ describe("Library pages", () => {
         expect(checks()).toBe(6);
     });
 
-    it("checks a page that opened hidden once it is seen, and a page that left the screen never", async () => {
+    it.each([
+        ["the library", "/library"],
+        ["a list", `/lists/${LIST_ID}`],
+    ])("makes no screen for %s in a tab opened in the background, until it is seen", async (_, path) => {
         vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        const fake = appWith(libraryView());
+        const made = () => fake.libraries.length + fake.libraryLists.length;
+        await renderUnseen(path, fake);
+        // A screen reads as it is made.
+        expect(made()).toBe(0);
+        setVisibility("hidden");
+        expect(made()).toBe(0);
+        comeBackToTheTab();
+        expect(made()).toBe(1);
+    });
+
+    it("checks nothing for a page that left the screen, not even a check that waited", async () => {
         const fake = appWith(libraryView());
         const view = await renderApp("/library", fake);
         fakeReturnClocks();
         const checks = () => vi.mocked(fake.libraries[0] as FakeLibrary).revalidate.mock.calls.length;
-        const opened = checks();
+        const first = checks();
         vi.advanceTimersByTime(15_000);
+        leaveTheTab();
         comeBackToTheTab();
-        expect(checks()).toBe(opened + 1);
+        const opened = checks();
+        expect(opened).toBe(first + 1);
 
-        // A check that waits for its time goes with the page.
         leaveTheTab();
         comeBackToTheTab();
         view.unmount();
         vi.advanceTimersByTime(60_000);
         leaveTheTab();
         comeBackToTheTab();
+        expect(checks()).toBe(opened);
+    });
+
+    it("makes the screen of a tab that is shown again with no word of its visibility", async () => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+        const fake = appWith(libraryView());
+        await renderUnseen("/library", fake);
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+        act(() => void window.dispatchEvent(new Event("pageshow")));
+        expect(fake.libraries.length).toBe(1);
+    });
+
+    it.each([
+        ["while the tab was hidden", true],
+        ["just after the return", false],
+    ])("checks at once for counts that came %s, which came with no games", async (_, whileHidden) => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        fakeReturnClocks();
+        const library = fake.libraries[0] as FakeLibrary;
+        const checks = () => vi.mocked(library.revalidate).mock.calls.length;
+        const counts = (wishlistCount: number) =>
+            act(() => library.state.set(libraryView({ overview: overviewView({ wishlistCount }) })));
+
+        // The same counts again bring nothing to read, so the return waits for its time.
+        vi.advanceTimersByTime(4_000);
+        leaveTheTab();
+        counts(2);
+        comeBackToTheTab();
+        const opened = checks();
+        if (whileHidden) {
+            leaveTheTab();
+            counts(3);
+            expect(checks()).toBe(opened);
+            comeBackToTheTab();
+        } else {
+            counts(3);
+        }
         expect(checks()).toBe(opened + 1);
+
+        // That was the check that waited, not one more.
+        counts(4);
+        vi.advanceTimersByTime(60_000);
+        expect(checks()).toBe(opened + 1);
+    });
+
+    it("tells Kotlin when a tab with a library on it is hidden, so that its answers bring no games", async () => {
+        const fake = appWith(libraryView());
+        await renderApp("/library", fake);
+        const library = fake.libraries[0];
+
+        // A window behind another one is still seen.
+        act(() => void window.dispatchEvent(new Event("blur")));
+        expect(toldItIsShown(library)).toBe(true);
+        setVisibility("hidden");
+        expect(toldItIsShown(library)).toBe(false);
+    });
+
+    it("leaves the first read alone when its tab is hidden before anything came", async () => {
+        const fake = appWith(libraryView({ overview: null, results: null }));
+        await renderApp("/library", fake);
+        leaveTheTab();
+        // Told that it left, Kotlin would not start a read that still waits for the session, until the next check.
+        expect(toldItIsShown(fake.libraries[0])).toBe(true);
     });
 
     it("marks the Library tab and the current section in the side column, with counts in the link names", async () => {
