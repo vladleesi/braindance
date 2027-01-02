@@ -6,6 +6,7 @@ const date = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", y
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 const { count, games } = words;
 const is = (total: number) => (total === 1 ? "is" : "are");
+const maybeGone = "Some games may already have been taken back.";
 
 /** "added 421 games and changed 31". */
 function did(added: number, changed: number): string {
@@ -61,6 +62,9 @@ export const undoStrings = {
 
     halfTitle: "The undo stopped halfway",
     unknownTitle: "The undo didn’t finish",
+    /** After a lost answer the undo may be over. */
+    maybeTitle: "The undo may not have finished",
+    maybeGone,
     unknown: "We don’t know yet how far it got. Trying again counts nothing twice.",
     /** After a lost answer only what an earlier one counted is known, so [unsure] says nothing about the others. */
     half: (undone: number, rest: number, onlyAdded: boolean, unsure: boolean) => {
@@ -76,7 +80,9 @@ export const undoStrings = {
     goneTitle: "This import can’t be undone any more",
     gone: (undone: number, unsure: boolean) => {
         const taken = `${games(undone)} ${undone === 1 ? "was" : "were"} already taken back.`;
-        return `Your games stay as they are.${undone > 0 ? ` ${unsure ? "At least " : ""}${taken}` : ""}`;
+        const known = `${unsure ? "At least " : ""}${taken}`;
+        const more = undone > 0 ? known : unsure ? maybeGone : "";
+        return `Your games stay as they are.${more && ` ${more}`}`;
     },
     again: "Import games again",
 };

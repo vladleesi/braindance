@@ -47,6 +47,15 @@ const NAMES: [string, Use | null, Unit | null][] = [
     ["Second", null, "seconds"],
     ["Second playthrough hours", null, "hours"],
     ["Hours (minimum)", null, "hours"],
+    // Words for two units give none, so such a column is not taken and no unit is guessed for it.
+    ["Min hours", null, null],
+    ["Hours (min)", null, null],
+    // A column of both is taken for the cells that say their unit.
+    ["Hours:Minutes", "hours", null],
+    ["Hours & minutes", "hours", null],
+    ["Playtime (hours/minutes)", "hours", null],
+    // "(s)" at the end of a word is its plural, not a second or a word of its own.
+    ["Minute(s)", "hours", "minutes"],
     ["Max players", null, null],
     ["Admin", null, null],
     ["Section", null, null],

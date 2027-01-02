@@ -13,7 +13,7 @@ import type { ImportedRow } from "../importFile/messages";
 import type * as Session from "../importFile/readerSession";
 import { fakeApp, game } from "../testing/fakes";
 import { importView, listedRow } from "../testing/importFakes";
-import { grouveeJson, grouveeRow, hltb, hltbRow, shelves } from "../testing/knownFileFixtures";
+import { csvFile, GROUVEE, grouveeJson, grouveeRow, hltb, hltbRow, shelves } from "../testing/knownFileFixtures";
 import { renderApp } from "../testing/render";
 
 /** The answers of the reader that are held back, to press things before they come. */
@@ -243,6 +243,46 @@ describe("A file of a tracker the reader knows", () => {
         await choose(new File(["title\nHarbor"], "second.csv"));
         await release();
         expect(listDraft(page.holder).opened?.summary.columns.map((column) => column.name)).toEqual(["title"]);
+    });
+
+    it("offers only hours or none for the playtime a tracker wrote, which no other unit would change", async () => {
+        await ask(hltb(hltbRow("Lantern", { Completed: "X", "Main Story": "10:00:00", "Speed Any%": "5" })));
+        const change = (title: string) => userEvent.click(button(fileStrings.read.changeWhat(title)));
+        const { hours, minutes, seconds } = fileStrings.read.units;
+        const offered = () => {
+            const counts = screen.getByRole<HTMLSelectElement>("combobox", { name: fileStrings.read.counts });
+            return [...counts.options].map((option) => option.textContent);
+        };
+        await change(fileStrings.read.playtime);
+        expect(offered()).toEqual([hours, fileStrings.ask.unsure]);
+
+        // A column of the file's own may hold bare numbers, so it is asked what they count.
+        await change(fileStrings.read.columns);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: "Speed Any%" }), "hours");
+        await settle();
+        await change(fileStrings.read.playtime);
+        expect(offered()).toEqual([hours, minutes, seconds, fileStrings.ask.unsure]);
+    });
+
+    it("offers every unit for a column of the file\u2019s own that is named like the one it wrote", async () => {
+        const row = grouveeRow(1, "Lantern", { shelves: shelves("Backlog"), Playtime: "90" });
+        await ask(csvFile([...GROUVEE, "Playtime"], [row]));
+        const change = (title: string) => userEvent.click(button(fileStrings.read.changeWhat(title)));
+        const { hours, minutes, seconds } = fileStrings.read.units;
+
+        await change(fileStrings.read.columns);
+        // The column the reader wrote comes first, and the file's own last.
+        const own = screen.getAllByRole("combobox", { name: "Playtime" }).at(-1) as HTMLElement;
+        await userEvent.selectOptions(own, "hours");
+        await settle();
+        await change(fileStrings.read.playtime);
+        const counts = screen.getByRole<HTMLSelectElement>("combobox", { name: fileStrings.read.counts });
+        expect([...counts.options].map((option) => option.textContent)).toEqual([
+            hours,
+            minutes,
+            seconds,
+            fileStrings.ask.unsure,
+        ]);
     });
 
     it("says of a list without a status that Braindance has none like it", async () => {

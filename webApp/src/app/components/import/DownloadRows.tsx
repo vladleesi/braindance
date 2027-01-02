@@ -7,6 +7,19 @@ import { downloadRows, type LostRow } from "./download";
 import { fileStrings as words } from "./fileStrings";
 import type { ListDraft } from "./listDraft";
 
+/** The rows of the file that did not come in, with their number, and the file of them. Nothing without such rows. */
+export function NotImported({ draft, rows }: { draft: ListDraft; rows: () => LostRow[] }) {
+    const total = rows().length;
+    if (total === 0) return null;
+    return (
+        <section className="bd-import-failed">
+            <h2 className="bd-import-subtitle">{words.notIn(total)}</h2>
+            <p>{words.notInBody}</p>
+            <DownloadRows draft={draft} rows={rows} />
+        </section>
+    );
+}
+
 /** The button that saves rows of the file, and what went wrong if it could not. */
 export function DownloadRows({ draft, rows }: { draft: ListDraft; rows: () => LostRow[] }) {
     const [failed, setFailed] = useState(false);

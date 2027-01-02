@@ -8,7 +8,8 @@ import { Button, ButtonLink } from "../ui/Button";
 import { classes } from "../ui/classes";
 import { Icon } from "../ui/Icon";
 import { ChangeGame } from "./ChangeGame";
-import { rowsWithoutGame } from "./download";
+import { NotImported } from "./DownloadRows";
+import { rowsNotImported, rowsWithoutGame } from "./download";
 import { fileStrings } from "./fileStrings";
 import { GameCover } from "./GameTile";
 import { copyWords } from "./givenCopy";
@@ -459,6 +460,13 @@ export function ImportReview({ holder, view }: { holder: ImportHolder; view: Imp
                     <p>{words.showing(limit, total)}</p>
                     <Button onClick={() => setLimit(limit + PAGE)}>{words.loadMore}</Button>
                 </div>
+            )}
+            {/* With nothing to import no result follows, which is where a file's rows are taken from otherwise. */}
+            {fromFile && sending === 0 && (
+                <NotImported
+                    draft={draft}
+                    rows={() => rowsNotImported(holder, view, draft, rowsWithoutGame(view, draft))}
+                />
             )}
             <ImportBar
                 status={

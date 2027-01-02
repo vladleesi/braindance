@@ -81,7 +81,7 @@ export function ImportUndo({ holder, view, undo }: { holder: ImportHolder; view:
         Running: words.runningTitle,
         Done: words.doneTitle,
         Gone: words.goneTitle,
-        Stopped: undo.answered && !undo.unsure ? words.halfTitle : words.unknownTitle,
+        Stopped: undo.unsure ? words.maybeTitle : undo.answered ? words.halfTitle : words.unknownTitle,
     }[phase];
     return (
         <div className="bd-import-card">

@@ -234,7 +234,9 @@ function facts(
     }
 
     if (has("hours")) {
-        const { unit } = choices;
+        // What a tracker wrote as the playtime says what it counts, so no other unit changes what comes in.
+        const written = understanding.writtenPlaytime;
+        const unit = written && choices.unit !== "none" ? "hours" : choices.unit;
         const longest = understanding.longestPlaytime;
         const text =
             unit === "none"
@@ -259,7 +261,10 @@ function facts(
                     <Select
                         label={read.counts}
                         value={unit}
-                        options={[...Object.entries(read.units), ["none", words.ask.unsure]]}
+                        options={[
+                            ...Object.entries(written ? { hours: read.units.hours } : read.units),
+                            ["none", words.ask.unsure],
+                        ]}
                         onChange={(value) => onChange({ ...choices, unit: value as Choices["unit"] })}
                         disabled={rereading}
                     />

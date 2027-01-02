@@ -127,8 +127,15 @@ export function listDraft(holder: ImportHolder): ListDraft {
 export function takeRows(holder: ImportHolder, draft: ListDraft): boolean {
     const input = draft.source === "file" ? draft.file : "paste";
     const taken = holder.takeRows(draft.source, draft.rows, input !== draft.input);
-    if (taken) draft.input = input;
-    return taken;
+    if (!taken) return false;
+    draft.input = input;
+    // A file takes the place of a typed list only here: one that is refused or given up leaves the list as it was. What
+    // was given to that list does not go on to the file, or to the list after it.
+    if (input !== "paste" && draft.text) {
+        draft.copy = nothingGiven;
+        holder.setPlatformAndCopy(null, null, []);
+    }
+    return true;
 }
 
 /** Whether the file has nothing to take titles or game numbers from, until a column is pointed to. */

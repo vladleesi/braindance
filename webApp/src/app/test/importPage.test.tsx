@@ -741,6 +741,8 @@ describe("Saving and after", () => {
         const rows = [importRow(zelda)];
         const { view } = await open({ step: "Done", rows, unsure: [zelda], unsureCount: 1 });
         expect(screen.getByRole("heading", { level: 1, name: words.doneOpen })).toBeTruthy();
+        // A game of a finished import without an answer is one the page gave up on, and will not send.
+        expect(screen.getByRole("main").textContent).toContain("We won\u2019t send them again.");
         act(() => view.set(importView({ step: "Done", rows, failed: [{ game: zelda, code: null }] })));
         expect(screen.getByRole("heading", { level: 1, name: words.doneOpen })).toBeTruthy();
         act(() => view.set(importView({ step: "Done", rows, failed: [{ game: zelda, code: "library_full" }] })));

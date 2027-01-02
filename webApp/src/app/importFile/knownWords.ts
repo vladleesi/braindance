@@ -29,12 +29,16 @@ const COLUMNS = byKey<Use>(columnKey, [
     ["gameId", ["igdb id", "igdb"]],
     ["platform", ["platform", "platforms", "system", "console", "plataforma"]],
     ["status", ["status", "state", "play status", "completion status", "estado"]],
-    ["rating", ["rating", "score", "my rating", "my score", "user rating", "user score", "personal rating"]],
-    ["rating", ["puntuacion"]],
-    ["hours", ["hours", "hours played", "playtime", "play time", "time played", "total hours", "horas"]],
+    [
+        "rating",
+        ["rating", "score", "my rating", "my score", "user rating", "user score", "personal rating", "puntuacion"],
+    ],
+    ["hours", ["hours", "hours played", "playtime", "time played", "total hours", "horas"]],
     ["startedOn", ["started", "start date", "started on", "date started"]],
-    ["finishedOn", ["finished", "finish date", "finished on", "completed on", "date finished", "date completed"]],
-    ["finishedOn", ["beaten"]],
+    [
+        "finishedOn",
+        ["finished", "finish date", "finished on", "completed on", "date finished", "date completed", "beaten"],
+    ],
     ["notes", ["notes", "note", "review", "comment", "comments", "notas"]],
     ["store", ["store", "source", "owned on", "service", "launcher", "tienda"]],
 ]);
@@ -74,10 +78,13 @@ const TOO_SHORT = new Set(["min", "sec", "second", "segundo"]);
 /** A unit as one letter in brackets, as in "playtime (m)". "Hour(s)" is a plural, so an "s" needs a space before it. */
 const BRACKETED = /[([]([hm])[)\]]| [([](s)[)\]]/i;
 const LETTERS: Record<string, Unit> = { h: "hours", m: "minutes", s: "seconds" };
+/** A plural in brackets, as in "Minute(s)". */
+const PLURAL = /\b\(s\)/gi;
 
 /** The words of a column name, without case and accents. `PlayTime_min` is "play", "time", and "min". */
 const wordsOfName = (name: string) =>
     name
+        .replace(PLURAL, "s")
         .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2")
         .normalize("NFD")
         .replace(/\p{M}/gu, "")
@@ -88,12 +95,17 @@ const wordsOfName = (name: string) =>
 /** The unit a column's name gives, and what the name says without it. */
 function splitUnit(name: string): { unit: Unit; rest: string } | null {
     const words = wordsOfName(name);
+    let found: { unit: Unit; rest: string } | null = null;
     for (const [unit, joined, alone] of UNIT_WORDS) {
         const rest = words.map((word) =>
             alone.includes(word) ? "" : joined.reduce((left, part) => left.replace(part, ""), word),
         );
-        if (rest.some((left, at) => left !== words[at])) return { unit, rest: rest.join(" ") };
+        if (rest.every((left, at) => left === words[at])) continue;
+        // Words for two units give neither. "Second" alone, listed last, also says which one and does not count then.
+        if (found) return joined.length ? null : found;
+        found = { unit, rest: rest.join(" ") };
     }
+    if (found) return found;
     const match = BRACKETED.exec(name);
     const unit = LETTERS[(match?.[1] ?? match?.[2] ?? "").toLowerCase()];
     return unit ? { unit, rest: name.replace(BRACKETED, "") } : null;
@@ -102,10 +114,24 @@ function splitUnit(name: string): { unit: Unit; rest: string } | null {
 /** The unit a column's name gives, or null. */
 export const unitOfName = (name: string): Unit | null => splitUnit(name)?.unit ?? null;
 
+/**
+ * Whether a column is named for hours and minutes in full, as "Hours:Minutes". Such a name gives neither unit, so only a
+ * cell that says its own is read.
+ */
+export function namesHoursAndMinutes(name: string): boolean {
+    const words = wordsOfName(name);
+    const rest = words.filter((word) => !["hours", "horas", "minutes", "minutos"].includes(word));
+    const both = ["hours", "horas"].some((word) => words.includes(word));
+    return (
+        both && ["minutes", "minutos"].some((word) => words.includes(word)) && UNIT_NAMES.has(columnKey(rest.join("")))
+    );
+}
+
 /** What the import does with a column of this name, or null when the name is not one it takes. */
 export function columnUse(name: string): Use | null {
     const known = COLUMNS.get(columnKey(name));
     if (known) return known;
+    if (namesHoursAndMinutes(name)) return "hours";
     const split = splitUnit(name);
     if (!split || TOO_SHORT.has(wordsOfName(name).join(" "))) return null;
     const rest = columnKey(split.rest);
@@ -130,8 +156,12 @@ const STATUSES = byKey<Status>(wordKey, [
 export const statusOfWord = (word: string, known?: unknown): Status | null =>
     STATUSES.get(wordKey(word)) ?? (known && wordKey(word) === "played and mastered" ? "completed" : null);
 
-/** Whether a cell can only be the name of a column. "Finished" and "Beaten" are also what a game's status says. */
-export const namesColumn = (name: string) => isColumnName(name) && statusOfWord(name) === null;
+/**
+ * Whether a cell can only be the name of a column. "Finished" and "Beaten" are also what a game's status says. A unit
+ * in the plural, as "Minute(s)", may be what a cell of a file without names says, so its "(s)" is read apart here,
+ * which makes it no plural.
+ */
+export const namesColumn = (name: string) => isColumnName(name.replace(PLURAL, " (s)")) && statusOfWord(name) === null;
 
 const STORES = byKey<StoreChoice>(wordKey, [
     ["steam", ["steam"]],

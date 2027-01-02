@@ -186,7 +186,8 @@ describe("the download", () => {
         for (const [content, name] of files) {
             const first = await download(content, name);
             const second = await download(first.text);
-            expect(second.choices.uses).toHaveLength(101);
+            // The download's reason column is past the last one, so it is not a column to take anything from.
+            expect(second.choices.uses).toHaveLength(100);
             expect(second.rows.map((row) => row.title)).toEqual(
                 [...first.rows, ...first.leftOut].map(() => "title of Hades"),
             );

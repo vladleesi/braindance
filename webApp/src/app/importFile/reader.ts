@@ -93,7 +93,8 @@ function apply(table: Table, base: State, wanted: Choices, previous: Choices | n
     const switched = previous !== null && firstRowIsNames !== previous.firstRowIsNames;
     const { guessed } = base;
     const { choices, guessed: own } = reconcile(survey, settled, { previous, next, guessed, switched });
-    const askedTitle = previous ? base.askedTitle : !choices.uses.some((use) => use === "title" || use === "gameId");
+    // Kept once the file was without titles, so the column chosen for them can be changed.
+    const askedTitle = base.askedTitle || !choices.uses.some((use) => use === "title" || use === "gameId");
     const state: State = { view, choices, guessed: own, askedTitle };
     return { state, meaning: meaningOf({ view, survey, settled, choices, askedTitle }, today) };
 }

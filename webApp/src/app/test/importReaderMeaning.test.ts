@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { AnswerOf, Choices, Question, Use } from "../importFile/messages";
+import { platformIds } from "../importFile/platforms";
 import { answered, expectAnswer, readerDriver } from "../testing/readerDriver";
 
 async function open(content: string, name = "games.csv") {
@@ -38,6 +39,18 @@ describe("questions come only under their condition, unanswered", () => {
         expect(understood.understanding.questions).toMatchObject([
             { kind: "title", answered: true },
             { kind: "statusOfAll", answered: false, rows: 1 },
+        ]);
+    });
+
+    it("keeps the title question after its answer once the file was left without titles", async () => {
+        const file = await open(csv("title,other", "Hades,Celeste"));
+        expect(kinds(file.opened.understanding.questions)).toEqual(["statusOfAll"]);
+        const without = await file.understand({ uses: ["unused", "unused"] });
+        expect(without.understanding.questions).toEqual([{ kind: "title", answered: false }]);
+        const again = await file.understand({ uses: ["unused", "title"] }, without.choices);
+        expect(again.understanding.questions).toMatchObject([
+            { kind: "title", answered: true },
+            { kind: "statusOfAll" },
         ]);
     });
 
@@ -267,11 +280,11 @@ describe("a first row that is a game", () => {
     });
 
     it("is listed when it was taken for names without a known name in it", async () => {
-        const file = await open(csv("Doom,N/A,Beaten", "Quake,12,done"));
+        const file = await open(csv("Doom,Soon,Beaten", "Quake,12,done"));
         expect(file.opened.choices.firstRowIsNames).toBe(true);
         const uses: Use[] = ["title", "hours", "status"];
         expect((await file.rows({ uses })).changed).toEqual([
-            { kind: "firstRowAsNames", rows: [1], example: "Doom, N/A, Beaten" },
+            { kind: "firstRowAsNames", rows: [1], example: "Doom, Soon, Beaten" },
         ]);
         expect((await file.rows({ uses, firstRowIsNames: false })).changed.map((note) => note.kind)).not.toContain(
             "firstRowAsNames",
@@ -497,7 +510,10 @@ describe("the first row", () => {
         ["a known name", ["Name,whatever", "Hades,x"], true],
         ["text above numbers", ["Thing,Minutes spent", "Hades,12"], true],
         ["text above days", ["Thing,When", "Hades,2024-01-01", "Celeste,"], true],
+        ["a cell that says nothing above numbers", ["Doom,-,N/A", "Quake,12,30"], false],
         ["a game above games", ["Hades,good", "Celeste,fine"], false],
+        ["a unit in the plural above text", ["Doom,Minute(s)", "Quake,1h"], false],
+        ["a plural unit beside a name", ["Title,Minute(s)", "Hades,1h"], true],
         ["a year above years", ["1942,1984", "2048,2001"], false],
         ["one row", ["Hades,PC"], false],
     ])("holds names or not: %s", async (_, lines, names) => {
@@ -536,6 +552,11 @@ describe("values", () => {
         const file = await open(csv(`title,status,${column}`, ...lines));
         return file.rows();
     }
+
+    it("knows a platform with its maker in front, or written with other spaces, without a name for each", () => {
+        const written = ["Microsoft Windows", "Mac OS", "PS One", "Sega Genesis", "Sega Mega Drive", "PS VR", "PS VR2"];
+        expect(platformIds(written)).toEqual([6, 14, 7, 29, 29, 165, 390]);
+    });
 
     it("knows the status words of each status", async () => {
         const table = {
@@ -738,5 +759,32 @@ describe("nothing is lost silently", () => {
             ["storeUnknown", 40],
         ]);
         expect(file.opened.choices.uses.at(-1)).toBe("unused");
+    });
+});
+
+describe("a column named for hours and minutes", () => {
+    it.each(["Hours:Minutes", "Hours & minutes"])("reads the cells of %s that say their unit", async (name) => {
+        const file = await open(csv(`title,${name}`, "Doom,12:30", "Quake,3h 20m", "Hades,45", "Ico,600"));
+        expect(file.opened.choices.uses).toEqual(["title", "hours"]);
+        // Neither unit is what a plain number counts, so none is guessed and none is asked about.
+        expect(file.opened.choices.unit).toBeNull();
+        expect(kinds(file.opened.understanding.questions)).toEqual(["statusOfAll"]);
+        const read = await file.rows({ unit: null });
+        expect(read.rows.map((row) => row.hours)).toEqual([12.5, 3.3, null, null]);
+        expect(read.changed).toEqual([{ kind: "hoursDropped", rows: [4, 5], example: "45" }]);
+    });
+});
+
+describe("a store name with a slash", () => {
+    it("is one name where the slash is of an empty marker that shares its part with a name", async () => {
+        const file = await open(
+            csv("title,store", "Doom,Steam N/A GOG", "Quake,Steam/N/A/GOG", 'Hades,"Steam, n/a"', "Ico,N/A"),
+        );
+        expect(file.opened.understanding.stores).toEqual([
+            { name: "Steam", rows: 2 },
+            { name: "Steam N/A GOG", rows: 1 },
+            { name: "GOG", rows: 1 },
+            { name: "", rows: 1 },
+        ]);
     });
 });

@@ -370,7 +370,9 @@ export function meaningOf(asking: Asking, today: Date): Meaning {
     const bare = longest.bare > 0 && (bareHours === null || bareHours >= longest.hours);
     const longestText = bare ? longest.bareText : longest.hoursText;
     const hasScores = !questions.some((question) => question.kind === "bestScore" && !question.answered);
+    const hoursAt = choices.uses.indexOf("hours");
     const understanding: Understanding = {
+        ...(hoursAt >= 0 && view.writtenPlaytime === hoursAt && { writtenPlaytime: true }),
         questions,
         words,
         stores: [...survey.stores.values()].map((tally) => ({ name: tally.shown, rows: tally.rows })),

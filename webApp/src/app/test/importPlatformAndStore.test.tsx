@@ -2,7 +2,7 @@
 
 // The platform and store a player may give all picked games, or all titles of a pasted list.
 
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { fileStrings } from "../components/import/fileStrings";
@@ -150,6 +150,20 @@ describe("Platform and store of picked games", () => {
         expect(add()).toBeTruthy();
     });
 
+    it("stays with the picked games when a file is chosen and no list was typed", async () => {
+        const { calls, view, holder } = await open(where);
+        await userEvent.click(add());
+        await give("PlayStation 5", "PS Store");
+
+        act(() => view.set(importView({ step: "File", canMatch: true })));
+        const input = document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(input, { target: { files: [new File(["title\nCeleste"], "games.csv")] } });
+        await act(() => new Promise((done) => setTimeout(done, 20)));
+
+        expect(calls.setPlatformAndCopy).toHaveBeenLastCalledWith(167, "digital", ["playstation"]);
+        expect(listDraft(holder).copy).toEqual({ platformId: 167, store: "playstation" });
+    });
+
     it("offers every platform the reader knows, once", () => {
         const ids = platformChoices.map((choice) => choice.id);
         expect([...ids].sort((a, b) => a - b)).toEqual([...new Set(Object.values(table.names))].sort((a, b) => a - b));
@@ -170,6 +184,14 @@ describe("Platform and store of a pasted list", () => {
     }
 
     const answer = (name: RegExp) => userEvent.click(screen.getByRole("radio", { name }));
+    /** Opens the page that takes a file, which the view then shows, gives it [file], and waits until it was read. */
+    async function chooseFile({ view, holder }: Awaited<ReturnType<typeof paste>>, file: File) {
+        act(() => view.set(importView({ step: "File", canMatch: true })));
+        const input = document.querySelector<HTMLInputElement>('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(input, { target: { files: [file] } });
+        await act(() => listDraft(holder).reading ?? Promise.resolve());
+    }
+
     const sent = (calls: Awaited<ReturnType<typeof paste>>["calls"]) =>
         (calls.takeRows.mock.calls.at(-1)?.[1] ?? []) as Record<string, unknown>[];
     const copyOfRows = (rows: Record<string, unknown>[]) =>
@@ -221,6 +243,43 @@ describe("Platform and store of a pasted list", () => {
         expect(await sendAgain()).toBe(true);
         const nothing = { platformId: null, ownedKind: null, ownedPlaces: [] };
         expect(copyOfRows(sent(calls))).toEqual([nothing]);
+    });
+
+    it("takes nothing given to a list that a file then replaced", async () => {
+        const page = await paste();
+        const { calls, view, holder } = page;
+        await userEvent.click(add());
+        await give("Nintendo Switch", "Physical");
+
+        await chooseFile(page, new File(["title\nCeleste"], "games.csv"));
+        // The file has opened and asks its questions. It can still be given up.
+        expect(listDraft(holder).copy).toEqual({ platformId: 130, store: "physical" });
+        act(() => view.set(importView({ step: "Questions", canMatch: true })));
+        await answer(/Backlog/);
+        await userEvent.click(button(words.continue));
+        await act(() =>
+            vi.waitFor(() => expect(calls.takeRows).toHaveBeenLastCalledWith("file", expect.any(Array), true)),
+        );
+
+        expect(calls.setPlatformAndCopy).toHaveBeenLastCalledWith(null, null, []);
+        expect(listDraft(holder).copy).toEqual({ platformId: null, store: null });
+    });
+
+    it.each([
+        ["is refused", new File([""], "games.csv")],
+        ["is given up with Back", new File(["title\nCeleste"], "games.csv")],
+    ])("keeps what was given to a list when a file chosen after it %s", async (_, file) => {
+        const page = await paste();
+        const { calls, view, holder } = page;
+        await userEvent.click(add());
+        await give("Nintendo Switch", "Physical");
+
+        await chooseFile(page, file);
+        // Back from the page that takes a file.
+        act(() => view.set(importView({ step: "Pick", canMatch: true })));
+
+        expect(calls.setPlatformAndCopy).toHaveBeenLastCalledWith(130, "physical", []);
+        expect(listDraft(holder).copy).toEqual({ platformId: 130, store: "physical" });
     });
 
     it("gives rows for the wishlist nothing, also when it was chosen afterwards", async () => {

@@ -61,9 +61,17 @@ export function rowsWithoutGame(view: ImportView, draft: ListDraft): LostRow[] {
     return [...unread, ...rowsBehind(draft, unmatched, reasonOf)];
 }
 
-/** After saving: every row that did not come in, each once, in the file's order. */
-export function rowsNotImported(holder: ImportHolder, view: ImportView, draft: ListDraft): LostRow[] {
-    const found = new Map<number, string>(draft.lost.map(({ row, reason }) => [row, reason]));
+/**
+ * Every row that does not come in, each once, in the file's order. [lost] are those without a game, which a press of
+ * Import keeps in [draft].
+ */
+export function rowsNotImported(
+    holder: ImportHolder,
+    view: ImportView,
+    draft: ListDraft,
+    lost: LostRow[] = draft.lost,
+): LostRow[] {
+    const found = new Map<number, string>(lost.map(({ row, reason }) => [row, reason]));
     // Asked once for every game, as a file can have thousands.
     const pairs = holder.gameRows();
     const rowsOf = new Map<number, number[]>();

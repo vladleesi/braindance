@@ -35,7 +35,7 @@
                 ]
             },
             {
-                "name": "N/A",
+                "name": "Soon",
                 "examples": [
                     "12",
                     "30"
@@ -104,7 +104,7 @@
             "rows": [
                 1
             ],
-            "example": "Doom, N/A"
+            "example": "Doom, Soon"
         }
     ]
 }

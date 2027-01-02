@@ -400,6 +400,23 @@ describe("The rows that did not come in", () => {
         expect(screen.queryByText(fileStrings.notInBody)).toBeNull();
     });
 
+    it("can be taken away when the answers left every one out, before anything is imported", async () => {
+        const page = await ask("title,status\nZelda,someday\nHades,someday");
+        await userEvent.click(screen.getByRole("radio", { name: new RegExp(fileStrings.ask.leaveOut(2)) }));
+        await settle();
+        await goOn();
+        expect(sentRows(page)).toEqual([]);
+        Object.assign(page.holder, { gameRows: vi.fn(() => []), notSent: vi.fn(() => []) });
+        show(page, { step: "Review", rows: [] });
+
+        // The button says "these", so it stands under words that say which rows, whatever list is above.
+        const section = button(fileStrings.download(2)).closest("section");
+        expect(section?.textContent).toContain(fileStrings.notIn(2));
+        const lines = (await download(2)).split("\r\n").filter(Boolean).slice(1);
+        expect(lines.map((line) => line.split(",")[0])).toEqual(["Zelda", "Hades"]);
+        for (const line of lines) expect(line).toContain(fileStrings.reasons.answer);
+    });
+
     it("say when their file could not be made", async () => {
         const page = await result({}, { gameRows: vi.fn(() => [2, 1]) as never, notSent: vi.fn(() => [1]) });
         const draft = listDraft(page.holder);

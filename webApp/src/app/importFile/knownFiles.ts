@@ -367,5 +367,6 @@ export function knownView(view: View, today: Date): View | null {
         nested: new Set(others.flatMap(({ column }, at) => (view.nested.has(column) ? [made.length + at] : []))),
         unknownNames: null,
         source: format.source,
+        writtenPlaytime: made.findIndex(([, use]) => use === "hours"),
     };
 }

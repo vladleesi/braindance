@@ -155,7 +155,7 @@ describe("The undo screen", () => {
     it("counts at least what an answer named, and nothing about the rest, once a later one was lost", async () => {
         const lost = { answered: true, unsure: true, undone: 499, remaining: 600, stop: "Connection" };
         const { show } = await open({ recent, undo: undoView(lost) });
-        expect(heading().textContent).toBe(words.unknownTitle);
+        expect(heading().textContent).toBe(words.maybeTitle);
         expect(screen.getByRole("alert").textContent).toBe(
             `${importStrings.lostConnection}At least 499 of 1,099 games are out of your library. ` +
                 "Trying again only takes back the rest.",
@@ -169,6 +169,18 @@ describe("The undo screen", () => {
         expect(main()).not.toContain("At least");
         show({ recent, undo: undoView({ ...lost, unavailable: true }) });
         expect(main()).toContain("At least 499 games were already taken back.");
+        expect(main()).not.toContain(words.maybeGone);
+        // The one answer was lost, so games may be gone from the library with nothing to count them by.
+        show({ recent, undo: undoView({ unsure: true, unavailable: true }) });
+        expect(main()).toContain(`${words.gone(0, false)} ${words.maybeGone}`);
+    });
+
+    it("does not say that an undo did not finish when only its answer was lost", async () => {
+        const { show } = await open({ recent, undo: undoView({ unsure: true, stop: "Connection" }) });
+        expect(heading().textContent).toBe("The undo may not have finished");
+        // A refusal before any answer took nothing back.
+        show({ recent, undo: undoView({ stop: "Other" }) });
+        expect(heading().textContent).toBe(words.unknownTitle);
     });
 
     it("says of one kept game and of many, past the names, that they were not taken back", () => {

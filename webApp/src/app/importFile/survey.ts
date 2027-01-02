@@ -5,8 +5,8 @@
 
 import { cut, example, oneLine } from "./cellText";
 import { hasDecimalComma, parseDate, parsePlaytime, parseScore, saysPlayed } from "./cellValues";
-import { textOf, type View } from "./columns";
-import { statusOfWord, type Unit, unitOfName, wordKey } from "./knownWords";
+import { NOTHING, textOf, type View } from "./columns";
+import { namesHoursAndMinutes, statusOfWord, type Unit, unitOfName, wordKey } from "./knownWords";
 import type { Choices, Use } from "./messages";
 import type { SourceRow } from "./table";
 
@@ -90,12 +90,15 @@ function tellApart(tallies: Map<string, Tally>, asRead: (shown: string) => strin
 const mostFrequentFirst = (tallies: Map<string, Tally>) =>
     new Map([...tallies].sort(([, one], [, other]) => other.rows - one.rows));
 
+/** Between two store names of one cell. The slash of "N/A" is no such place: it says nothing only as a whole part. */
+const BETWEEN_STORES = /[,;|]|(?<!\bn)\/|\/(?!a\b)/i;
+
 /** The store names of one cell, each once, or [""] for an empty cell. */
 export function storeNames(cell: string): string[] {
     const parts = cell
-        .split(/[,;/|]/)
+        .split(BETWEEN_STORES)
         .map(oneLine)
-        .filter(Boolean);
+        .filter((name) => name && !NOTHING.test(name));
     if (parts.length === 0) return [""];
     const names = [...new Map(parts.map((name) => [keyOf(name), name])).values()];
     return names.length > MAX_STORES_IN_CELL ? [cell] : names;
@@ -234,11 +237,17 @@ function settledOrder({ dayOnly, monthOnly, ambiguous }: Survey["dates"]): Settl
 
 export function settle(view: View, uses: Use[], survey: Survey): Settled {
     const hours = uses.indexOf("hours");
-    const named = hours < 0 ? null : unitOfName(view.names[hours] ?? "");
+    const name = view.names[hours] ?? "";
+    const named = hours < 0 ? null : unitOfName(name);
+    // Neither is what a plain number counts in such a column, so no unit is guessed or asked for.
+    const both = namesHoursAndMinutes(name);
     const long = survey.longest.bare > LONGEST_SURE_HOURS;
     return {
         bestScore: settledScore(survey.scores),
         dateOrder: settledOrder(survey.dates),
-        unit: { ask: hours >= 0 && !named && long, value: named ?? (hours < 0 || long ? null : "hours") },
+        unit: {
+            ask: hours >= 0 && !named && long && !both,
+            value: named ?? (hours < 0 || long || both ? null : "hours"),
+        },
     };
 }

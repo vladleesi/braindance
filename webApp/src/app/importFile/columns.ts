@@ -23,12 +23,14 @@ export interface View {
     /** Set for the file of a tracker the reader knows, whose columns need no guessing. */
     uses?: Use[];
     source?: Source;
+    /** The column of the playtime the reader wrote from a known file's own, where it did. */
+    writtenPlaytime?: number;
 }
 
 export const cellOf = (row: SourceRow, column: number) => row.cells[column] ?? "";
 
 /** A cell that only says that there is nothing to say. */
-const NOTHING = /^(?:[-–—?]|n\/?a|none|null)$/i;
+export const NOTHING = /^(?:[-–—?]|n\/?a|none|null)$/i;
 /** Uses whose text is taken as it stands: a game may be called "?". */
 const AS_WRITTEN: ReadonlySet<Use> = new Set<Use>(["title", "gameId", "status", "notes"]);
 
@@ -54,7 +56,7 @@ export function startsWithNames(table: Table): boolean {
     return first.cells.some((cell, column) => {
         const name = oneLine(cell);
         if (namesColumn(name)) return true;
-        if (name === "" || isNumberOrDate(name)) return false;
+        if (name === "" || NOTHING.test(name) || isNumberOrDate(name)) return false;
         const values = below.map((row) => oneLine(cellOf(row, column))).filter(Boolean);
         return values.length > 0 && values.every(isNumberOrDate);
     });
@@ -89,11 +91,12 @@ export function viewOf(table: Table, firstRowIsNames: boolean): { view: View } |
         (most, row) => (row.filled <= declared ? Math.max(most, row.filled) : most),
         header?.filled ?? 0,
     );
-    // The reason column of a download does not count, so that the file of a full table comes back.
+    // The reason column of a download does not count, so that the file of a full table comes back. Past the last
+    // column it is not one to take anything from either.
     const own = header && isReasonColumn(cellOf(header, columns - 1)) ? 1 : 0;
     if (columns - own > MAX_COLUMNS) return { problem: { code: "columns", columns: columns - own } };
     if (wide.size * 2 > rows.length) return { problem: { code: "broken", line: null } };
-    const names = Array.from({ length: columns }, (_, column) => {
+    const names = Array.from({ length: Math.min(columns, MAX_COLUMNS) }, (_, column) => {
         const cell = header ? cellOf(header, column) : "";
         return isBlank(cell) ? "" : oneLine(cell);
     });

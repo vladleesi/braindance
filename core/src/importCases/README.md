@@ -34,6 +34,9 @@ What a reader does with a value, in every case: it reads it right, asks about it
 - Status words and store names are compared whole. Where two are shown the same, the later one gets ` (2)`, and the
   choices name each as it is shown.
 - More than 20 different names in one cell of stores are one unknown name.
+- A word for nothing says nothing only as a whole part of a cell of stores: in `Steam N/A GOG` it is part of one name.
+- A column named for both hours and minutes, as `Hours:Minutes`, gives no unit: only a playtime that says its own is
+  taken, and a plain number is listed.
 - A JSON file that holds one name twice in an object is refused as `repeated`.
 - The numbers of a JSON file are kept as they are written when a number type would change them.
 

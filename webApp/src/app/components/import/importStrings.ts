@@ -326,7 +326,7 @@ export const importStrings = {
     } as Record<string, string>,
     noReply: "No reply",
     notAdded: "It could not be added",
-    unsureTitle: "These may be in your library already. Have a look there.",
+    unsureTitle: "We don’t know if these were saved. We won’t send them again. Have a look in your library.",
     importMore: "Import more games",
 
     guestTitle: "Sign in to import games",

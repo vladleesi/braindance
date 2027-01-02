@@ -79,6 +79,8 @@ export interface Choices {
 }
 
 export interface Understanding {
+    /** Set while the hours are those the reader wrote from a known file's own columns, which say their unit. */
+    writtenPlaytime?: true;
     /** In the order they are shown, answered ones too. */
     questions: Question[];
     /** "" is the empty status without hours. */
